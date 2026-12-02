@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/Andiministrator/aBoard/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
+  - name: Handbook and FAQ
+    url: https://github.com/Andiministrator/aBoard/blob/main/docs/handbook/faq.md
+    about: Many questions are already answered here.

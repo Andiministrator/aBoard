@@ -1,5 +1,17 @@
 # Server verwalten
 
+[English](../../handbook/server/administration.md) · **Deutsch**
+
+> **Kurz gesagt**
+>
+> - Das **erste** Konto auf einem Server ohne Admin wird Admin. Melde dich also zuerst selbst an, bevor du anderen Zugang gibst. Admin ist eine Vertrauensstellung: Admins erreichen indirekt jedes Board.
+> - Es gibt zwei Arten von Einstellungen: Umgebungsvariablen (beim Start gelesen) und die Server-Konfiguration im Browser unter „Server-Administration“ (ohne Neustart).
+> - Mit der eingebauten Anmeldung gibt es keine Selbstregistrierung. Du lädst eine Adresse ein, die Person wählt, wie sie sich anmeldet, und du **bestätigst** danach den Zugang.
+> - Mail-Versand, Mail-Eingang und KI-Zugang richtest du im Browser ein. Alles ist optional, und ausgehende Verbindungen lassen sich abschalten.
+> - Boards werden **jede Nacht automatisch** gesichert (von Haus aus 7 Tage aufbewahrt). Den ganzen Server sicherst du mit `aboard-server backup`.
+
+![Die Konten-Liste: Eine neue Person wartet auf Bestätigung, mit den Knöpfen Bestätigen, Ablehnen, Sperren und Zurücksetzen.](../bilder/konto/12-admin-bestaetigen.png)
+
 Dieses Kapitel richtet sich an Personen, die einen aBoard-Server betreiben und
 verwalten: Wer ist Admin, was lässt sich im Browser einstellen, wie werden
 Mail-Versand, Mail-Eingang und KI-Zugang eingerichtet, wie sichert man Boards

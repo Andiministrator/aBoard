@@ -1,5 +1,17 @@
 # Anmeldung, Mehrnutzer und Rechte
 
+[English](../../handbook/server/authentication.md) · **Deutsch**
+
+> **Kurz gesagt**
+>
+> - Es gibt drei Wege: **ohne Anmeldung** (eine Person; wer den Port erreicht, sieht alles), **Forward-Auth** (ein Proxy mit Anmeldedienst davor) und die **eingebaute Anmeldung** (eigene Konten mit Passwort und zweitem Faktor, oder Anbieter wie Google).
+> - Ohne Anmeldung gibt es **keine Zugangskontrolle**. Stell so einen Server nie ins Internet.
+> - Rechte gelten **je Board**: Owner, Editor oder Betrachter. Der Server prüft sie bei jeder Anfrage.
+> - Mit der eingebauten Anmeldung gibt es **keine Selbstregistrierung**. Ein Admin lädt eine Person ein (der Link gilt 7 Tage und nur einmal) und bestätigt den Zugang danach.
+> - Administrator ist keine Board-Rolle. Es ist eine Vertrauensstellung, weil Admins indirekt jedes Board erreichen.
+
+![Die Anmeldeseite der eingebauten Anmeldung: Felder für E-Mail-Adresse und Passwort, darunter der Knopf zum Anmelden über einen Anbieter.](../bilder/konto/06-anmeldeseite.png)
+
 Dieses Kapitel beschreibt, wie der aBoard-Server erfährt, **wer** eine Anfrage stellt, und wie
 er daraus ableitet, **was** diese Person darf. Es richtet sich an alle, die den Server für mehr
 als eine Person betreiben oder ihn aus dem Internet erreichbar machen wollen. Es kennt drei

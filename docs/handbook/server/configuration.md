@@ -2,6 +2,14 @@
 
 **English** · [Deutsch](../../handbuch/server/konfiguration.md)
 
+> **In short**
+>
+> - The server is configured **only through environment variables**. There is no configuration file.
+> - Variables are read **at startup**. After a change, restart the container. An empty value counts as not set.
+> - The defaults are enough for a first test: port `8080`, database in `/data/db/aboard.db`, attachments in `/data/attachments` (up to 50 MB per file).
+> - **Secrets** (keys, passwords) belong in an `.env` file with `chmod 600`, never into an image or a repository. `openssl rand -hex 32` makes a suitable key.
+> - Invalid values or typos in variable names can stop the start. That is on purpose: the server does not guess.
+
 The aBoard server is configured exclusively through **environment variables**. There is no
 configuration file. This chapter lists **every** variable the server reads, with its default
 and its meaning. How to pass the variables to the container

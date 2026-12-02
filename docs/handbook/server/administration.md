@@ -1,5 +1,17 @@
 # Administering the server
 
+**English** · [Deutsch](../../handbuch/server/administration.md)
+
+> **In short**
+>
+> - The **first** account on a server without an admin becomes admin. So sign in yourself first, before you open access to others. Admin is a position of trust: admins reach every board indirectly.
+> - Settings come in two kinds: environment variables (read at start) and the server configuration in the browser, under "Server administration" (no restart needed).
+> - With the built-in sign-in there is no self-registration. You invite an address, the person chooses how to sign in, and you then **confirm** the access.
+> - Mail sending, incoming mail and AI access are set up in the browser. All of them are optional, and outbound connections can be switched off.
+> - Boards are backed up **automatically every night** (kept for 7 days by default). The whole server is backed up with `aboard-server backup`.
+
+![The account list: a new person waits for confirmation, with the buttons Confirm, Reject, Block and Reset.](../../handbuch/bilder/konto/12-admin-bestaetigen.png)
+
 This chapter is for people who run and administer an aBoard server: who is an
 admin, what can be configured in the browser, how outgoing mail, incoming mail
 and AI access are set up, how to back up and restore boards, and how to keep the

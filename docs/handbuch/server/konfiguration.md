@@ -2,6 +2,14 @@
 
 [English](../../handbook/server/configuration.md) · **Deutsch**
 
+> **Kurz gesagt**
+>
+> - Der Server wird **nur über Umgebungsvariablen** eingestellt. Es gibt keine Konfigurationsdatei.
+> - Die Variablen werden **beim Start** gelesen. Nach einer Änderung startest du den Container neu. Ein leerer Wert gilt als nicht gesetzt.
+> - Die Voreinstellungen genügen für einen ersten Test: Port `8080`, Datenbank in `/data/db/aboard.db`, Anhänge in `/data/attachments` (bis 50 MB je Datei).
+> - **Geheimnisse** (Schlüssel, Passwörter) gehören in eine `.env`-Datei mit `chmod 600`, nie in ein Image oder ein Repository. `openssl rand -hex 32` erzeugt einen passenden Schlüssel.
+> - Ungültige Werte oder Tippfehler in Variablennamen können den Start abbrechen. Das ist Absicht: Der Server rät nicht.
+
 Der aBoard-Server wird ausschließlich über **Umgebungsvariablen** eingestellt. Es gibt keine
 Konfigurationsdatei. Dieses Kapitel listet **jede** Variable, die der Server liest, mit ihrer
 Voreinstellung und ihrer Bedeutung. Wie man die Variablen an den Container übergibt

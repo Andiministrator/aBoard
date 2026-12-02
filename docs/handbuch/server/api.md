@@ -2,6 +2,14 @@
 
 [English](../../handbook/server/api.md) · **Deutsch**
 
+> **Kurz gesagt**
+>
+> - Die Pfade beginnen direkt mit `/boards`, `/me`, `/admin` und so weiter. Es gibt **kein** Präfix `/api`.
+> - Ein Prozess, ein Port: Derselbe Server liefert die Weboberfläche und die API. Anfragen und Antworten sind JSON.
+> - Ohne Anmeldung darf jeder, der den Port erreicht, die Board-Pfade nutzen. Mit Anmeldung bekommen Anfragen ohne Identität `401`.
+> - Rechte gelten je Board: **Betrachter** dürfen lesen, **Editoren** ändern, **Owner** löschen das Board.
+> - Agenten und Werkzeuge melden sich mit einem Bearer-Token an, und nur unter `/agent/` oder an einem eigenen Listener.
+
 Diese Seite listet alle Pfade, die der aBoard-Server beantwortet. Sie richtet sich an Betreiber:
 Wer einen Proxy davor konfiguriert, Monitoring einrichtet oder Rechte prüfen will, findet hier,
 welcher Pfad was tut und wer ihn aufrufen darf.

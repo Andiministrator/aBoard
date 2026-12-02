@@ -1,0 +1,29 @@
+name: Idea or feature request
+description: Suggest something new or an improvement
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for your idea! English or German, both are fine.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation or problem, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could aBoard help?
+    validations:
+      required: false
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Which variant is this about?
+      multiple: true
+      options:
+        - Single file
+        - Server
+        - Both / not sure

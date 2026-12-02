@@ -1,5 +1,17 @@
 # Authentication, multi-user operation and permissions
 
+**English** · [Deutsch](../../handbuch/server/anmeldung.md)
+
+> **In short**
+>
+> - There are three ways: **no sign-in** (one person; anyone who can reach the port sees everything), **forward auth** (a proxy with an authentication service in front) and the **built-in sign-in** (own accounts with password and second factor, or providers such as Google).
+> - Without a sign-in there is **no access control**. Never expose such a server to the internet.
+> - Rights apply **per board**: owner, editor or viewer. The server checks them on every request.
+> - With the built-in sign-in there is **no self-registration**. An admin invites a person (the link is valid for 7 days and works once), and confirms the access afterwards.
+> - Administrator is not a board role. It is a position of trust, because admins reach every board indirectly.
+
+![The sign-in page of the built-in sign-in: fields for e-mail address and password, below them the button for signing in with a provider.](../../handbuch/bilder/konto/06-anmeldeseite.png)
+
 This chapter describes how the aBoard server finds out **who** is making a request, and how it
 derives from that **what** this person may do. It is aimed at everyone who runs the server for
 more than one person or wants to make it reachable from the internet. It knows three ways:

@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! English or German, both are fine.
+        **Security problems:** please do not report them here, use *Security → Report a vulnerability* instead.
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Variant
+      options:
+        - Single file (aboard.template.html)
+        - Single file with folder connection (aboard.html)
+        - Server (container image)
+        - Live demo
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Release tag, e.g. v1.66.0-145 (shown at the bottom of the sidebar)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and operating system
+      placeholder: e.g. Firefox 140 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: Steps to reproduce, as exactly as possible
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, error messages from the browser console, … Please remove anything private.

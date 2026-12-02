@@ -2,6 +2,32 @@
 
 **English** · [Deutsch](../../handbuch/server/container.md)
 
+> **In short**
+>
+> - The server is one program: web interface, REST API and database in a single container image, `ghcr.io/andiministrator/aboard` (for `amd64` and `arm64`).
+> - For operation use a **release tag**. `latest` is only for trying out.
+> - Keep the volumes `/data/db` and `/data/attachments` **persistent**, otherwise boards and attachments are gone. Never copy the database while the server runs; use the built-in backup.
+> - Without an upstream login there is **no access control**. Never expose the container unprotected to the internet. For several people see [authentication.md](authentication.md).
+> - Before **every update**, take a backup: database changes only go forward.
+
+**Quick start** (for a test on your own machine, reachable only from this computer). Save as `compose.yaml`, with a release tag from the Releases page in place of `<release-tag>`:
+
+```yaml
+services:
+  aboard-server:
+    image: ghcr.io/andiministrator/aboard:<release-tag>
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - db-data:/data/db
+      - attachments:/data/attachments
+      - backups:/data/backups
+    restart: unless-stopped
+    stop_grace_period: 40s
+volumes: { db-data: {}, attachments: {}, backups: {} }
+```
+
+Start with `docker compose up -d`, then open `http://127.0.0.1:8080/`. In this state there is no login. The details follow in the sections [`docker compose`](#docker-compose), [Volumes](#volumes) and [Updates](#updates--and-the-way-back-only-via-a-backup).
+
 The aBoard server is a single Go program (`aboard-server`) that carries the web
 interface, the REST API and a SQLite database within itself. It runs as a
 container image: ready-made from the GitHub Container Registry (`ghcr.io`) or built

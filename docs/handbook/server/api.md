@@ -2,6 +2,14 @@
 
 **English** · [Deutsch](../../handbuch/server/api.md)
 
+> **In short**
+>
+> - The paths start directly with `/boards`, `/me`, `/admin` and so on. There is **no** `/api` prefix.
+> - One process, one port: the same server delivers the web interface and the API. Bodies and responses are JSON.
+> - Without login anyone who can reach the port may use the board paths. With login, requests without an identity get `401`.
+> - Rights apply per board: **viewer** may read, **editor** may change, **owner** may delete the board.
+> - Agents and tools sign in with a bearer token, and only under `/agent/` or on a separate listener.
+
 This page lists all paths that the aBoard server answers. It is aimed at operators:
 anyone who configures a proxy in front of it, sets up monitoring or wants to check permissions will find here
 which path does what and who may call it.

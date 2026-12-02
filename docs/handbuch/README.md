@@ -10,6 +10,8 @@ Dieses Handbuch beschreibt, wie man aBoard einsetzt und daran mitarbeitet. Vorwi
 
 | Du willst … | Lies zuerst |
 |---|---|
+| in fünf Minuten loslegen | [Einstieg](einstieg.md) |
+| eine schnelle Antwort finden | [Häufige Fragen](faq.md) |
 | wissen, welche Fassung zu dir passt | [Varianten](varianten.md) |
 | aBoard einrichten oder aktualisieren | [Installation](installation.md) |
 | mit dem Board arbeiten | [Bedienung](bedienung.md) |
@@ -18,6 +20,8 @@ Dieses Handbuch beschreibt, wie man aBoard einsetzt und daran mitarbeitet. Vorwi
 
 ## Alle Kapitel
 
+- [Einstieg](einstieg.md): vom Download zum ersten Board in fünf Minuten
+- [Häufige Fragen](faq.md): kurze Antworten auf häufige Fragen
 - [Varianten](varianten.md): die beiden Fassungen im Vergleich, wo die Daten liegen, Ordner-Verbindung
 - [Installation](installation.md): beschaffen, einrichten, aktualisieren
 - [Bedienung](bedienung.md): Spalten, Karten, Swimlanes, Filter, Tastatur, Kalender

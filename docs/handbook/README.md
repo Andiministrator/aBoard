@@ -10,6 +10,8 @@ This handbook describes how to use aBoard and how to contribute to it. No prior 
 
 | You want to … | Read first |
 |---|---|
+| get going in five minutes | [Getting started](getting-started.md) |
+| find a quick answer | [FAQ](faq.md) |
 | know which version suits you | [Variants](variants.md) |
 | set up or update aBoard | [Installation](installation.md) |
 | work with the board | [Usage](usage.md) |
@@ -18,6 +20,8 @@ This handbook describes how to use aBoard and how to contribute to it. No prior 
 
 ## All chapters
 
+- [Getting started](getting-started.md): from download to your first board in five minutes
+- [FAQ](faq.md): short answers to common questions
 - [Variants](variants.md): the two versions compared, where the data lives, folder connection
 - [Installation](installation.md): obtaining, setting up, updating
 - [Usage](usage.md): columns, cards, swimlanes, filters, keyboard, calendar
