@@ -6,10 +6,12 @@
 //
 // The demo board was recorded on a fixed reference date. All dates in it are
 // moved by the same number of days, so the demo always looks current: due
-// dates stay in the near future instead of turning overdue.
+// dates stay in the near future instead of turning overdue (as of the last build;
+// the workflow rebuilds the page every week).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
+// Must match the date the demo board was recorded with (ABOARD_SCREENSHOT_DATE of the generator, default 2026-11-24).
 const REFERENCE_DATE = '2026-11-24';
 const [templatePath, boardPath, outPath] = process.argv.slice(2);
 if (!templatePath || !boardPath || !outPath) {
@@ -28,14 +30,13 @@ function shift(value) {
   return new Date(d.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
 }
 
-// Only plain date strings (YYYY-MM-DD) are moved; attachment data, times and texts stay untouched.
+// Only plain date strings (YYYY-MM-DD) are moved, also inside lists; attachment data, times and texts stay untouched.
 function walk(node) {
+  if (typeof node === 'string') return DATE_RE.test(node) ? shift(node) : node;
   if (Array.isArray(node)) return node.map(walk);
   if (node && typeof node === 'object') {
     const out = {};
-    for (const [k, v] of Object.entries(node)) {
-      out[k] = typeof v === 'string' && DATE_RE.test(v) ? shift(v) : walk(v);
-    }
+    for (const [k, v] of Object.entries(node)) out[k] = walk(v);
     return out;
   }
   return node;

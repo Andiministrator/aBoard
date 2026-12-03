@@ -15,6 +15,8 @@ Then open the file with a double-click. It opens in your browser. That is all: a
 
 > **Which file?** For almost everyone, `aboard.template.html` is the right one. More in [Variants](variants.md).
 
+> **Language:** aBoard starts in English. German is available under **Logo → User Settings → Language**.
+
 ## 2. Your first board
 
 On first opening, aBoard creates an empty board with four columns:
@@ -54,7 +56,7 @@ A **swimlane** is a horizontal row across all columns. You can use it to group c
 
 Each card belongs to exactly one swimlane. Swimlanes can be collapsed, expanded and moved.
 
-![Several swimlanes under each other, one of them collapsed.](../images/swimlanes-light.png)
+![Several swimlanes under each other, two of them collapsed.](../images/swimlanes-light.png)
 
 ## 6. Flags, priority and dates
 
@@ -69,7 +71,7 @@ Open a card to set these fields:
 | **Due date** | a deadline. Overdue cards get a red badge |
 | **Labels** | free keywords, separated by commas |
 
-For estimates there are also **Complexity** and **Effort (h)** (estimated hours); when they are shown is explained in [Usage](usage.md).
+For estimates there are also **Complexity** and **Effort (h)** (estimated hours). The card shows both as small badges.
 
 ## 7. Where is my data? Saving and backup
 
@@ -90,7 +92,7 @@ If aBoard finds unsaved changes from your last session when opening, it asks whe
 - Press `/` to search. The search covers title, description, comments, labels and owner.
 - The filters in the header dim all cards that do not match, for example only critical or blocked cards.
 
-![The board with an active search and filter: cards that do not match are dimmed.](../images/filter-light.png)
+![The board filtered by owner: cards that do not match are dimmed.](../images/filter-light.png)
 
 ## Next steps
 

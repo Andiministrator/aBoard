@@ -31,7 +31,7 @@ The simplest form: one HTML file that you open in the browser with a double-clic
 
 Browser storage is only a buffer. If you clear the browser history, you lose everything that was not saved or exported.
 
-Fields that are only intended for working with AI agents (complexity, effort, agent context) are hidden by the single file as long as it is not connected to a folder.
+The **Agent context** tab, which is only intended for working with AI agents, is hidden by the single file as long as it is not connected to a folder.
 
 ## Folder connection
 

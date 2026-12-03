@@ -35,7 +35,7 @@
 
 | | **Single file** | **Server** |
 |---|---|---|
-| For | yourself, or a small team sharing a folder | a team working on the same boards at the same time |
+| For | yourself, on one or several devices | a team working on the same boards at the same time |
 | Setup | none, open the file in your browser | one container, e.g. with `docker compose` |
 | Data | inside the HTML file, or in a folder you connect | on your server, in a volume you control |
 | Internet | not needed, the file makes no network requests | not needed; outgoing connections only for features you switch on (e.g. mail) |
@@ -48,18 +48,18 @@ Not sure which one? The chapter [Variants](docs/handbook/variants.md) compares t
 
 | | |
 |---|---|
-| 🧭 **Board** | Columns Backlog → Ready → In Arbeit → Erledigt (renamable, with colours), drag & drop, multiple boards, background images |
+| 🧭 **Board** | Four columns from Backlog to Done to start with (rename them freely, each with its own color), drag & drop, multiple boards, background images |
 | 🏊 **Swimlanes** | Sprints and thematic rows across all columns: collapsible, archivable, with a sprint start and finish |
 | 🃏 **Cards** | Markdown description, owner and assignees, labels, comments, attachments and cover images, due date with time |
 | 🚩 **Flags and estimates** | ⚡ Critical · ⊘ Blocked · ✓ QA done; complexity and effort in hours |
 | 🔗 **Links** | blocks / depends on / related, with an automatic back-link on the target card |
 | 🔁 **Templates** | Card templates and recurring cards |
-| 📅 **Calendar** | Month and week view, events even without a card |
+| 📅 **Calendar** | Month, week and agenda view; drag a card to another day to change its date |
 | 🔎 **Search and filter** | Full text (`/`), filter by owner, label and flags |
 | ⌨️ **Keyboard** | `n` new card · `j`/`k` navigate · `?` all shortcuts |
 | 🌗 **Interface** | Light and dark, English and German, usable on mobile |
 | 💾 **Your data** | Export as JSON and open it again anywhere; everything stays on your device or your server |
-| 👥 **Server extras** | Accounts and invitations, roles (owner, editor, viewer), shared boards, encrypted board backups, calendar feeds, notifications, REST API |
+| 👥 **Server extras** | Accounts and invitations, roles (owner, editor, viewer), shared boards, a calendar across all boards with events that need no card, calendar feeds, nightly board backups (optionally encrypted), notifications, REST API |
 
 ## Gallery
 
@@ -75,7 +75,7 @@ Not sure which one? The chapter [Variants](docs/handbook/variants.md) compares t
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/swimlanes-dark.png" />
-        <img src="docs/images/swimlanes-light.png" alt="A board with several swimlanes, one of them collapsed." />
+        <img src="docs/images/swimlanes-light.png" alt="A board with several swimlanes, two of them collapsed." />
       </picture>
       <p align="center"><strong>Swimlanes</strong> for sprints and topics</p>
     </td>
@@ -86,7 +86,7 @@ Not sure which one? The chapter [Variants](docs/handbook/variants.md) compares t
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png" />
         <img src="docs/images/calendar-light.png" alt="The calendar in month view with due dates of several cards." />
       </picture>
-      <p align="center"><strong>Calendar</strong> with month and week view</p>
+      <p align="center"><strong>Calendar</strong> with month, week and agenda view</p>
     </td>
     <td width="50%">
       <picture>
@@ -100,7 +100,7 @@ Not sure which one? The chapter [Variants](docs/handbook/variants.md) compares t
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/templates-dark.png" />
-        <img src="docs/images/templates-light.png" alt="The “+ Add card” menu with three card templates: bug report, release checklist and meeting notes." />
+        <img src="docs/images/templates-light.png" alt="The “+ Add card” menu: an empty card, a finding, or one of three card templates (bug report, release checklist, meeting notes)." />
       </picture>
       <p align="center"><strong>Templates</strong> for new cards</p>
     </td>

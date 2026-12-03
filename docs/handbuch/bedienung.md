@@ -99,8 +99,8 @@ Darunter stehen die Felder der Karte (siehe nächster Abschnitt). Beim Schließe
 | **Labels** | freie Schlagworte, durch Komma getrennt, etwa `bug, feature` |
 | **Owner** | wer die Karte verantwortet: eine Person oder, im Projekt-Modus und auf dem Server, ein Claude-Modell |
 | **Beteiligte** | weitere Personen oder Modelle, die mitwirken |
-| **Komplexität** (`einfach`/`mittel`/`hoch`) | wie aufwendig die Aufgabe grob eingeschätzt wird — nur im Projekt-Modus und auf dem Server |
-| **Aufwand (h)** | geschätzte Stunden, etwa `0.5` — nur im Projekt-Modus und auf dem Server |
+| **Komplexität** (`einfach`/`mittel`/`hoch`) | wie aufwendig die Aufgabe grob eingeschätzt wird |
+| **Aufwand (h)** | geschätzte Stunden, etwa `0.5` |
 | **⚡ Kritisch** | die Karte ist dringend und blockiert den Fortschritt |
 | **⊘ Blockiert** | die Karte wartet auf etwas anderes (eine Antwort, ein externes System) |
 | **✓ QA** („QA abgeschlossen“) | die Karte wurde geprüft und ist abnahmebereit |

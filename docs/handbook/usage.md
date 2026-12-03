@@ -99,8 +99,8 @@ Below are the fields of the card (see the next section). When the window is clos
 | **Labels** | free keywords, separated by commas, for example `bug, feature` |
 | **Owner** | who is responsible for the card: a person or, in project mode and on the server, a Claude model |
 | **Assignees** | further people or models who contribute |
-| **Complexity** (Simple/Medium/High) | a rough estimate of how demanding the task is — project mode and server only |
-| **Effort (h)** | estimated hours, for example `0.5` — project mode and server only |
+| **Complexity** (Simple/Medium/High) | a rough estimate of how demanding the task is |
+| **Effort (h)** | estimated hours, for example `0.5` |
 | **⚡ Critical** | the card is urgent and blocks progress |
 | **⊘ Blocked** | the card is waiting for something else (an answer, an external system) |
 | **✓ QA** (“QA done”) | the card has been checked and is ready for acceptance |
@@ -218,7 +218,7 @@ On the server, aBoard warns if someone else has changed the board at the same ti
 
 ## Signing in and your account
 
-This section applies to a **server board** whose server manages accounts itself (built-in sign-in). You then get in with an **invitation**. Whether your server is set up this way, the person who runs it can tell you. How admins send invitations is described in [Server administration](server/administration.md#accounts-and-invitations-built-in-sign-in). The pictures below show a test server with made-up addresses (`example.org`). The sign-in pages and the app follow the language of your browser; the pictures and the quoted labels come from the German interface, with an English gloss in brackets. With an English browser you see the English labels instead, for example "Awaiting approval" in the account list where the pictures show "Wartet auf Bestätigung".
+This section applies to a **server board** whose server manages accounts itself (built-in sign-in). You then get in with an **invitation**. Whether your server is set up this way, the person who runs it can tell you. How admins send invitations is described in [Server administration](server/administration.md#accounts-and-invitations-built-in-sign-in). The pictures below show a test server with made-up addresses (`example.org`). The sign-in pages follow the language of your browser (the app itself starts in English and is switched under User Settings → Language); the pictures and the quoted labels come from the German interface, with an English gloss in brackets. With an English browser you see the English labels instead, for example "Awaiting approval" in the account list where the pictures show "Wartet auf Bestätigung".
 
 In short:
 

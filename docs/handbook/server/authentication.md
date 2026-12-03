@@ -10,7 +10,7 @@
 > - With the built-in sign-in there is **no self-registration**. An admin invites a person (the link is valid for 7 days and works once), and confirms the access afterwards.
 > - Administrator is not a board role. It is a position of trust, because admins reach every board indirectly.
 
-![The sign-in page of the built-in sign-in: fields for e-mail address and password, below them the button for signing in with a provider.](../../handbuch/bilder/konto/06-anmeldeseite.png)
+![The sign-in page of the built-in sign-in (German interface): fields for e-mail address and password, below them the button for signing in with a provider.](../../handbuch/bilder/konto/06-anmeldeseite.png)
 
 This chapter describes how the aBoard server finds out **who** is making a request, and how it
 derives from that **what** this person may do. It is aimed at everyone who runs the server for

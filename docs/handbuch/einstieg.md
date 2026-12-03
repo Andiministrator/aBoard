@@ -15,6 +15,8 @@ Du hast zwei Möglichkeiten:
 
 > **Welche Datei?** Für fast alle ist `aboard.template.html` die richtige. Mehr dazu in [Varianten](varianten.md).
 
+> **Sprache:** aBoard startet auf Englisch. So stellst du auf Deutsch um: Klick auf das **Logo** oben links, dann **User Settings → Language → Deutsch**. Diese Anleitung nennt die deutschen Beschriftungen; die Bilder zeigen die englische Oberfläche mit einem Beispiel-Board.
+
 ## 2. Dein erstes Board
 
 Beim ersten Öffnen legt aBoard ein leeres Board mit vier Spalten an:
@@ -23,7 +25,7 @@ Beim ersten Öffnen legt aBoard ein leeres Board mit vier Spalten an:
 
 Die Spalten zeigen den Stand deiner Aufgaben, von links nach rechts. Ein Klick auf einen Spaltentitel benennt die Spalte um. Mit **＋** in der Kopfzeile fügst du eine Spalte hinzu.
 
-![Ein Board mit einem Sprint: Karten in den Spalten Backlog, Ready, In Arbeit und Erledigt.](../images/board-light.png)
+![Ein Board mit einem Sprint: Karten in den Spalten Backlog, Ready, In progress und Done (Beispiel-Board mit umbenannten Spalten).](../images/board-light.png)
 
 ## 3. Deine erste Karte
 
@@ -54,7 +56,7 @@ Eine **Swimlane** ist eine waagerechte Zeile quer durch alle Spalten. Damit grup
 
 Jede Karte gehört zu genau einer Swimlane. Swimlanes lassen sich zu- und aufklappen und verschieben.
 
-![Mehrere Swimlanes untereinander, eine davon eingeklappt.](../images/swimlanes-light.png)
+![Mehrere Swimlanes untereinander, zwei davon eingeklappt.](../images/swimlanes-light.png)
 
 ## 6. Flags, Priorität und Termine
 
@@ -69,7 +71,7 @@ Jede Karte gehört zu genau einer Swimlane. Swimlanes lassen sich zu- und aufkla
 | **Fällig am** | eine Frist. Überfällige Karten bekommen eine rote Marke |
 | **Labels** | freie Stichworte, durch Komma getrennt |
 
-Für Schätzungen gibt es außerdem **Komplexität** und **Aufwand (h)** (geschätzte Stunden); wann sie angezeigt werden, steht unter [Bedienung](bedienung.md).
+Für Schätzungen gibt es außerdem **Komplexität** und **Aufwand (h)** (geschätzte Stunden). Die Karte zeigt beide als kleine Plaketten.
 
 ## 7. Wo liegen meine Daten? Speichern und Sicherung
 
@@ -90,7 +92,7 @@ Findet aBoard beim Öffnen ungespeicherte Änderungen aus deiner letzten Sitzung
 - Mit `/` startest du die Suche. Sie durchsucht Titel, Beschreibung, Kommentare, Labels und Owner.
 - Die Filter in der Kopfzeile blenden alle Karten ab, die nicht passen, etwa nur kritische oder blockierte Karten.
 
-![Das Board mit aktiver Suche und aktivem Filter: Karten, die nicht passen, sind abgeblendet.](../images/filter-light.png)
+![Das Board nach Owner gefiltert: Karten, die nicht passen, sind abgeblendet.](../images/filter-light.png)
 
 ## Nächste Schritte
 

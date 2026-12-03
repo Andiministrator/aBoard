@@ -13,7 +13,7 @@ body:
       label: Variant
       options:
         - Single file (aboard.template.html)
-        - Single file with folder connection (aboard.html)
+        - Project file (aboard.html)
         - Server (container image)
         - Live demo
     validations:
@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Release tag, e.g. v1.66.0-145 (shown at the bottom of the sidebar)
+      description: Release tag, e.g. v1.66.0-145. Click the logo at the top left; the version is at the bottom of the menu.
     validations:
       required: true
   - type: input

@@ -1,5 +1,5 @@
-# Publishes the live demo on GitHub Pages: the aboard.template.html of a
-# release with the demo board embedded (scripts/demo-page.mjs). Nothing is
+# Publishes the live demo on GitHub Pages: the aboard.template.html of the
+# latest release with the demo board embedded (scripts/demo-page.mjs). Nothing is
 # built here; the page runs entirely in the visitor's browser, and whatever a
 # visitor changes stays in their own browser.
 # Only first-party code runs here: actions/checkout, actions/upload-pages-artifact
@@ -7,9 +7,19 @@
 # already installed on the runner.
 name: Live demo
 
+# Runs on the default branch only: the github-pages environment allows deployments
+# from main, not from release tags. Weekly, so the demo dates stay current and a
+# new release reaches the demo within a week; by hand for anything sooner.
+# Without a tag, the latest regular release is used (never a pre-release).
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - docs/demo/**
+      - scripts/demo-page.mjs
+      - .github/workflows/pages.yml
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
     inputs:
       tag:
@@ -35,7 +45,7 @@ jobs:
       - name: Build the demo page
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"

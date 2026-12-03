@@ -56,7 +56,7 @@ In the single file, attachments are stored inside the HTML file. By default one 
 ### Can I use aBoard on several devices or together with others?
 
 - **Several devices, one person:** put the board in a folder that all your devices can reach (folder connection) or export and import the board. Keep **only one browser tab** open per board at a time.
-- **A team at the same time:** use the **server**. Changes of others appear by themselves, and there are accounts and permissions. See [Server: Container](server/container.md).
+- **A team at the same time:** use the **server**. Other people's changes appear automatically, and there are accounts and permissions. See [Server: Container](server/container.md).
 
 ### What is the server and when do I need it?
 
@@ -93,7 +93,7 @@ For the server, pick a new image tag and restart the container. Back up first: s
 
 ### How do I report a bug or suggest a feature?
 
-Open an issue on GitHub: <https://github.com/Andiministrator/aBoard/issues>. Describe what you did, what you expected and what happened. Name the version and your browser. Screenshots help.
+Open an issue on GitHub: <https://github.com/Andiministrator/aBoard/issues>. Describe what you did, what you expected and what happened. Name the version (click the logo at the top left; it is at the bottom of the menu) and your browser. Screenshots help.
 
 Please note: this repository is an extract of an internal one, so **pull requests cannot be accepted**. Ideas and bug reports as issues are very welcome.
 

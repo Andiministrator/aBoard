@@ -31,7 +31,7 @@ Die einfachste Form: eine HTML-Datei, die man per Doppelklick im Browser öffnet
 
 Der Browser-Speicher ist nur ein Puffer. Wer den Browser-Verlauf löscht, verliert alles, was nicht gespeichert oder exportiert wurde.
 
-Felder, die nur für die Zusammenarbeit mit KI-Agenten gedacht sind (Komplexität, Aufwand, Agent-Kontext), blendet sie aus, solange sie nicht mit einem Ordner verbunden ist.
+Den Reiter **Agent-Kontext**, der nur für die Zusammenarbeit mit KI-Agenten gedacht ist, blendet sie aus, solange sie nicht mit einem Ordner verbunden ist.
 
 ## Ordner-Verbindung
 

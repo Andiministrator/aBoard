@@ -35,7 +35,7 @@
 
 | | **Einzelne Datei** | **Server** |
 |---|---|---|
-| Für | dich selbst oder ein kleines Team mit gemeinsamem Ordner | ein Team, das gleichzeitig an denselben Boards arbeitet |
+| Für | dich selbst, auf einem oder mehreren Geräten | ein Team, das gleichzeitig an denselben Boards arbeitet |
 | Einrichtung | keine, Datei im Browser öffnen | ein Container, z. B. mit `docker compose` |
 | Daten | in der HTML-Datei oder in einem verbundenen Ordner | auf deinem Server, in einem Volume unter deiner Kontrolle |
 | Internet | nicht nötig, die Datei baut keine Netzwerkverbindung auf | nicht nötig; ausgehende Verbindungen nur für Funktionen, die du einschaltest (z. B. Mail) |
@@ -48,18 +48,18 @@ Unsicher, was passt? Das Kapitel [Varianten](docs/handbuch/varianten.md) verglei
 
 | | |
 |---|---|
-| 🧭 **Board** | Spalten Backlog → Ready → In Arbeit → Erledigt (umbenennbar, mit Farben), Drag & Drop, mehrere Boards, Hintergrundbilder |
+| 🧭 **Board** | Zum Start vier Spalten von Backlog bis Erledigt (frei umbenennbar, je mit eigener Farbe), Drag & Drop, mehrere Boards, Hintergrundbilder |
 | 🏊 **Swimlanes** | Sprints und thematische Zeilen quer durch alle Spalten: ein- und ausklappbar, archivierbar, mit Sprint-Start und -Abschluss |
 | 🃏 **Karten** | Markdown-Beschreibung, Owner und Beteiligte, Labels, Kommentare, Anhänge und Titelbilder, Fälligkeit mit Uhrzeit |
 | 🚩 **Flags und Schätzung** | ⚡ Kritisch · ⊘ Blockiert · ✓ QA; Komplexität und Aufwand in Stunden |
 | 🔗 **Verweise** | blockiert / hängt ab von / verwandt, mit automatischem Rückverweis auf der Zielkarte |
 | 🔁 **Vorlagen** | Karten-Vorlagen und wiederkehrende Karten |
-| 📅 **Kalender** | Monats- und Wochenansicht, Termine auch ohne Karte |
+| 📅 **Kalender** | Monats-, Wochen- und Agenda-Ansicht; Karte auf einen anderen Tag ziehen ändert den Termin |
 | 🔎 **Suche und Filter** | Volltext (`/`), Filter nach Owner, Label und Flags |
 | ⌨️ **Tastatur** | `n` neue Karte · `j`/`k` navigieren · `?` alle Kürzel |
 | 🌗 **Oberfläche** | Hell und Dunkel, Deutsch und Englisch, mobil bedienbar |
 | 💾 **Deine Daten** | Export als JSON und überall wieder öffnen; alles bleibt auf deinem Gerät oder deinem Server |
-| 👥 **Mit Server zusätzlich** | Konten und Einladungen, Rollen (Owner, Editor, Betrachter), geteilte Boards, verschlüsselte Board-Sicherungen, Kalender-Feeds, Benachrichtigungen, REST-API |
+| 👥 **Mit Server zusätzlich** | Konten und Einladungen, Rollen (Owner, Editor, Betrachter), geteilte Boards, ein Kalender über alle Boards mit Terminen ohne Karte, Kalender-Feeds, nächtliche Board-Sicherungen (auf Wunsch verschlüsselt), Benachrichtigungen, REST-API |
 
 ## Bildergalerie
 
@@ -75,7 +75,7 @@ Unsicher, was passt? Das Kapitel [Varianten](docs/handbuch/varianten.md) verglei
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/swimlanes-dark.png" />
-        <img src="docs/images/swimlanes-light.png" alt="Ein Board mit mehreren Swimlanes, eine davon eingeklappt." />
+        <img src="docs/images/swimlanes-light.png" alt="Ein Board mit mehreren Swimlanes, zwei davon eingeklappt." />
       </picture>
       <p align="center"><strong>Swimlanes</strong> für Sprints und Themen</p>
     </td>
@@ -86,7 +86,7 @@ Unsicher, was passt? Das Kapitel [Varianten](docs/handbuch/varianten.md) verglei
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/calendar-dark.png" />
         <img src="docs/images/calendar-light.png" alt="Der Kalender in der Monatsansicht mit den Fälligkeiten mehrerer Karten." />
       </picture>
-      <p align="center"><strong>Kalender</strong> mit Monats- und Wochenansicht</p>
+      <p align="center"><strong>Kalender</strong> mit Monats-, Wochen- und Agenda-Ansicht</p>
     </td>
     <td width="50%">
       <picture>
@@ -100,7 +100,7 @@ Unsicher, was passt? Das Kapitel [Varianten](docs/handbuch/varianten.md) verglei
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/templates-dark.png" />
-        <img src="docs/images/templates-light.png" alt="Das Menü „+ Add card“ mit drei Karten-Vorlagen: Fehlerbericht, Release-Checkliste und Besprechungsnotizen." />
+        <img src="docs/images/templates-light.png" alt="Das Menü „+ Add card“: leere Karte, Finding oder eine von drei Karten-Vorlagen (Fehlerbericht, Release-Checkliste, Besprechungsnotizen)." />
       </picture>
       <p align="center"><strong>Vorlagen</strong> für neue Karten</p>
     </td>

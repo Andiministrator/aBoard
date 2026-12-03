@@ -12,7 +12,7 @@ Ja. aBoard ist freie Software unter der [Apache-Lizenz 2.0](../../LICENSE). Du d
 
 ### Muss ich etwas installieren oder ein Konto anlegen?
 
-Nein. Das Board ist eine einzige HTML-Datei. Lade `aboard.template.html` von der Seite „Releases“ herunter, klicke doppelt darauf, und sie öffnet sich im Browser. Keine Installation, kein Konto, kein Server. Siehe [Einstieg](einstieg.md).
+Nein. Das Board ist eine einzige HTML-Datei. Lade `aboard.template.html` von der Seite „Releases“ herunter, klicke doppelt darauf, und sie öffnet sich im Browser. Keine Installation, kein Konto, kein Server. Siehe [Einstieg](einstieg.md). aBoard startet auf Englisch; Deutsch stellst du unter **Logo → User Settings → Language** ein.
 
 Einen Server brauchst du nur, wenn mehrere Personen gleichzeitig am selben Board arbeiten sollen (siehe [unten](#was-ist-der-server-und-wann-brauche-ich-ihn)).
 
@@ -93,7 +93,7 @@ Beim Server wählst du ein neues Image-Tag und startest den Container neu. Siche
 
 ### Wie melde ich einen Fehler oder wünsche mir etwas?
 
-Eröffne ein Issue auf GitHub: <https://github.com/Andiministrator/aBoard/issues>. Beschreibe, was du getan hast, was du erwartet hast und was passiert ist. Nenne die Version und deinen Browser. Screenshots helfen.
+Eröffne ein Issue auf GitHub: <https://github.com/Andiministrator/aBoard/issues>. Beschreibe, was du getan hast, was du erwartet hast und was passiert ist. Nenne die Version (Klick auf das Logo oben links; sie steht unten im Menü) und deinen Browser. Screenshots helfen.
 
 Bitte beachte: Dieses Repository ist ein Auszug aus einem internen, deshalb können **keine Pull Requests angenommen werden**. Ideen und Fehlermeldungen als Issue sind sehr willkommen.
 

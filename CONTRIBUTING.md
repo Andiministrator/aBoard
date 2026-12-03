@@ -19,12 +19,12 @@ Security problems are the exception: please report them privately, as described 
 
 This repository is a **public extract** of an internal repository. Changes are made there and then published here, so a pull request could not be merged directly and would be lost with the next update.
 
-If you have a fix or an idea for the code, describe it in an issue, including a code snippet or a patch if you like. Good suggestions are taken over into the next release.
+If you have a fix or an idea for the code, describe it in an issue, including a code snippet or a patch if you like. Good suggestions make it into one of the next releases.
 
 ## Building and testing
 
 If you want to try something out locally, the [development chapter](docs/handbook/development.md) explains how to build and test aBoard.
 
-## Licence
+## License
 
-aBoard is licensed under the [Apache License 2.0](LICENSE). Anything you suggest in an issue may be used under this licence.
+aBoard is licensed under the [Apache License 2.0](LICENSE). Anything you suggest in an issue may be used under this license.

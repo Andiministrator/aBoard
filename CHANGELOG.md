@@ -4,7 +4,7 @@ The changes of each version are listed in the **[release notes](https://github.c
 
 ## Versions
 
-aBoard uses [semantic versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`, optionally followed by a build number (for example `v1.66.0-145`).
+Versions look like `vMAJOR.MINOR.PATCH`, usually followed by a running number (for example `v1.66.0-145`: the 145th change after 1.66.0). A higher running number is newer and may already contain new features; the release notes say what changed.
 
 - **MAJOR** changes when existing boards or server installations need a manual step to keep working.
 - **MINOR** adds features; existing boards keep working.

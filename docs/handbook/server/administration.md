@@ -10,7 +10,7 @@
 > - Mail sending, incoming mail and AI access are set up in the browser. All of them are optional, and outbound connections can be switched off.
 > - Boards are backed up **automatically every night** (kept for 7 days by default). The whole server is backed up with `aboard-server backup`.
 
-![The account list: a new person waits for confirmation, with the buttons Confirm, Reject, Block and Reset.](../../handbuch/bilder/konto/12-admin-bestaetigen.png)
+![The account list (German interface): a new person waits for confirmation, with the buttons Bestätigen (confirm), Ablehnen (reject), Sperren (block) and Zurücksetzen (reset).](../../handbuch/bilder/konto/12-admin-bestaetigen.png)
 
 This chapter is for people who run and administer an aBoard server: who is an
 admin, what can be configured in the browser, how outgoing mail, incoming mail
