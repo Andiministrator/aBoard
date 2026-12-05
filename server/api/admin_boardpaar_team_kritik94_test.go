@@ -18,7 +18,7 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 	ctx := context.Background()
 	acl := storage.NewAclRepo(e.db)
 	team := []string{"anna@team.example", "bernd@team.example"}
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.example.org",
 		map[string]any{"value": "anna@team.example, bernd@team.example"}); code != 200 {
 		t.Fatalf("Team setzen: %d %s", code, raw)
 	}
@@ -52,7 +52,7 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 
 	// F-2276 (Sitzungs-Kritik N-10): Rückweg an → das Team wird auf der
 	// gekoppelten Kopie editor; auch diese Rolle muss der Austritt entziehen.
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.rueckweg", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.rueckweg", "admin@firma.example.org",
 		map[string]any{"value": "an"}); code != 200 {
 		t.Fatalf("Rückweg an: %d %s", code, raw)
 	}
@@ -61,13 +61,13 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 	}
 
 	// F-2268: Der allgemeine Konfig-Weg entzieht nicht — 409, nichts geändert.
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.example.org",
 		map[string]any{"value": "anna@team.example"}); code != http.StatusConflict {
 		t.Fatalf("allgemeiner Weg mit Entzug: %d %s, erwartet 409", code, raw)
 	}
 	// Der Team-Weg ohne Bestätigung: Vorschau, nichts geändert.
 	bisher := "anna@team.example, bernd@team.example"
-	code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.de",
+	code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.example.org",
 		map[string]any{"team": "anna@team.example", "bisher": bisher})
 	if code != http.StatusConflict || body["bestaetigung_noetig"] != true || body["zeilen"] != float64(2) {
 		t.Fatalf("Vorschau: %d %s, erwartet 409 mit bestaetigung_noetig und zeilen=2", code, raw)
@@ -79,12 +79,12 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 		t.Fatalf("Vorschau hat entzogen: %q", ro)
 	}
 	// Veraltet: bisher stimmt nicht mehr → 409 veraltet, auch mit Bestätigung.
-	if code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.de",
+	if code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.example.org",
 		map[string]any{"team": "anna@team.example", "bisher": "anna@team.example", "bestaetigt": true}); code != http.StatusConflict || body["veraltet"] != true {
 		t.Fatalf("veraltet: %d %s", code, raw)
 	}
 	// Ohne bisher → 400.
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.example.org",
 		map[string]any{"team": "anna@team.example", "bestaetigt": true}); code != http.StatusBadRequest {
 		t.Fatalf("ohne bisher: %d %s", code, raw)
 	}
@@ -92,7 +92,7 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 		t.Fatalf("abgelehnte Aufrufe haben entzogen: %q", ro)
 	}
 	// Bestätigt: entzogen, Zahl in der Antwort.
-	if code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.de",
+	if code, body, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.example.org",
 		map[string]any{"team": "anna@team.example", "bisher": bisher, "bestaetigt": true}); code != 200 || body["zeilen"] != float64(2) {
 		t.Fatalf("Team ändern bestätigt: %d %s", code, raw)
 	}
@@ -108,15 +108,15 @@ func TestBoardpaarKritik94_TeamAustrittUeberAdminWeg(t *testing.T) {
 		t.Errorf("entkoppelte Kopie: Anna bleibt Leserin, hat %q", ro)
 	}
 	// Ein Team ohne Entzug geht weiter über den allgemeinen Weg.
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.team", "admin@firma.example.org",
 		map[string]any{"value": "anna@team.example, carla@team.example"}); code != 200 {
 		t.Fatalf("allgemeiner Weg ohne Entzug: %d %s", code, raw)
 	}
 	// DELETE über den allgemeinen Weg entzöge Anna — 409.
-	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.team", "admin@firma.de", nil); code != http.StatusConflict {
+	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.team", "admin@firma.example.org", nil); code != http.StatusConflict {
 		t.Fatalf("Team löschen ohne Bestätigung: %d %s, erwartet 409", code, raw)
 	}
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.de",
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/boardpaar/team", "admin@firma.example.org",
 		map[string]any{"team": "", "bisher": "anna@team.example, carla@team.example", "bestaetigt": true}); code != 200 {
 		t.Fatalf("Team leeren bestätigt: %d %s", code, raw)
 	}
@@ -136,7 +136,7 @@ func TestBoardpaarKritik94_TeamLesefehlerNichtLeer(t *testing.T) {
 		VALUES ('boardpaar.team', NULL, 'xx', 1, '2026-10-14T00:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
-	if code, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil); code != http.StatusInternalServerError {
+	if code, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil); code != http.StatusInternalServerError {
 		t.Fatalf("Liste mit unlesbarem Team: %d %v %s, erwartet 500", code, body["team"], raw)
 	}
 }

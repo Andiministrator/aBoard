@@ -37,8 +37,16 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 	if cfg.DBPath == "" {
 		return nil, fmt.Errorf("storage: leerer DBPath")
 	}
-	if err := os.MkdirAll(filepath.Dir(cfg.DBPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(cfg.DBPath), 0o750); err != nil {
 		return nil, fmt.Errorf("storage: DB-Verzeichnis: %w", err)
+	}
+	// F-3135: Eine neue DB-Datei entsteht mit 0640 statt 0644 (SQLite legt sie
+	// sonst nach umask an). Bestehende Dateien bleiben unangetastet; ":memory:"
+	// und URI-Pfade werden übersprungen.
+	if !strings.HasPrefix(cfg.DBPath, "file:") && cfg.DBPath != ":memory:" {
+		if f, cerr := os.OpenFile(cfg.DBPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640); cerr == nil {
+			_ = f.Close()
+		}
 	}
 
 	// Pro-Connection-Pragmas werden als DSN-Parameter gesetzt. Sonst hätten neue

@@ -6,8 +6,25 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Andiministrator/aBoard/server/schatten"
+	"regexp"
 	"time"
 )
+
+// F-3126: Die Board-ID wird an mehreren Stellen zu einem Dateipfad
+// (Anhänge, Board-Sicherungen, Rückspielung mit os.RemoveAll). Ohne Prüfung
+// legte ein beliebiges Konto per POST /boards ein Board „..“ an und löschte
+// über die Rückspielung einer eigenen Sicherung das Datenverzeichnis.
+// Erlaubt ist genau die Form, die Client (UUID), Seed („default“, „service“),
+// Import und Rückspielung („restored-<zahl>“) erzeugen — dieselbe wie
+// safeIDRe (api/attachments.go) und boardIDVerzeichnisRe (boardbackup).
+var boardIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+
+// ErrUngueltigeBoardID meldet eine Board-ID außerhalb von GueltigeBoardID.
+var ErrUngueltigeBoardID = errors.New("ungültige Board-ID")
+
+// GueltigeBoardID sagt, ob id als Board-ID (und damit als Pfadbestandteil)
+// zulässig ist: 1–128 Zeichen aus A–Z, a–z, 0–9, „-“ und „_“.
+func GueltigeBoardID(id string) bool { return boardIDRe.MatchString(id) }
 
 // Board ist die persistente Repräsentation eines Boards. state_json bleibt
 // opak (ADR-0044): das gesamte Frontend-State-Objekt {version, board} wird
@@ -139,6 +156,9 @@ func (r *BoardRepo) Existiert(ctx context.Context, id string) (bool, error) {
 func (r *BoardRepo) Insert(ctx context.Context, id, title, version string, stateJSON []byte) (*Board, error) {
 	if id == "" || title == "" || version == "" {
 		return nil, fmt.Errorf("boards.Insert: id/title/version dürfen nicht leer sein")
+	}
+	if !GueltigeBoardID(id) {
+		return nil, fmt.Errorf("boards.Insert: %w: %q", ErrUngueltigeBoardID, id)
 	}
 	if len(stateJSON) == 0 {
 		return nil, fmt.Errorf("boards.Insert: state_json darf nicht leer sein")

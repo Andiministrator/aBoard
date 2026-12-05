@@ -12,7 +12,7 @@ func TestLLMConv_ListBy_NurErsteller(t *testing.T) {
 	repo, done := newConvTestRepo(t)
 	defer done()
 	ctx := context.Background()
-	for _, p := range []struct{ id, wer string }{{"k-a", "a@x.de"}, {"k-b", "b@x.de"}} {
+	for _, p := range []struct{ id, wer string }{{"k-a", "a@x.example.org"}, {"k-b", "b@x.example.org"}} {
 		if _, err := repo.CreateConversation(ctx, CreateConversationParams{
 			ID: p.id, BoardID: "b1", CardID: "c1", Provider: "openai", Model: "m", CreatedBy: p.wer,
 		}); err != nil {
@@ -20,7 +20,7 @@ func TestLLMConv_ListBy_NurErsteller(t *testing.T) {
 		}
 	}
 	// Gross-/Kleinschreibung und Leerraum im Aufruf spielen keine Rolle.
-	list, err := repo.ListConversationsForCardBy(ctx, "b1", "c1", " A@X.de ", false)
+	list, err := repo.ListConversationsForCardBy(ctx, "b1", "c1", " A@x.example.org ", false)
 	if err != nil {
 		t.Fatal(err)
 	}

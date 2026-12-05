@@ -185,13 +185,13 @@ export const Metrics = (() => {
     goalLine.setAttribute('x2', W - PAD);
     goalLine.setAttribute('y2', scaleY(maxE).toFixed(1));
     goalLine.classList.add('sparkline-goal');
-    svg.appendChild(goalLine);
+    svg.append(goalLine);
 
     /* Burnup-Linie */
     const polyline = document.createElementNS(NS, 'polyline');
     polyline.setAttribute('points', points);
     polyline.classList.add('sparkline-line');
-    svg.appendChild(polyline);
+    svg.append(polyline);
 
     /* Endpunkt-Marker */
     const lastPt = timelinePoints[timelinePoints.length - 1];
@@ -200,7 +200,7 @@ export const Metrics = (() => {
     dot.setAttribute('cy', scaleY(lastPt.effort).toFixed(1));
     dot.setAttribute('r', '3');
     dot.classList.add('sparkline-dot');
-    svg.appendChild(dot);
+    svg.append(dot);
 
     return svg;
   }

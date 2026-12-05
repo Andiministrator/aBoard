@@ -26,7 +26,7 @@ vi.mock('../src/storage-plugin.js', async (importOriginal) => {
         listKnownBoards: vi.fn(async () => (listBoardsImpl ? listBoardsImpl() : boards)),
         aclList: aclListMock,
         aclSet: vi.fn(async () => ({ ok: true, status: 200 })),
-        knownUsers: vi.fn(async () => ({ ok: true, users: [{ email: 'b@x.de', name: 'B' }], domains: [] })),
+        knownUsers: vi.fn(async () => ({ ok: true, users: [{ email: 'b@x.example.org', name: 'B' }], domains: [] })),
       }),
     },
   }
@@ -52,11 +52,11 @@ beforeEach(() => {
   document.body.innerHTML = ''
   boards = [{ id: 'b1', name: 'T', title: 'T', role: 'owner' }]
   listBoardsImpl = null
-  aclAntwort = [{ email: 'a@x.de', role: 'owner' }]
+  aclAntwort = [{ email: 'a@x.example.org', role: 'owner' }]
   aclListMock.mockClear()
   State.set({ board: { id: 'b1', title: 'T', identities: [], attachments: [] } })
   Config.set('boardMode', 'solo')
-  me = { status: 200, body: { email: 'a@x.de', schleuse: 'an' } }
+  me = { status: 200, body: { email: 'a@x.example.org', schleuse: 'an' } }
   sperre = { status: 200, body: { gesperrt: false, darf_aendern: true } }
   SchleuseSchluesselDialog?.vergissSchalter()
   vi.stubGlobal('fetch', vi.fn(async (p) => {
@@ -78,7 +78,7 @@ describeServer('KO-2 — Schleusen-Board-Sperre in der Freigabe-Sektion', () => 
     expect(cb.closest('.config-share-section')).toBe(sektion())
   })
   it('Schleuse aus → kein Schalter in der Sektion', async () => {
-    me = { status: 200, body: { email: 'a@x.de' } }
+    me = { status: 200, body: { email: 'a@x.example.org' } }
     serverModus()
     EventBus.emit('config:open-board')
     await flush()
@@ -146,7 +146,7 @@ describeServer('KO-12 — Leerzustand, Partition, A11y', () => {
     await flush()
     expect(s.el.querySelector('.share-form')).not.toBeNull() /* Rolle da */
     expect(s.el.querySelector('.share-body').getAttribute('aria-busy')).toBe('true')
-    frei([{ email: 'a@x.de', role: 'owner' }]); await flush()
+    frei([{ email: 'a@x.example.org', role: 'owner' }]); await flush()
     expect(s.el.querySelector('.share-body').getAttribute('aria-busy')).toBe('false')
   })
   it('(b) Benutzer-Einstellungen öffnen löst KEINEN Freigabe-Abruf aus; Board-Einstellungen schon', async () => {

@@ -673,6 +673,9 @@ func loadCardForLLM(r *http.Request, boards *storage.BoardRepo, boardID, cardID 
 				DisplayID: displayID,
 				Title:     title,
 				Snippet:   llm.TruncateSnippet(desc),
+				// F-3165: Mail-Karten werden im Prompt gerahmt; F-3178: auch
+				// ohne gültigen Absender (Merkmal ist der Schlüssel).
+				AusMail: llm.IstMailKarte(target),
 			}
 		}
 	}

@@ -17,10 +17,6 @@ vi.mock('../src/sync.js', () => ({
     listKnownBoards:  vi.fn(async () => []),
     getInboxOpCount:  vi.fn(() => 0),
     requestCompaction: vi.fn(async () => true),
-    getChatTail:         vi.fn(() => []),
-    setChatTailListener: vi.fn(() => {}),
-    setChatTailEnabled:  vi.fn(async () => {}),
-    readChatTail:        vi.fn(async () => {}),
   },
 }))
 

@@ -51,8 +51,8 @@ func TestVertraulich797_KarteUndTermin_Innen(t *testing.T) {
 	e.anlegen797(t, x.projekt, "", termine, `{"titel":"V797 T false","datum":"2026-10-21","vertraulich":false}`)
 	e.anlegen797(t, x.projekt, "", termine, `{"titel":"V797 T true","datum":"2026-10-21","vertraulich":true}`)
 	// Delegierend (Open WebUI) gilt dasselbe.
-	e.anlegen797(t, x.token, "anna@firma.de", karten, `{"titel":"V797 Gerd false","vertraulich":false}`)
-	e.anlegen797(t, x.token, "anna@firma.de", karten, `{"titel":"V797 Gerd ohne"}`)
+	e.anlegen797(t, x.token, "anna@firma.example.org", karten, `{"titel":"V797 Gerd false","vertraulich":false}`)
+	e.anlegen797(t, x.token, "anna@firma.example.org", karten, `{"titel":"V797 Gerd ohne"}`)
 
 	for titel, soll := range map[string]any{
 		"V797 ohne": true, "V797 false": "<fehlt>", "V797 true": true, "V797 null": true,

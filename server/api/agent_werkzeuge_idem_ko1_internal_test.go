@@ -26,8 +26,8 @@ func idemKO1(t *testing.T, a *BoardsAPI, p *AgentPrincipal, titel string) wkIdem
 
 func TestWerkzeugIdemKO1_EinePersonFuelltDieTabelleNichtFuerAlle(t *testing.T) {
 	a := &BoardsAPI{}
-	angreifer := &AgentPrincipal{TokenID: "t1", Name: "open-webui", OnBehalfOf: "mallory@firma.de", Delegiert: true}
-	opfer := &AgentPrincipal{TokenID: "t1", Name: "open-webui", OnBehalfOf: "anna@firma.de", Delegiert: true}
+	angreifer := &AgentPrincipal{TokenID: "t1", Name: "open-webui", OnBehalfOf: "mallory@firma.example.org", Delegiert: true}
+	opfer := &AgentPrincipal{TokenID: "t1", Name: "open-webui", OnBehalfOf: "anna@firma.example.org", Delegiert: true}
 
 	// Ein Eintrag der Person anna, BEVOR die andere füllt: darf nicht verdrängt werden.
 	vorher := idemKO1(t, a, opfer, "Frühe Karte")
@@ -37,7 +37,7 @@ func TestWerkzeugIdemKO1_EinePersonFuelltDieTabelleNichtFuerAlle(t *testing.T) {
 		letzte = idemKO1(t, a, angreifer, fmt.Sprintf("titel-%d", i))
 	}
 	z := a.werkzeugIdem
-	if n := z.jePerson["mallory@firma.de"]; n > werkzeugIdemJePersonMax {
+	if n := z.jePerson["mallory@firma.example.org"]; n > werkzeugIdemJePersonMax {
 		t.Errorf("Person mallory hält %d Einträge, Kontingent ist %d", n, werkzeugIdemJePersonMax)
 	}
 	if len(z.eintraege) >= werkzeugIdemMax {

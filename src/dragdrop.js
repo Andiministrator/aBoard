@@ -95,7 +95,7 @@ export const DragDrop = (() => {
       `z-index:1000`,
       `display:none`,
     ].join(';');
-    document.body.appendChild(ghost);
+    document.body.append(ghost);
     return ghost;
   }
 

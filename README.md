@@ -116,7 +116,7 @@ Not sure which one? The chapter [Variants](docs/handbook/variants.md) compares t
 
 ## Quick start
 
-**Try it:** the [live demo](https://andiministrator.github.io/aBoard/) opens a sample board directly in your browser. Whatever you change stays in your browser.
+**Try it:** the [live demo](https://andiministrator.github.io/aBoard/) opens a sample board directly in your browser. Nothing you enter leaves your browser; the demo resets when you reload the page.
 
 **Use it:** download `aboard.template.html` from the [latest release](https://github.com/Andiministrator/aBoard/releases/latest), open it in your browser, done. The [getting started guide](docs/handbook/getting-started.md) takes five minutes.
 

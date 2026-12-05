@@ -426,6 +426,24 @@ func currentSchemaVersion(dbPath string) int {
 // Ersteller als owner des neuen Default-Boards eingetragen. Nur beim NEU-
 // Anlegen — bestehende Boards bleiben unberührt. Fehlertolerant: ein ACL-Set-
 // Fehler stoppt den Start nicht (geloggt, Server läuft ohne ACL weiter).
+// warneUnzulaessigeBoardIDs meldet beim Start Boards, deren ID vor F-3126
+// ohne Prüfung angelegt wurde („..“, „.“, Schrägstriche …). Sie bleiben
+// unangetastet — Rückspielung und Sicherung lehnen sie ab; der Betreiber
+// entscheidet, ob er sie löscht. Personendaten stehen nicht in der Zeile,
+// nur die ID (mit %q, damit Zeilenumbrüche das Log nicht fälschen).
+func warneUnzulaessigeBoardIDs(ctx context.Context, repo *storage.BoardRepo) {
+	list, err := repo.List(ctx)
+	if err != nil {
+		log.Printf("aboard-server: Prüfung der Board-IDs übersprungen: %v", err)
+		return
+	}
+	for _, b := range list {
+		if !storage.GueltigeBoardID(b.ID) {
+			log.Printf("aboard-server: WARNUNG F-3126 — Board mit unzulässiger ID %q im Bestand; Sicherung und Rückspielung lehnen es ab. Bitte prüfen und ggf. löschen.", b.ID)
+		}
+	}
+}
+
 func seedDefaultBoard(ctx context.Context, repo *storage.BoardRepo, aclRepo *storage.AclRepo) error {
 	list, err := repo.List(ctx)
 	if err != nil {
@@ -639,7 +657,25 @@ func run() error {
 		return err
 	}
 
-	if err := os.MkdirAll(attachDir, 0o755); err != nil {
+	// F-3144: Mengengrenzen für Uploads. Ungültiger Wert hält den Start an.
+	uploadsProStunde, err := api.ParseUploadGrenze(api.UploadsProStundeEnvVar,
+		os.Getenv(api.UploadsProStundeEnvVar), api.DefaultUploadsProBoardUndStunde)
+	if err != nil {
+		return err
+	}
+	anhaengeJeKarte, err := api.ParseUploadGrenze(api.AnhaengeJeKarteEnvVar,
+		os.Getenv(api.AnhaengeJeKarteEnvVar), api.DefaultAnhaengeJeKarte)
+	if err != nil {
+		return err
+	}
+	// F-3184: Megabyte je Board und Stunde; ungültiger Wert hält den Start an.
+	uploadMBProStunde, err := api.ParseUploadGrenze(api.UploadMBProStundeEnvVar,
+		os.Getenv(api.UploadMBProStundeEnvVar), api.DefaultUploadMBProBoardUndStunde)
+	if err != nil {
+		return err
+	}
+
+	if err := os.MkdirAll(attachDir, 0o750); err != nil {
 		return err
 	}
 
@@ -671,6 +707,7 @@ func run() error {
 	// ADR-0054 (F-253, L1): leere DB → kanonisches Default-Board anlegen,
 	// bevor die API lauscht. Idempotent — Bestands-DBs bleiben unberührt.
 	// F-256 (Karte #199): aclRepo für Bootstrap-Owner-Eintrag mitgeben.
+	warneUnzulaessigeBoardIDs(ctx, boardRepo)
 	if err := seedDefaultBoard(ctx, boardRepo, aclRepo); err != nil {
 		return err
 	}
@@ -718,9 +755,11 @@ func run() error {
 			}
 		})
 	attachAPI := api.NewAttachmentsAPI(attachStore, envInt64("ABOARD_ATTACHMENT_MAX_BYTES", defaultMaxAttachBytes)).WithBroker(broker).
-		WithSpiegelUploadRecht(boardsAPI).  // F-2242: Spiegel und wartende Karten außen
-		WithKommentarDateiRecht(boardsAPI). // KF-3: Dateien fremder Kommentare (ADR-0135/0136 Nachtrag)
-		WithKartenLage(boardsAPI)           // F-3019/F-3020: nachgeholter Purge nur für verwaiste Karten
+		WithUploadGrenzen(uploadsProStunde, anhaengeJeKarte). // F-3144
+		WithUploadVolumen(uploadMBProStunde).                 // F-3184
+		WithSpiegelUploadRecht(boardsAPI).                    // F-2242: Spiegel und wartende Karten außen
+		WithKommentarDateiRecht(boardsAPI).                   // KF-3: Dateien fremder Kommentare (ADR-0135/0136 Nachtrag)
+		WithKartenLage(boardsAPI)                             // F-3019/F-3020: nachgeholter Purge nur für verwaiste Karten
 
 	// F-600 (Karte #398): Abgleich unterbrochener Cross-Board-Transfers. Der
 	// Transfer ist eine zweiphasige Saga (DB-Transaktion, dann Anhang-Commit).
@@ -1436,6 +1475,9 @@ func run() error {
 	//     20/h pro Sender, konfigurierbar über imap.rate_limit_per_hour —
 	//     F-370/ADR-0093 §7; 0 schaltet das Limit aus). Treffer → col-spam
 	//     (oder Drop bei service-board.spam_drop=true).
+	//     F-3127: läuft VOR dem Ticket-Zweig, ein leerer From zählt als
+	//     eigener Bremsen-Schlüssel; Antworten nur an Service-Karten mit
+	//     passendem Absender (ADR-0093 Nachtrag 2026-12-03).
 	// Reload-Hook stoppt den alten Worker und startet einen neuen — Config-
 	// Änderungen ohne Container-Restart.
 	if err := mailpkg.BootstrapIMAPEnv(ctx, configRepo, log.Printf); err != nil {

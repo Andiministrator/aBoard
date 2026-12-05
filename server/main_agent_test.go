@@ -91,7 +91,7 @@ func zaehle(t *testing.T, db *sql.DB, q string) int {
 func TestAgentKette_K1(t *testing.T) {
 	t.Setenv("ABOARD_TRUST_FORWARD_AUTH", "1")
 	srv, db, token := agentTestServer(t)
-	fremd := map[string]string{"Remote-User": "chef", "Remote-Email": "chef@firma.de"}
+	fremd := map[string]string{"Remote-User": "chef", "Remote-Email": "chef@firma.example.org"}
 
 	if s := agentAnfrage(t, srv, "GET", "/boards/b1", token, "", fremd); s != 200 {
 		t.Fatalf("GET eigenes Board: %d", s)
@@ -127,7 +127,7 @@ func TestAgentKette_K1(t *testing.T) {
 // comments noch activity einer Karte setzen oder leeren.
 func TestAgentKette_UrheberschaftImPayload(t *testing.T) {
 	srv, db, token := agentTestServer(t)
-	kommentar := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c1","author":"chef@firma.de","text":"x","created":"2026-09-28"}}}]}`
+	kommentar := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c1","author":"chef@firma.example.org","text":"x","created":"2026-09-28"}}}]}`
 	if s := agentAnfrage(t, srv, "POST", "/boards/b1/ops", token, kommentar, nil); s != 200 {
 		t.Fatalf("comment.add: %d", s)
 	}
@@ -135,7 +135,7 @@ func TestAgentKette_UrheberschaftImPayload(t *testing.T) {
 	if err := db.QueryRow(`SELECT state_json FROM boards WHERE id='b1'`).Scan(&state); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(state, "chef@firma.de") || !strings.Contains(state, `"author":"agent:projekt-x"`) {
+	if strings.Contains(state, "chef@firma.example.org") || !strings.Contains(state, `"author":"agent:projekt-x"`) {
 		t.Fatalf("Kommentar-Autor nicht überschrieben: %s", state)
 	}
 	for name, ops := range map[string]string{
@@ -167,7 +167,7 @@ func TestAgentKette_KommentarBearbeiten(t *testing.T) {
 	}
 	// Ein Mensch hat inzwischen einen Kommentar geschrieben (direkt im Stand,
 	// der Menschen-Listener ist hier nicht aufgebaut).
-	if _, err := db.Exec(`UPDATE boards SET state_json = replace(state_json, '"text":"eigen"}]', '"text":"eigen"},{"id":"c2","author":"chef@firma.de","text":"vom Chef","created":"2026-09-30"}]') WHERE id='b1'`); err != nil {
+	if _, err := db.Exec(`UPDATE boards SET state_json = replace(state_json, '"text":"eigen"}]', '"text":"eigen"},{"id":"c2","author":"chef@firma.example.org","text":"vom Chef","created":"2026-09-30"}]') WHERE id='b1'`); err != nil {
 		t.Fatal(err)
 	}
 	stand := func() string {
@@ -188,7 +188,7 @@ func TestAgentKette_KommentarBearbeiten(t *testing.T) {
 		"fremder Kommentar":       {`[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"c2","text":"gekapert"}}]`, 422},
 		"fehlender Kommentar":     {`[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"c9","text":"x"}}]`, 422},
 		"text keine Zeichenkette": {`[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"c1","text":42}}]`, 400},
-		"author im Payload":       {`[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"c1","text":"x","author":"chef@firma.de"}}]`, 400},
+		"author im Payload":       {`[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"c1","text":"x","author":"chef@firma.example.org"}}]`, 400},
 	} {
 		if s := agentAnfrage(t, srv, "POST", "/boards/b1/ops", token, `{"ops":`+fall.ops+`}`, nil); s != fall.want {
 			t.Errorf("%s: %d, erwartet %d", name, s, fall.want)
@@ -230,7 +230,7 @@ func TestAgentKette_KeinLegacyBypass(t *testing.T) {
 	t.Setenv("ABOARD_TRUST_FORWARD_AUTH", "")
 	srv, _, _ := agentTestServer(t)
 	for _, token := range []string{"", "abt_erfunden"} {
-		if s := agentAnfrage(t, srv, "GET", "/boards/b1", token, "", map[string]string{"Remote-Email": "a@b.de"}); s != 401 {
+		if s := agentAnfrage(t, srv, "GET", "/boards/b1", token, "", map[string]string{"Remote-Email": "a@b.example.org"}); s != 401 {
 			t.Errorf("Token %q: %d, erwartet 401", token, s)
 		}
 	}

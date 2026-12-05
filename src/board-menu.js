@@ -121,7 +121,7 @@ function el(tag, cls, text, attrs) {
 function bauePunkt(label, onSelect, opts = {}) {
   const btn = el('button', 'bulk-dropdown-item board-menu-item', label,
     { type: 'button', role: 'menuitem', tabindex: -1 });
-  if (opts.subtitle) btn.appendChild(el('small', '', opts.subtitle));
+  if (opts.subtitle) btn.append(el('small', '', opts.subtitle));
   if (opts.current) { btn.classList.add('board-menu-item--current'); btn.setAttribute('aria-current', 'true'); }
   btn.addEventListener('click', onSelect);
   return btn;
@@ -140,13 +140,13 @@ function build(board, { onRename }) {
   /* Dirty-Indikator im sichtbaren Board-Titel; das ▾ kommt per CSS (::after). */
   const titel = el('button', '', (State.isDirty() ? '* ' : '') + board.title,
     { type: 'button', id: 'board-title', title: wechsel, 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
-  h1.appendChild(titel);
-  wrap.appendChild(h1);
+  h1.append(titel);
+  wrap.append(h1);
 
   const stift = el('button', 'board-title-edit', '✎',
     { type: 'button', title: I18n.t('col.rename-tip'), 'aria-label': I18n.t('board.rename') });
   stift.addEventListener('click', () => { schliessen(false); onRename(wrap); });
-  wrap.appendChild(stift);
+  wrap.append(stift);
 
   const setzeStift = () => { stift.hidden = !darfUmbenennen(board.id); };
   setzeStift();
@@ -159,7 +159,7 @@ function build(board, { onRename }) {
 
   const menu = el('div', 'board-menu', null, { role: 'menu', 'aria-label': wechsel, inert: '' });
   menu.hidden = true;
-  wrap.appendChild(menu);
+  wrap.append(menu);
 
   let offen = false;
   let lauf = 0; /* Nummer des jüngsten Öffnungslaufs (F-1730) */
@@ -207,7 +207,7 @@ function build(board, { onRename }) {
   function rendern(daten) {
     menu.textContent = '';
     kopf(I18n.t('board.switch.current'));
-    menu.appendChild(bauePunkt(daten.name, () => schliessen(), { current: true, subtitle: daten.rolle }));
+    menu.append(bauePunkt(daten.name, () => schliessen(), { current: true, subtitle: daten.rolle }));
     if (!daten.liste.length) kopf(I18n.t(IS_SERVER_BUILD && daten.fehler ? 'board.switch.error' : 'board.switch.none')) /* Fehlertext nur im Server-Build (F-1768) */;
     /* Gruppen zusammenrücken (g = Gruppenrang); aufgeklappt bleiben die 5 sichtbaren vorn (F-1741). */
     const nachG = l => l.slice().sort((a, c) => a.g - c.g);
@@ -216,28 +216,28 @@ function build(board, { onRename }) {
     let gruppe;
     sicht.forEach(e => {
       if (e.gruppe !== gruppe) kopf(I18n.t(gruppe = e.gruppe)); /* auch im angehängten Rest bei jedem Wechsel (F-1749) */
-      menu.appendChild(bauePunkt(e.label, () => { schliessen(false); EventBus.emit(e.event, { boardId: e.id }); },
+      menu.append(bauePunkt(e.label, () => { schliessen(false); EventBus.emit(e.event, { boardId: e.id }); },
         { subtitle: e.subtitle }));
     });
     if (IS_SERVER_BUILD && daten.server) {
       /* #624: Übersicht aller sichtbaren Boards mit kopierbarer Board-ID. */
-      menu.appendChild(bauePunkt(I18n.t('board.switch.all-boards'),
+      menu.append(bauePunkt(I18n.t('board.switch.all-boards'),
         () => { schliessen(false); EventBus.emit('boards-view:open'); }));
-      menu.appendChild(bauePunkt(I18n.t('board.switch.new-server'), () => {
+      menu.append(bauePunkt(I18n.t('board.switch.new-server'), () => {
         schliessen(false);
         const t = window.prompt(I18n.t('board.switch.new-server-placeholder'), '');
         if (t?.trim()) EventBus.emit('server:new-board', { title: t.trim() });
       }));
       /* #845: Löschen nur für Eigentümer des aktuellen Boards (der Server prüft es ohnehin). */
       if (daten.eigentuemer) {
-        menu.appendChild(bauePunkt(I18n.t('board.delete.menu'), () => {
+        menu.append(bauePunkt(I18n.t('board.delete.menu'), () => {
           schliessen(false);
           BoardLoeschen?.open({ id: board.id, title: board.title });
         }));
       }
     } else if (!daten.server && !inst.alle && daten.liste.length > MAX_BOARDS) {
       /* Lokal gibt es keine Übersicht: die volle Liste klappt im Menü auf. */
-      menu.appendChild(bauePunkt(I18n.t('board.switch.all-boards'), () => {
+      menu.append(bauePunkt(I18n.t('board.switch.all-boards'), () => {
         inst.alle = true; rendern(daten); fokus(1 + MAX_BOARDS);
       }));
     }
@@ -378,7 +378,7 @@ async function ladeDaten(board) {
    (meist eine Datei, Bundle-Limit ADR-0114) fällt alles per DCE weg, CSS kommt mit dem JS. */
 let reiter = null;
 if (IS_SERVER_BUILD || IS_PROJECTOR_BUILD) {
-  const REITER_CSS = '.board-reiter{display:flex;gap:4px;padding:6px 20px 0;overflow-x:auto;flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border)}.board-reiter[hidden]{display:none}.board-reiter-tab{display:flex;align-items:center;flex-shrink:0;margin-bottom:-1px;background:var(--surface-2);border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;color:var(--text-muted)}.board-reiter-tab--aktiv{background:var(--surface);color:var(--text);font-weight:600;border-bottom:1px solid var(--surface)}.board-reiter-knopf{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 12px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board-reiter-tab--aktiv .board-reiter-knopf{cursor:default}.board-reiter-zu{background:none;border:0;color:inherit;cursor:pointer;padding:0 8px 0 0;opacity:.6}.board-reiter-zu:hover,.board-reiter-zu:focus-visible{opacity:1}.board-reiter-wartet{margin-right:4px}@media (max-width:600px){.board-reiter{padding:4px 8px 0}}';
+  const REITER_CSS = '.board-reiter{display:flex;gap:4px;padding:6px 20px 0;overflow-x:auto;flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--border)}.board-reiter[hidden]{display:none}.board-reiter-tab{display:flex;align-items:center;flex-shrink:0;margin-bottom:-1px;background:var(--surface-2);border:1px solid var(--border);border-bottom:none;border-radius:var(--radius) var(--radius) 0 0;color:var(--text-muted)}.board-reiter-tab--aktiv{background:var(--surface);color:var(--text);font-weight:600;border-bottom:1px solid var(--surface)}.board-reiter-knopf{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 12px;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.board-reiter-tab--aktiv .board-reiter-knopf{cursor:default}.board-reiter-zu{background:none;border:0;color:inherit;cursor:pointer;padding:0;margin:0 6px 0 4px;min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center;opacity:.6}.board-reiter-zu:hover,.board-reiter-zu:focus-visible{opacity:1}.board-reiter-wartet{margin-right:4px}@media (max-width:600px){.board-reiter{padding:4px 8px 0}}';
   const MAX_REITER = 6;
   const rKey = () => zKey().replace('aboard-recent:', 'aboard-reiter:');
   const reiterIds = () => { try { return [].concat(JSON.parse(localStorage.getItem(rKey())) || []); } catch { return []; } };
@@ -417,7 +417,7 @@ if (IS_SERVER_BUILD || IS_PROJECTOR_BUILD) {
      `personen`: die eigene Person wie beim Banner (renderer.js eigenePerson), #1197. */
   reiter = function reiter(board, halter, { personen = [] } = {}) {
     if (!document.querySelector('style[data-aboard="board-reiter"]')) {
-      document.head.appendChild(el('style', '', REITER_CSS, { 'data-aboard': 'board-reiter' }));
+      document.head.append(el('style', '', REITER_CSS, { 'data-aboard': 'board-reiter' }));
     }
     let ids = reiterIds();
     if (!ids.includes(board.id)) {
@@ -455,12 +455,12 @@ if (IS_SERVER_BUILD || IS_PROJECTOR_BUILD) {
           title: (e?.subtitle || label) + (wartet ? ' — ' + wText : '') });
         if (e) knopf.addEventListener('click', () => EventBus.emit(e.event, { boardId: id }));
         else knopf.setAttribute('aria-current', 'page');
-        tab.appendChild(knopf);
+        tab.append(knopf);
         /* #1197, Klasse 340: Zeichen neben dem Knopf (lange Namen kürzt der Knopf ab); der Name
            des Knopfs beginnt mit dem sichtbaren Board-Namen und sagt den Zustand mit an. */
         if (wartet) {
           knopf.setAttribute('aria-label', `${label}, ${wText}`);
-          tab.appendChild(el('span', 'board-reiter-wartet', '💬', { 'aria-hidden': 'true', title: wText }));
+          tab.append(el('span', 'board-reiter-wartet', '💬', { 'aria-hidden': 'true', title: wText }));
         }
         if (e) {
           const zuText = I18n.t('board.reiter.close', label);
@@ -470,9 +470,9 @@ if (IS_SERVER_BUILD || IS_PROJECTOR_BUILD) {
             setzeReiter(reiterIds().filter(x => x !== id));
             zeige(liste, sicht[i + 1] ?? sicht[i - 1] ?? board.id);
           });
-          tab.appendChild(zu);
+          tab.append(zu);
         }
-        nav.appendChild(tab);
+        nav.append(tab);
       }
       halter.replaceChildren(nav);
       if (fokus && !nav.hidden) [...nav.children].find(t => t.dataset.id === fokus)?.firstChild.focus();

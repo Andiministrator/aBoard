@@ -38,7 +38,7 @@ type LLMReplyParams struct {
 
 	// Kommentar-Felder
 	CommentID string // UUID — Idempotenz-Anker (doppelter Send mit gleicher ID = no-op)
-	Author    string // sichtbarer Autor (z. B. "🤖 anthropic/claude-opus-4-7 (im Auftrag von alice@x.de)")
+	Author    string // sichtbarer Autor (z. B. "🤖 anthropic/claude-opus-4-7 (im Auftrag von alice@x.example.org)")
 	Body      string // LLM-Antwort (Markdown, optional gecappt)
 	Created   string // ISO-8601 (UTC) — wenn leer, nutzt Mutator now()
 
@@ -89,7 +89,7 @@ type LLMReplyParams struct {
 //
 //	{
 //	  "ts": "2026-05-23T12:34:56Z",
-//	  "actor": "alice@x.de",
+//	  "actor": "alice@x.example.org",
 //	  "action": "llm-sent",
 //	  "from": "",
 //	  "to": "anthropic/claude-opus-4-7",

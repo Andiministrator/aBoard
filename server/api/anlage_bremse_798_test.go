@@ -58,7 +58,7 @@ func TestAnlageBremse798_Innen(t *testing.T) {
 	// Vertraulich anlegen geht weiter.
 	e.anlegen797(t, x.projekt, "", karten, `{"titel":"B798 vertraulich"}`)
 	// Ein anderes Token hat seinen eigenen Eimer.
-	e.anlegen797(t, x.token, "anna@firma.de", karten, `{"titel":"B798 Gerd offen","vertraulich":false}`)
+	e.anlegen797(t, x.token, "anna@firma.example.org", karten, `{"titel":"B798 Gerd offen","vertraulich":false}`)
 	// Rohe Ops nehmen W-4 nie zurück, sie sind nicht gebremst (und vertraulich).
 	if s, b := x.rufe(t, x.projekt, "", "POST", "/boards/b1/ops", `{"ops":[`+neueKarte789("b-roh", "B798 roh", "")+`]}`); s != http.StatusOK {
 		t.Errorf("roh: %d %s", s, b)

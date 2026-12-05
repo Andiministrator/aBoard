@@ -10,7 +10,7 @@
  *
  * Gegenproben (von Hand gefahren, im Bericht der Karte): Seiten-Prüfung
  * entfernen → „aus/innen“ rot; Hinweis beim Laden statt beim Klick → „kein
- * Probe-Abruf ohne Klick“ rot; Berechtigungs-Prüfung entfernen → „prompt“ rot;
+ * Probe-Abruf ohne Klick“ rot; Probe wieder einbauen → „F-3168“ rot;
  * Abonnent nicht schließen → „Board-Wechsel“ rot.
  */
 
@@ -255,70 +255,26 @@ describeServer('#781 Band „Intern“ auf dem externen Board', () => {
     expect(sichererLink(BASIS)).toBe(BASIS);
   });
 
-  describe('automatische Prüfung nur bei erteilter Berechtigung', () => {
-    const permissions = (query) => Object.defineProperty(navigator, 'permissions', { value: { query }, configurable: true });
-    afterEach(() => { try { delete navigator.permissions; } catch { /* eigenschaft der Prototype */ } });
-
-    it('granted + Server erreichbar: öffnet direkt, kein Hinweis; Probe ohne Anmeldedaten gegen /healthz', async () => {
-      const query = vi.fn(async () => ({ state: 'granted' }));
-      permissions(query);
-      const klick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  /* F-3168 (#1243, Entscheidung 03.12.2026: Weg a): keine Erreichbarkeitsprobe mehr — sie vertrug keine scharfe CSP
+     (connect-src 'self', F-3134). Auch bei erteilter Berechtigung zeigt der Klick nur den Hinweis (ADR-0140 §5). */
+  it('F-3168: auch bei erteilter local-network-Berechtigung nur der Hinweis — keine Abfrage, kein Abruf, kein Direkt-Öffnen', async () => {
+    const query = vi.fn(async () => ({ state: 'granted' }));
+    Object.defineProperty(navigator, 'permissions', { value: { query }, configurable: true });
+    const klick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
       SchattenAussen.init();
       setzeBoard();
       await ruhig();
       zeilen()[0].click();
       await ruhig();
-      expect(query).toHaveBeenCalledWith({ name: 'local-network' });
-      expect(probeAbrufe()).toHaveLength(1);
-      expect(probeAbrufe()[0][0]).toBe('https://innen.example/healthz');
-      expect(probeAbrufe()[0][1]).toMatchObject({ mode: 'no-cors', credentials: 'omit' });
-      expect(klick).toHaveBeenCalledTimes(1);
-      expect(document.querySelector('.sch-hinweis')).toBeNull();
-    });
-
-    it('granted, Server nicht erreichbar: Hinweis', async () => {
-      permissions(async () => ({ state: 'granted' }));
-      vi.mocked(fetch).mockImplementation(async (url, init) => {
-        abrufe.push([String(url), init]);
-        if (String(url).includes('/schatten')) return antwort(url);
-        throw new TypeError('Failed to fetch');
-      });
-      const klick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-      SchattenAussen.init();
-      setzeBoard();
-      await ruhig();
-      zeilen()[0].click();
-      await ruhig();
-      expect(probeAbrufe()).toHaveLength(1);
-      expect(klick).not.toHaveBeenCalled();
-      expect(document.querySelector('.sch-hinweis').textContent).toContain('Bitte ins Firmennetz einwählen (VPN)');
-    });
-
-    it('prompt oder denied: Hinweis, KEIN Probe-Abruf (er löste sonst die Abfrage aus)', async () => {
-      for (const state of ['prompt', 'denied']) {
-        permissions(async () => ({ state }));
-        SchattenAussen._resetForTest();
-        document.querySelectorAll('.sch-hinweis').forEach(n => n.remove());
-        SchattenAussen.init();
-        setzeBoard('ext-' + state);
-        await ruhig();
-        zeilen()[0].click();
-        await ruhig();
-        expect(document.querySelector('.sch-hinweis'), state).not.toBeNull();
-        expect(probeAbrufe(), state).toHaveLength(0);
-      }
-    });
-
-    it('Name nicht unterstützt (TypeError) oder keine Permissions-API: Hinweis, kein Probe-Abruf', async () => {
-      permissions(async () => { throw new TypeError('not a valid value for enumeration PermissionName'); });
-      SchattenAussen.init();
-      setzeBoard();
-      await ruhig();
-      zeilen()[0].click();
-      await ruhig();
-      expect(document.querySelector('.sch-hinweis')).not.toBeNull();
+      expect(query).not.toHaveBeenCalled();
       expect(probeAbrufe()).toHaveLength(0);
-    });
+      expect(abrufe.filter(([u]) => !u.includes('/schatten'))).toHaveLength(0);
+      expect(klick).not.toHaveBeenCalled();
+      expect(document.querySelector('.sch-hinweis a.sch-trotzdem').href).toBe(BASIS + '&card=42');
+    } finally {
+      try { delete navigator.permissions; } catch { /* Eigenschaft des Prototyps */ }
+    }
   });
 
   it('Aktualität: „vor N Minuten“; unter 30 Minuten ohne Warnung, ab 30 als Warnung, nie abgeglichen als Warnung', async () => {

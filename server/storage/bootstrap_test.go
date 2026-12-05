@@ -96,15 +96,15 @@ func TestBootstrapNewUser_FirstContact(t *testing.T) {
 func TestBootstrapNewUser_OnlyFirstIsAdmin(t *testing.T) {
 	ctx, bs, _, users, _ := openBootstrapTestDB(t)
 
-	if _, err := bs.BootstrapNewUser(ctx, "uid-a", "bid-a", "a@x.de", "A"); err != nil {
+	if _, err := bs.BootstrapNewUser(ctx, "uid-a", "bid-a", "a@x.example.org", "A"); err != nil {
 		t.Fatalf("Bootstrap A: %v", err)
 	}
-	if _, err := bs.BootstrapNewUser(ctx, "uid-b", "bid-b", "b@x.de", "B"); err != nil {
+	if _, err := bs.BootstrapNewUser(ctx, "uid-b", "bid-b", "b@x.example.org", "B"); err != nil {
 		t.Fatalf("Bootstrap B: %v", err)
 	}
 
-	a, _ := users.GetByEmail(ctx, "a@x.de")
-	b, _ := users.GetByEmail(ctx, "b@x.de")
+	a, _ := users.GetByEmail(ctx, "a@x.example.org")
+	b, _ := users.GetByEmail(ctx, "b@x.example.org")
 	if !a.IsAdmin {
 		t.Error("A (erster Bootstrap) sollte Admin sein")
 	}
@@ -131,15 +131,15 @@ func TestBootstrapNewUser_AdminAdoptionFuerBestandsDB(t *testing.T) {
 	// Pre-existing User direkt einfügen (simuliert Bestands-Migration: User
 	// existieren, aber niemand hat is_admin=1).
 	if _, err := bs.db.ExecContext(ctx,
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('uid-old','old@x.de','Old','2026-01-01',0)`); err != nil {
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('uid-old','old@x.example.org','Old','2026-01-01',0)`); err != nil {
 		t.Fatalf("seed old user: %v", err)
 	}
 
 	// Neuer Bootstrap → bekommt is_admin=1 (Bestands-User ist nicht Admin).
-	if _, err := bs.BootstrapNewUser(ctx, "uid-new", "bid-new", "new@x.de", "New"); err != nil {
+	if _, err := bs.BootstrapNewUser(ctx, "uid-new", "bid-new", "new@x.example.org", "New"); err != nil {
 		t.Fatalf("Bootstrap New: %v", err)
 	}
-	newU, _ := users.GetByEmail(ctx, "new@x.de")
+	newU, _ := users.GetByEmail(ctx, "new@x.example.org")
 	if !newU.IsAdmin {
 		t.Error("New-User sollte Bestands-DB-Admin-Adoption bekommen")
 	}

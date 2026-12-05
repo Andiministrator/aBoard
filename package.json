@@ -1,6 +1,6 @@
 {
   "name": "aboard",
-  "version": "1.66.0",
+  "version": "1.67.1",
   "description": "Offline-Board für strukturierte Projektplanung — als einzelne HTML-Datei",
   "type": "module",
   "scripts": {

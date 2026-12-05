@@ -25,9 +25,9 @@ describeServer('F-1553: Sperrtexte ohne Person und Modell', () => {
 
     it(`${lang}: mit Person und Modell bleibt der volle Text`, () => {
       I18n.setLang(lang)
-      const voll = { user: 'a@x.de', provider: 'openai', model: 'gemma' }
+      const voll = { user: 'a@x.example.org', provider: 'openai', model: 'gemma' }
       expect(I18n.t('llm.pending.banner', voll)).toContain('openai/gemma')
-      expect(I18n.t('llm.error-locked', voll)).toContain('a@x.de')
+      expect(I18n.t('llm.error-locked', voll)).toContain('a@x.example.org')
     })
   }
 })

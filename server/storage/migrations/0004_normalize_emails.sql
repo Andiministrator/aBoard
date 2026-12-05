@@ -2,8 +2,8 @@
 -- Quelle: Finding F-260 (Security-Hotfix v1.20.1).
 --
 -- Problem: bis v1.20.0 wurden ACL-/User-Emails ohne Normalisierung gespeichert
--- (bestenfalls TrimSpace, nie ToLower). Ein Bestands-Eintrag `Owner@X.de` würde
--- vom jetzt normalisierten Code-Lookup (`owner@x.de`) NICHT mehr getroffen
+-- (bestenfalls TrimSpace, nie ToLower). Ein Bestands-Eintrag `Owner@x.example.org` würde
+-- vom jetzt normalisierten Code-Lookup (`owner@x.example.org`) NICHT mehr getroffen
 -- → Owner-Lockout. Dieser Backfill bringt bestehende Rows in dieselbe
 -- kanonische Form, die der Code (storage.NormalizeEmail) ab jetzt erzeugt:
 -- lower(trim(...)).
@@ -13,8 +13,8 @@
 -- nur, wenn user_version < 4 (migrations.go: BEGIN IMMEDIATE + Versions-Gate,
 -- F-191). Im No-Auth-Modus sind acl/users leer → 0 betroffene Rows.
 --
--- Hinweis zu Kollisionen: theoretisch könnten zwei Rows wie `A@x.de` und
--- `a@x.de` nach lower() kollidieren (acl-PK (board_id,user_email) bzw.
+-- Hinweis zu Kollisionen: theoretisch könnten zwei Rows wie `A@x.example.org` und
+-- `a@x.example.org` nach lower() kollidieren (acl-PK (board_id,user_email) bzw.
 -- users.email UNIQUE). In der Praxis ist das im bisherigen Single-User-/
 -- Bootstrap-Betrieb (ACL praktisch ungenutzt, ADR-0059 §2) ausgeschlossen;
 -- ein UPDATE, das eine UNIQUE/PK-Verletzung auslöst, würde die gesamte

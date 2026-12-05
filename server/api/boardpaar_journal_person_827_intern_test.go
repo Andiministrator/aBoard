@@ -75,8 +75,8 @@ func TestJournal827_PersonUndAkteurArt(t *testing.T) {
 		{"Agent", "title", "agent:recherche", "agent", agentCtx},
 		{"bestätigter Vorschlag", "description", "gerd@team.example", "agent",
 			context.WithValue(agentCtx, vorschlagBestaetigerSchluessel{}, "gerd@team.example")},
-		{"Mensch", "priority", "anna@firma.de", "mensch",
-			context.WithValue(ctx, contextKeyIdentity, &ForwardAuthIdentity{Email: "Anna@Firma.de"})},
+		{"Mensch", "priority", "anna@firma.example.org", "mensch",
+			context.WithValue(ctx, contextKeyIdentity, &ForwardAuthIdentity{Email: "Anna@firma.example.org"})},
 	}
 	for _, f := range faelle {
 		wert := `"neu"`

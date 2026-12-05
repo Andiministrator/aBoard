@@ -19,11 +19,11 @@ const innen826 = `{"version":"2","board":{"id":"b","title":"Projekt X","nextDisp
  "sprints":[
   {"id":"s1","title":"Sprint 1","kind":"sprint","cards":[
     {"id":"k1","displayId":1,"title":"Angebot Müller","description":"- [ ] Preis\n- [x] Termin","columnId":"col-ready",
-     "priority":"hoch","critical":true,"blocked":false,"labels":["kunde",5],"owner":"Gerd","assignees":["Anna","external:x@y.de"],
+     "priority":"hoch","critical":true,"blocked":false,"labels":["kunde",5],"owner":"Gerd","assignees":["Anna","external:x@y.example.org"],
      "startDate":"2026-10-01","startTime":"09:00","dueDate":"2026-10-20","dueTime":"bad","archived":false,
      "agentContext":"geheim","links":[{"targetId":"k2","type":"related"}],"qa":true,"effort":3,
      "attachments":[{"id":"a1"},{"id":"a2"}],
-     "comments":[{"id":"c1","author":"Andi","authorEmail":"andi@firma.de","text":"intern","created":"2026-10-01","kind":"extern"},
+     "comments":[{"id":"c1","author":"Andi","authorEmail":"andi@firma.example.org","text":"intern","created":"2026-10-01","kind":"extern"},
                  {"id":"c2","author":"extern: Tom","text":"von außen","created":"2026-10-02","edited":"2026-10-03"},
                  {"id":"","author":"x","text":"ohne id","created":"x"}]},
     {"id":"k2","displayId":2,"title":"Geheim Kunde","columnId":"sp-review","confidential":true},
@@ -82,7 +82,7 @@ func TestSpiegel826_BauInnen(t *testing.T) {
 		t.Errorf("Kommentare: %+v", k1.Comments)
 	}
 	roh, _ := json.Marshal(erg.Spiegel)
-	for _, verboten := range []string{"andi@firma.de", "authorEmail", "geheim", "agentContext", "links", `"qa"`, "effort", `"kind"`, "erstellt"} {
+	for _, verboten := range []string{"andi@firma.example.org", "authorEmail", "geheim", "agentContext", "links", `"qa"`, "effort", `"kind"`, "erstellt"} {
 		if bytes.Contains(roh, []byte(verboten)) {
 			t.Errorf("%q geht hinaus: %s", verboten, roh)
 		}

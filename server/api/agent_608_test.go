@@ -47,12 +47,12 @@ func newEnv608(t *testing.T) *env608 {
 	if _, err := boards.Insert(ctx, "b1", "B", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range [][]any{{"u-anna", "anna@firma.de", 0}, {"u-admin", "admin@firma.de", 1}} {
+	for _, u := range [][]any{{"u-anna", "anna@firma.example.org", 0}, {"u-admin", "admin@firma.example.org", 1}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for email, rolle := range map[string]string{"anna@firma.de": "editor", "admin@firma.de": "owner"} {
+	for email, rolle := range map[string]string{"anna@firma.example.org": "editor", "admin@firma.example.org": "owner"} {
 		if err := acl.Set(ctx, "b1", email, rolle); err != nil {
 			t.Fatal(err)
 		}
@@ -106,17 +106,17 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 	anlegen := `{"board":"b1","name":"annas-claude"}`
 
 	// Ab Werk aus.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", anlegen); s != http.StatusForbidden {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", anlegen); s != http.StatusForbidden {
 		t.Fatalf("Selbstbedienung aus: %d %s", s, b)
 	}
 	// Nur Admins stellen den Schalter.
-	if s, _ := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "anna@firma.de", `{"an":true}`); s != http.StatusForbidden {
+	if s, _ := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "anna@firma.example.org", `{"an":true}`); s != http.StatusForbidden {
 		t.Fatalf("Schalter als Nicht-Admin: %d", s)
 	}
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
-	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", anlegen)
+	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", anlegen)
 	if s != http.StatusCreated {
 		t.Fatalf("anlegen: %d %s", s, b)
 	}
@@ -133,7 +133,7 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 		t.Fatalf("Token/Ablauf: %s", b)
 	}
 	// Liste: eigene Tokens ohne Klartext, und das Board mit Selbstbedienung.
-	s, b = e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.de", "")
+	s, b = e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.example.org", "")
 	geheim := angelegt.Token[len("abt_"+angelegt.Agent.Kennung+"_"):]
 	if s != http.StatusOK || strings.Contains(string(b), geheim) || !strings.Contains(string(b), `"id":"b1"`) || !strings.Contains(string(b), "annas-claude") {
 		t.Fatalf("Liste: %d %s", s, b)
@@ -141,7 +141,7 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 
 	// Agent schreibt einen Kommentar — der Server stempelt Autor und „für wen“,
 	// ein mitgeschicktes onBehalfOf zählt nicht.
-	ops := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c1","author":"anna@firma.de","onBehalfOf":"chef@firma.de","text":"hallo","created":"2026-10-01"}}}]}`
+	ops := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c1","author":"anna@firma.example.org","onBehalfOf":"chef@firma.example.org","text":"hallo","created":"2026-10-01"}}}]}`
 	if s, b := e.anfrage(t, e.agent, "POST", "/boards/b1/ops", angelegt.Token, ops, api.SitzungHeader, "sitzung-42"); s != http.StatusOK {
 		t.Fatalf("ops: %d %s", s, b)
 	}
@@ -149,11 +149,11 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st := string(b1.StateJSON); !strings.Contains(st, `"author":"agent:annas-claude"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.de"`) || strings.Contains(st, "chef@firma.de") {
+	if st := string(b1.StateJSON); !strings.Contains(st, `"author":"agent:annas-claude"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.example.org"`) || strings.Contains(st, "chef@firma.example.org") {
 		t.Fatalf("Kommentar-Stempel: %s", st)
 	}
-	s, b = e.anfrage(t, e.mensch, "GET", "/boards/b1/activities?card=k1", "anna@firma.de", "")
-	if s != http.StatusOK || !strings.Contains(string(b), `"on_behalf_of":"anna@firma.de"`) || !strings.Contains(string(b), `"session":"sitzung-42"`) {
+	s, b = e.anfrage(t, e.mensch, "GET", "/boards/b1/activities?card=k1", "anna@firma.example.org", "")
+	if s != http.StatusOK || !strings.Contains(string(b), `"on_behalf_of":"anna@firma.example.org"`) || !strings.Contains(string(b), `"session":"sitzung-42"`) {
 		t.Fatalf("Protokoll: %d %s", s, b)
 	}
 	// Ungültige Sitzungskennung → 400.
@@ -171,7 +171,7 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 
 	// Rolle sinkt mit der ACL: viewer → Schreiben 403, Lesen 200.
 	ctx := context.Background()
-	if err := e.acl.Set(ctx, "b1", "anna@firma.de", storage.RoleViewer); err != nil {
+	if err := e.acl.Set(ctx, "b1", "anna@firma.example.org", storage.RoleViewer); err != nil {
 		t.Fatal(err)
 	}
 	if s, _ := e.anfrage(t, e.agent, "POST", "/boards/b1/ops", angelegt.Token, ops); s != http.StatusForbidden {
@@ -181,20 +181,20 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 		t.Fatalf("viewer-Person liest: %d", s)
 	}
 	// Von DIESEM Board entfernt (Nutzer bleibt) → 401 (K-6).
-	if err := e.acl.Delete(ctx, "b1", "anna@firma.de"); err != nil {
+	if err := e.acl.Delete(ctx, "b1", "anna@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	if s, _ := e.anfrage(t, e.agent, "GET", "/boards/b1", angelegt.Token, ""); s != http.StatusUnauthorized {
 		t.Fatalf("entfernte Person: %d", s)
 	}
 	// Wieder aufgenommen; eigenes Token widerrufen → 401; fremdes → 404.
-	if err := e.acl.Set(ctx, "b1", "anna@firma.de", storage.RoleEditor); err != nil {
+	if err := e.acl.Set(ctx, "b1", "anna@firma.example.org", storage.RoleEditor); err != nil {
 		t.Fatal(err)
 	}
-	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/users/me/agent-tokens/"+angelegt.Agent.ID, "admin@firma.de", ""); s != http.StatusNotFound {
+	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/users/me/agent-tokens/"+angelegt.Agent.ID, "admin@firma.example.org", ""); s != http.StatusNotFound {
 		t.Fatalf("fremdes Token widerrufen: %d", s)
 	}
-	if s, b := e.anfrage(t, e.mensch, "DELETE", "/users/me/agent-tokens/"+angelegt.Agent.ID, "anna@firma.de", ""); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "DELETE", "/users/me/agent-tokens/"+angelegt.Agent.ID, "anna@firma.example.org", ""); s != http.StatusOK {
 		t.Fatalf("eigenes widerrufen: %d %s", s, b)
 	}
 	if s, _ := e.anfrage(t, e.agent, "GET", "/boards/b1", angelegt.Token, ""); s != http.StatusUnauthorized {
@@ -205,7 +205,7 @@ func TestAgent608_SelbstbedienungStempelUndRolle(t *testing.T) {
 
 func TestAgent608_AdminWegePerson(t *testing.T) {
 	e := newEnv608(t)
-	s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"fuer-anna","board":"b1","role":"editor","user":"anna@firma.de","gueltig_tage":30}`)
+	s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"fuer-anna","board":"b1","role":"editor","user":"anna@firma.example.org","gueltig_tage":30}`)
 	if s != http.StatusCreated {
 		t.Fatalf("anlegen für Person: %d %s", s, b)
 	}
@@ -213,14 +213,14 @@ func TestAgent608_AdminWegePerson(t *testing.T) {
 		Token string `json:"token"`
 	}
 	_ = json.Unmarshal(b, &out)
-	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"x","board":"b1","role":"editor","gueltig_tage":400}`); s != http.StatusBadRequest {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"x","board":"b1","role":"editor","gueltig_tage":400}`); s != http.StatusBadRequest {
 		t.Fatalf("400 Tage: %d %s", s, b)
 	}
-	s, b = e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.de", "")
-	if s != http.StatusOK || !strings.Contains(string(b), `"user_email":"anna@firma.de"`) || !strings.Contains(string(b), `"expires_at":`) {
+	s, b = e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.example.org", "")
+	if s != http.StatusOK || !strings.Contains(string(b), `"user_email":"anna@firma.example.org"`) || !strings.Contains(string(b), `"expires_at":`) {
 		t.Fatalf("Admin-Liste: %d %s", s, b)
 	}
-	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/users/u-anna/agent-tokens/revoke", "admin@firma.de", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":1`) {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/users/u-anna/agent-tokens/revoke", "admin@firma.example.org", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":1`) {
 		t.Fatalf("alle einer Person widerrufen: %d %s", s, b)
 	}
 	if s, _ := e.anfrage(t, e.agent, "GET", "/boards/b1", out.Token, ""); s != http.StatusUnauthorized {

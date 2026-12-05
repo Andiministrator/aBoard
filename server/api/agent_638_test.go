@@ -22,19 +22,19 @@ func TestAgent638_NameNichtVerfuegbarVerraetNichts(t *testing.T) {
 	e := newEnv608(t)
 	ctx := context.Background()
 	// Bert: editor auf b1 wie Anna, eigene Person.
-	e.nutzerAnlegen(t, "u-bert", "bert@firma.de")
-	if err := e.acl.Set(ctx, "b1", "bert@firma.de", "editor"); err != nil {
+	e.nutzerAnlegen(t, "u-bert", "bert@firma.example.org")
+	if err := e.acl.Set(ctx, "b1", "bert@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
-	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"board":"b1","name":"claude"}`); s != http.StatusCreated {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"board":"b1","name":"claude"}`); s != http.StatusCreated {
 		t.Fatalf("Anna legt claude an: %d %s", s, b)
 	}
 
 	// Bert will denselben Namen: 409, aber ohne Hinweis auf Anna.
-	sFremd, bFremd := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "bert@firma.de", `{"board":"b1","name":"claude"}`)
+	sFremd, bFremd := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "bert@firma.example.org", `{"board":"b1","name":"claude"}`)
 	if sFremd != http.StatusConflict {
 		t.Fatalf("fremder Name: %d %s", sFremd, bFremd)
 	}
@@ -46,7 +46,7 @@ func TestAgent638_NameNichtVerfuegbarVerraetNichts(t *testing.T) {
 	}
 	// Dieselbe Antwort, wenn der Name das EIGENE aktive Token hat — die
 	// Antwort trennt die Fälle nicht.
-	sEigen, bEigen := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"board":"b1","name":"claude"}`)
+	sEigen, bEigen := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"board":"b1","name":"claude"}`)
 	if sEigen != sFremd || string(bEigen) != string(bFremd) {
 		t.Errorf("eigener und fremder Fall unterscheidbar: %d %s ≠ %d %s", sEigen, bEigen, sFremd, bFremd)
 	}
@@ -57,16 +57,16 @@ func TestAgent638_NameNichtVerfuegbarVerraetNichts(t *testing.T) {
 // eine 409 und bestätigte den Namen auch ohne Board-Rolle).
 func TestAgent638_OhneRolleKeinNamensOrakel(t *testing.T) {
 	e := newEnv608(t)
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
-	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"board":"b1","name":"geheim"}`); s != http.StatusCreated {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"board":"b1","name":"geheim"}`); s != http.StatusCreated {
 		t.Fatalf("Anna: %d %s", s, b)
 	}
 	// Carl: angemeldet, aber ohne Rolle auf b1.
-	e.nutzerAnlegen(t, "u-carl", "carl@firma.de")
-	sBelegt, bBelegt := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "carl@firma.de", `{"board":"b1","name":"geheim"}`)
-	sFrei, bFrei := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "carl@firma.de", `{"board":"b1","name":"frei"}`)
+	e.nutzerAnlegen(t, "u-carl", "carl@firma.example.org")
+	sBelegt, bBelegt := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "carl@firma.example.org", `{"board":"b1","name":"geheim"}`)
+	sFrei, bFrei := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "carl@firma.example.org", `{"board":"b1","name":"frei"}`)
 	if sBelegt != http.StatusForbidden || sFrei != http.StatusForbidden || string(bBelegt) != string(bFrei) {
 		t.Fatalf("Namens-Orakel ohne Rolle: belegt %d %s / frei %d %s", sBelegt, bBelegt, sFrei, bFrei)
 	}
@@ -78,11 +78,11 @@ func TestAgent638_OhneRolleKeinNamensOrakel(t *testing.T) {
 func TestAgent638_FremderKommentarBleibtFremd(t *testing.T) {
 	e := newEnv608(t)
 	ctx := context.Background()
-	e.nutzerAnlegen(t, "u-bert", "bert@firma.de")
-	if err := e.acl.Set(ctx, "b1", "bert@firma.de", "editor"); err != nil {
+	e.nutzerAnlegen(t, "u-bert", "bert@firma.example.org")
+	if err := e.acl.Set(ctx, "b1", "bert@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
 	token := func(wer, name string) string {
@@ -95,11 +95,11 @@ func TestAgent638_FremderKommentarBleibtFremd(t *testing.T) {
 		rest := string(b)[i+len(`"token":"`):]
 		return rest[:strings.Index(rest, `"`)]
 	}
-	anna := token("anna@firma.de", "claude")
-	if s, _ := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "bert@firma.de", `{"board":"b1","name":"claude"}`); s != http.StatusConflict {
+	anna := token("anna@firma.example.org", "claude")
+	if s, _ := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "bert@firma.example.org", `{"board":"b1","name":"claude"}`); s != http.StatusConflict {
 		t.Fatalf("Bert bekommt Annas Namen: %d", s)
 	}
-	bert := token("bert@firma.de", "bert-claude")
+	bert := token("bert@firma.example.org", "bert-claude")
 	add := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c1","text":"von anna","created":"2026-10-03"}}}]}`
 	if s, b := e.anfrage(t, e.agent, "POST", "/boards/b1/ops", anna, add, "X-Aboard-Session", "s-anna"); s != http.StatusOK {
 		t.Fatalf("Anna kommentiert: %d %s", s, b)

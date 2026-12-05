@@ -27,7 +27,7 @@ func TestForwardAuth_AbweisungWirdGeloggt(t *testing.T) {
 	h := withForwardAuth(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 	for i := 0; i < 5; i++ {
 		req := httptest.NewRequest(http.MethodGet, "/boards", nil)
-		req.Header.Set("Remote-Email", "spion@firma.de")
+		req.Header.Set("Remote-Email", "spion@firma.example.org")
 		req.Header.Set("X-Aboard-Forward-Auth-Secret", "falsch-xyz")
 		h.ServeHTTP(httptest.NewRecorder(), req)
 	}
@@ -38,7 +38,7 @@ func TestForwardAuth_AbweisungWirdGeloggt(t *testing.T) {
 	if !strings.Contains(ausgabe, "Secret fehlt oder ist falsch") {
 		t.Errorf("Grund fehlt in der Warnzeile: %s", ausgabe)
 	}
-	for _, geheim := range []string{"geheim123", "falsch-xyz", "spion@firma.de"} {
+	for _, geheim := range []string{"geheim123", "falsch-xyz", "spion@firma.example.org"} {
 		if strings.Contains(ausgabe, geheim) {
 			t.Errorf("Warnzeile enthält %q: %s", geheim, ausgabe)
 		}

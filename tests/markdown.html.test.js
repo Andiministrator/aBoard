@@ -105,6 +105,23 @@ describe('Sanitierung — XSS-Vektoren werden geblockt', () => {
     expect(a?.getAttribute('rel')).toBe('noopener noreferrer')
   })
 
+  it('F-3201: target nur als _blank (egal wie geschrieben), immer mit rel=noopener noreferrer; Autoren-rel=opener ändert das nicht', () => {
+    const rel = (html) => render('<p>\n' + html + '\n</p>').querySelector('a')
+    for (const t of ['_blank', '_BLANK', ' _Blank ']) {
+      for (const r of ['', ' rel="opener"', ' rel="noopener"']) {
+        const a = rel('<a href="https://example.org" target="' + t + '"' + r + '>x</a>')
+        expect(a?.getAttribute('target'), t + r).toBe('_blank')
+        expect(a?.getAttribute('rel'), t + r).toBe('noopener noreferrer')
+      }
+      const a2 = rel('<a rel="opener" href="https://example.org" target="' + t + '">x</a>')
+      expect(a2?.getAttribute('rel')).toBe('noopener noreferrer')
+    }
+    for (const t of ['fenster', '_top', '_parent', '_self']) {
+      const a = rel('<a href="https://example.org" target="' + t + '" rel="opener">x</a>')
+      expect(a?.hasAttribute('target'), t).toBe(false)
+    }
+  })
+
   it('img src=data:image/png ist erlaubt, data:image/svg+xml nicht', () => {
     const okSrc = 'data:image/png;base64,iVBORw0KG'
     const badSrc = 'data:image/svg+xml,<svg></svg>'
@@ -126,11 +143,11 @@ describe('Sanitierung — XSS-Vektoren werden geblockt', () => {
     expect(div?.hasAttribute('data-foo')).toBe(false)
   })
 
-  it('class/id/title/lang/dir bleiben universell erlaubt', () => {
-    const el = render('<div class="x" id="y" title="t" lang="de" dir="ltr">\nq\n</div>')
+  it('title/lang/dir bleiben universell erlaubt; id fällt, class nur md-/language- (F-3138)', () => {
+    const el = render('<div class="x md-hinweis" id="y" title="t" lang="de" dir="ltr">\nq\n</div>')
     const div = el.querySelector('div')
-    expect(div?.getAttribute('class')).toBe('x')
-    expect(div?.getAttribute('id')).toBe('y')
+    expect(div?.getAttribute('class')).toBe('md-hinweis')
+    expect(div?.hasAttribute('id')).toBe(false)
     expect(div?.getAttribute('title')).toBe('t')
     expect(div?.getAttribute('lang')).toBe('de')
     expect(div?.getAttribute('dir')).toBe('ltr')

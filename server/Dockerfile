@@ -11,11 +11,23 @@
 # fikate/passwd/group) oder cross-kompilieren (Go via GOARCH=$TARGETARCH).
 # Nur Stufe 4 (kein RUN, nur COPY) läuft in der Zielplattform.
 
+# Basis-Images per Digest gepinnt (F-3131, Stand 2026-12-03): Der Tag bleibt zur Lesbarkeit
+# stehen, maßgeblich ist der @sha256 des Multi-Arch-Index (nicht einer Einzelplattform).
+# Alpine ist auf die Minor 3.24 festgelegt statt auf das bewegliche `3`; die Paketstände
+# von `apk add` (ca-certificates, tzdata) hängen damit am Basis-Image, ein Versions-Pin je
+# Paket entfällt (er bräche, sobald Alpine die Version aus dem Index nimmt).
+# Pflege (nur lesend, anonym), je Image:
+#   TOK=$(curl -s "https://auth.docker.io/token?service=registry.docker.io&scope=repository:<repo>:pull" | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+#   curl -sI -H "Authorization: Bearer $TOK" -H "Accept: application/vnd.oci.image.index.v1+json" \
+#     https://registry-1.docker.io/v2/<repo>/manifests/<tag> | grep -i docker-content-digest
+# (<repo> = oven/bun, library/golang, library/alpine). Neuer Digest = bewusste Änderung mit
+# eigenem Commit; tools/registry-pins.py betrifft nur die Release-Images in der Registry, nicht diese.
+
 # Stage 1 — Server-Frontend bauen (bun → dist/server-frontend/)
 # --platform=$BUILDPLATFORM (Karte #543): bun install/build erzeugt reines
 # JS/CSS/HTML (kein natives Binary, wird später per go:embed eingebettet) —
 # läuft nativ auf dem Build-Host, keine QEMU-Emulation für arm64 nötig.
-FROM --platform=$BUILDPLATFORM oven/bun:1-alpine AS frontend
+FROM --platform=$BUILDPLATFORM oven/bun:1-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS frontend
 WORKDIR /app
 COPY package.json bun.lock ./
 # --ignore-scripts (Kritiker nach v1.42.0, N-1): Läuft der Build
@@ -38,7 +50,7 @@ RUN bun run build:server-frontend
 # `go build` läuft nativ auf dem Build-Host (amd64) und erzeugt per
 # GOARCH=$TARGETARCH trotzdem ein arm64-Binary. Kein QEMU nötig.
 # Karte #974: ≥ 1.27.3 — sperrt die kompromittierten eMudhra-Zwischenzertifikate in crypto/x509 (Go 1.25 bekommt keinen Fix).
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS builder
 WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download
@@ -86,7 +98,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
 # Go-Server selbst braucht keinen Passwd-Eintrag — reines net/http + pure-Go
 # SQLite, kein os/user, kein CGO) — die Einträge sind nur für Werkzeuge wie
 # `id`/`sh` in der Ziel-Stufe gedacht.
-FROM --platform=$BUILDPLATFORM alpine:3 AS runtime-deps
+FROM --platform=$BUILDPLATFORM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime-deps
 # Karte #974: Mindestversion statt blindem Cache — der Build bricht ab, statt still
 # einen alten Vertrauensspeicher einzubacken; die geänderte Zeile macht den Cache
 # dieser Schicht einmalig ungültig.
@@ -106,7 +118,7 @@ RUN apk add --no-cache 'ca-certificates>=20261020-r0' tzdata \
 # darauf ausgeführt werden müsste (reines COPY/Pull). Beim normalen
 # `docker build` ohne --platform (amd64-Build) bleibt die Zielplattform die
 # native Host-Plattform (amd64) — unverändertes Verhalten.
-FROM alpine:3
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # CA-Zertifikate + Zeitzonendaten aus der Vorbereitungs-Stufe statt per RUN.
 COPY --from=runtime-deps /etc/ssl/certs /etc/ssl/certs

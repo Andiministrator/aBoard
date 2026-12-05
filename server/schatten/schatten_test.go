@@ -151,9 +151,9 @@ func TestTitelBehandlung(t *testing.T) {
 }
 
 func TestBearbeiterFilter(t *testing.T) {
-	st := []byte(`{"board":{"identities":[{"label":"Erika Muster","kind":"user","email":"g@x.de"},{"label":"a@b.de","kind":"user"},
+	st := []byte(`{"board":{"identities":[{"label":"Erika Muster","kind":"user","email":"g@x.example.org"},{"label":"a@b.example.org","kind":"user"},
 		{"label":"external:x","kind":"user"},{"label":"Team Süd","kind":"team"}],
-		"sprints":[{"id":"s","cards":[{"id":"k","title":"x","owner":"Claude","assignees":["ERIKA MUSTER","claude sonnet","Sonnet 4.7","a@b.de","external:x","Unbekannt","Team Süd","Erika Muster"]}]}]}}`)
+		"sprints":[{"id":"s","cards":[{"id":"k","title":"x","owner":"Claude","assignees":["ERIKA MUSTER","claude sonnet","Sonnet 4.7","a@b.example.org","external:x","Unbekannt","Team Süd","Erika Muster"]}]}]}}`)
 	erg, err := Baue(st)
 	if err != nil {
 		t.Fatal(err)
@@ -320,10 +320,10 @@ func TestBearbeiterGrenzen(t *testing.T) {
 		namen = append(namen, `"`+n+`"`)
 	}
 	lang := strings.Repeat("Langer Name ", 10)
-	ids = append(ids, `{"label":"http://evil.example/x"}`, `{"label":"erika＠x.de"}`, `{"label":"`+lang+`"}`)
+	ids = append(ids, `{"label":"http://evil.example/x"}`, `{"label":"erika＠x.example.org"}`, `{"label":"`+lang+`"}`)
 	st := `{"board":{"identities":[` + strings.Join(ids, ",") + `],"sprints":[{"id":"s","cards":[
 		{"id":"a","title":"a","assignees":[` + strings.Join(namen, ",") + `]},
-		{"id":"b","title":"b","assignees":["http://evil.example/x","erika＠x.de","` + lang + `"]}]}]}}`
+		{"id":"b","title":"b","assignees":["http://evil.example/x","erika＠x.example.org","` + lang + `"]}]}]}}`
 	erg, err := Baue([]byte(st))
 	if err != nil {
 		t.Fatal(err)

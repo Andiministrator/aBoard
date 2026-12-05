@@ -53,7 +53,6 @@ const TICK_MS = 60_000;
     der Server meldet „schatten:aktualisiert“ nur bei inhaltlicher Änderung, der Abgleich
     selbst läuft aber öfter — ohne Nachholen warnte die Anzeige im Normalbetrieb nach 30 min. */
 const NACHLADEN_MS = 5 * 60_000;
-const PROBE_MS = 3_000;
 /** Nach so vielen SSE-Fehlern in Folge übernimmt die Minuten-Uhr das Nachladen. */
 const SSE_FEHLER_MAX = 5;
 
@@ -76,7 +75,6 @@ let _hinweis = null;
 let _hinweisAnker = null;
 let _hinweisKey = null;
 let _initialisiert = false;
-let _probeLauf = 0;
 
 /* ── Reine Helfer (testbar) ───────────────────────────────────────────── */
 
@@ -337,42 +335,12 @@ function init() {
   beiStandWechsel();
 }
 
-/* ── Klick: Hinweis oder direktes Öffnen ──────────────────────────────── */
+/* ── Klick: Hinweis ──────────────────────────────────────────────────── */
 
-/** Chromes/Firefox' Berechtigung für private Adressen schon erteilt? Nie fragen. */
-async function berechtigungErteilt() {
-  try {
-    const s = await navigator.permissions.query({ name: 'local-network' });
-    return s?.state === 'granted';
-  } catch { return false; } /* Name unbekannt (TypeError) oder keine Permissions-API */
-}
-
-/** no-cors-Probe gegen /healthz des internen Servers, ohne Anmeldedaten, mit Frist.
-    Jede HTTP-Antwort (auch ein 302 zur Anmeldung) zählt als „erreichbar“ — sie
-    kommt als opaque zurück; ohne Verbindung wirft fetch (knowledge §2). */
-async function probeErreichbar(link) {
-  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const frist = setTimeout(() => ctl?.abort(), PROBE_MS);
-  try {
-    /* Ausnahme F-2977: fremder Ursprung, no-cors — Antwort opaque, Status nicht lesbar und nicht unser Server. */
-    await fetch(new URL(link).origin + '/healthz',
-      { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: ctl?.signal });
-    return true;
-  } catch { return false; } finally { clearTimeout(frist); }
-}
-
-/** Automatische Prüfung NUR bei schon erteilter Berechtigung (nie beim Laden). */
-async function automatischErreichbar(link) {
-  return (await berechtigungErteilt()) && probeErreichbar(link);
-}
-
-function oeffneLink(link) {
-  const a = document.createElement('a');
-  a.href = link; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-}
+/* F-3168 (#1243, Entscheidung 03.12.2026: Weg a): Die Erreichbarkeitsprobe (`local-network` erteilt → no-cors-Abruf
+   von `/healthz` des internen Servers → direkt öffnen) ist entfernt. Sie vertrug keine scharfe CSP
+   (`connect-src 'self'`, F-3134): der interne Server ist ein fremder Ursprung. Der Klick zeigt immer den
+   Hinweis mit „Trotzdem öffnen“ — der Grundsatz aus ADR-0140 §5 „keine automatische Prüfung“. */
 
 function schliesseHinweis() {
   if (!_hinweis) return;
@@ -441,16 +409,9 @@ function zeigeHinweis(link, anker) {
   (erste ?? zu).focus();
 }
 
-/** Klick auf einen Schatten (Board-Band und Kalender): Hinweis, oder — nur bei
-    erteilter Berechtigung und erreichbarem Server — direkt öffnen. */
-async function klick(eintrag, anker) {
-  const lauf = ++_probeLauf;
-  const link = sichererLink(eintrag?.link);
-  if (link && await automatischErreichbar(link)) {
-    if (lauf === _probeLauf) oeffneLink(link);
-    return;
-  }
-  if (lauf === _probeLauf) zeigeHinweis(link, anker);
+/** Klick auf einen Schatten (Board-Band und Kalender): immer der Hinweis mit „Trotzdem öffnen“ (F-3168). */
+function klick(eintrag, anker) {
+  zeigeHinweis(sichererLink(eintrag?.link), anker);
 }
 
 /* ── Darstellung ──────────────────────────────────────────────────────── */
@@ -682,7 +643,6 @@ function _resetForTest() {
   stop();
   _initialisiert = false;
   _offen = true;
-  _probeLauf = 0;
   _strukturSig = null;
   EventBus.off('state:changed', beiStandWechsel);
 }

@@ -26,12 +26,12 @@ func TestLLMSend_Fehlerart_AusAnbieterAntwort(t *testing.T) {
 	} {
 		t.Run(c.kind, func(t *testing.T) {
 			env := newLLMSendEnv(t)
-			env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-			env.grant(t, "a@x.de", storage.RoleEditor)
+			env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+			env.grant(t, "a@x.example.org", storage.RoleEditor)
 			env.provider.sendErr = fmt.Errorf("send: %w", &llm.ProviderFehler{
-				Art: c.art, Status: 400, Meldung: "maximum context length is 8192 (mail a@x.de)"})
+				Art: c.art, Status: 400, Meldung: "maximum context length is 8192 (mail a@x.example.org)"})
 
-			resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+			resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 				map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 			defer resp.Body.Close()
 			if resp.StatusCode != http.StatusBadRequest {
@@ -50,7 +50,7 @@ func TestLLMSend_Fehlerart_AusAnbieterAntwort(t *testing.T) {
 			if !strings.Contains(body.Message, "maximum context length is 8192") {
 				t.Errorf("Meldung des Anbieters fehlt: %q", body.Message)
 			}
-			if strings.Contains(body.Message, "a@x.de") {
+			if strings.Contains(body.Message, "a@x.example.org") {
 				t.Errorf("E-Mail nicht geschwärzt: %q", body.Message)
 			}
 		})

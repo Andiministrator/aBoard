@@ -223,7 +223,7 @@ func TestSchleuse_Freigabeliste_AdminUndAbgleich(t *testing.T) {
 		{"anbieter": "openai"},
 		{"anbieter": "openai-kompatibel"}, // Basis-URL Pflicht
 		{"anbieter": "mistral", "basis_url": "http://api.mistral.ai/v1"},
-		{"anbieter": "mistral", "basis_url": "https://u:p@api.mistral.ai"},
+		{"anbieter": "openai-kompatibel", "basis_url": "https://u:p@llm.example.net/v1", "vertragsform_bestaetigt": true}, // nur die Zugangsdaten in der URL sind der Fehler
 		{"anbieter": "mistral", "modelle": []string{"a b"}},
 		{"anbieter": "mistral", "unbekannt": true},
 	} {
@@ -518,21 +518,21 @@ func TestSchleuse_SchluesselSetzen_VeralteterStand409(t *testing.T) {
 // Freigabe (ADR-0132, höchstens editor) sperrt nicht; wer gar nicht Mitglied
 // ist, bekommt 403 — lesend wie schreibend.
 func TestSchleuse_BoardSperre_DomainEditorUndNichtMitglied(t *testing.T) {
-	t.Setenv("ABOARD_ACL_DOMAINS", "firma.de")
+	t.Setenv("ABOARD_ACL_DOMAINS", "firma.example.org")
 	e := neueSchleuseEnv(t, true, true)
-	for _, u := range [][2]string{{"u-carla", "carla@firma.de"}, {"u-dora", "dora@example.com"}} {
+	for _, u := range [][2]string{{"u-carla", "carla@firma.example.org"}, {"u-dora", "dora@example.com"}} {
 		if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, u[0], u[1]); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := storage.NewAclRepo(e.db).Set(context.Background(), slBoard, "@firma.de", storage.RoleEditor); err != nil {
+	if err := storage.NewAclRepo(e.db).Set(context.Background(), slBoard, "@firma.example.org", storage.RoleEditor); err != nil {
 		t.Fatalf("Domain-Eintrag: %v", err)
 	}
 	pfad := "/boards/" + slBoard + "/schleuse-sperre"
-	if code, m := e.do(t, http.MethodGet, pfad, "carla@firma.de", nil); code != http.StatusOK || m["darf_aendern"] != false {
+	if code, m := e.do(t, http.MethodGet, pfad, "carla@firma.example.org", nil); code != http.StatusOK || m["darf_aendern"] != false {
 		t.Errorf("Domain-Editor liest: %d %v, erwartet 200 ohne darf_aendern", code, m)
 	}
-	if code, m := e.do(t, http.MethodPut, pfad, "carla@firma.de", map[string]any{"gesperrt": true}); code != http.StatusForbidden {
+	if code, m := e.do(t, http.MethodPut, pfad, "carla@firma.example.org", map[string]any{"gesperrt": true}); code != http.StatusForbidden {
 		t.Errorf("Domain-Editor sperrt: %d %v, erwartet 403", code, m)
 	}
 	if code, m := e.do(t, http.MethodGet, pfad, "dora@example.com", nil); code != http.StatusForbidden {

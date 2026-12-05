@@ -21,7 +21,7 @@ func nacharbeitLauf(t *testing.T, text string, namen ...string) (string, map[str
 	for _, name := range namen {
 		l.Person(name)
 	}
-	l.Email("@firma.de")
+	l.Email("@firma.example.org")
 	p := NeuerPseudonymisierer(n)
 	p.FesteStufe(l.Eintraege())
 	return p.Text(), p.Zuordnung()
@@ -85,7 +85,7 @@ func TestNamensliste_ClaudeAlsVorname(t *testing.T) {
 	if got != "[PERSON_1] und [PERSON_1], Claude Opus half." {
 		t.Errorf("Text: %q", got)
 	}
-	got, _ = nacharbeitLauf(t, "Claude sagt, claude-opus-4 und Claude 3.5 Sonnet halfen; Mail claude-opus@firma.de.", "Claude Dupont")
+	got, _ = nacharbeitLauf(t, "Claude sagt, claude-opus-4 und Claude 3.5 Sonnet halfen; Mail claude-opus@firma.example.org.", "Claude Dupont")
 	if got != "[PERSON_1] sagt, claude-opus-4 und Claude 3.5 Sonnet halfen; Mail [EMAIL_1]." {
 		t.Errorf("Text: %q", got)
 	}
@@ -99,7 +99,7 @@ func TestFesteStufe_AdressenTelefonBindestrich(t *testing.T) {
 		"Datei aboard.html, src/main.go, Version 1.2.3, am 01.02.2026 um 14.30, Kap. 3.",
 		"Tel 0170.1234567 und (0170) 7654321.",
 		"Hans Peter Schmidt, Hans-Peter Schmidt, HansPeter Schmidt und Dr. Anna Müller-Lüdenscheidt.",
-		"Mail anna.mueller (at) firma.de oder anna [at] firma [punkt] de, Firma firma.de.",
+		"Mail anna.mueller (at) firma.example.org oder anna [at] firma [punkt] de, Firma firma.example.org.",
 	}, "\n")
 	got, z := nacharbeitLauf(t, in, "Hans-Peter Schmidt", "Anna Müller")
 	for _, weg := range []string{"example.com", "wiki.example", "kunde.example", "portal.de", "1234567", "7654321",

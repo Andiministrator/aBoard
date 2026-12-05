@@ -9,7 +9,7 @@ function svgIcon(paths, size = 13) {
   svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
   svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round'); svg.setAttribute('aria-hidden', 'true');
-  paths.forEach(d => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.appendChild(p); });
+  paths.forEach(d => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); });
   return svg;
 }
 
@@ -45,7 +45,7 @@ export function boldIcon(size = 14) {
   p1.setAttribute('d', 'M6 4h8a4 4 0 0 1 0 8H6z');
   const p2 = document.createElementNS(NS, 'path');
   p2.setAttribute('d', 'M6 12h9a4 4 0 0 1 0 8H6z');
-  svg.appendChild(p1); svg.appendChild(p2);
+  svg.append(p1); svg.append(p2);
   return svg;
 }
 
@@ -132,7 +132,7 @@ export function imageIcon(size = 32) {
   ], size);
   const c = document.createElementNS(NS, 'circle');
   c.setAttribute('cx', '8.5'); c.setAttribute('cy', '8.5'); c.setAttribute('r', '1.5');
-  svg.appendChild(c);
+  svg.append(c);
   return svg;
 }
 
@@ -147,7 +147,7 @@ export function pdfIcon(size = 32) {
   txt.setAttribute('font-size', '5'); txt.setAttribute('font-weight', '700');
   txt.setAttribute('fill', 'currentColor'); txt.setAttribute('stroke', 'none');
   txt.textContent = 'PDF';
-  svg.appendChild(txt);
+  svg.append(txt);
   return svg;
 }
 
@@ -162,7 +162,7 @@ function fileWithLabel(label, size = 32) {
   txt.setAttribute('font-size', label.length > 3 ? '4' : '5'); txt.setAttribute('font-weight', '700');
   txt.setAttribute('fill', 'currentColor'); txt.setAttribute('stroke', 'none');
   txt.textContent = label;
-  svg.appendChild(txt);
+  svg.append(txt);
   return svg;
 }
 

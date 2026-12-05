@@ -25,8 +25,7 @@
  *
  * GRENZE — dynamische Präfixe (Konkatenation/Template-Interpolation) kann
  * dieser Wächter nicht auflösen und nimmt sie deshalb bewusst aus:
- *  - Konkatenation (`I18n.t('calendar.view.' + v)`,
- *    `I18n.t('chat-tail.kind.' + entry.kind)`): der Scan erkennt ein `+`
+ *  - Konkatenation (`I18n.t('calendar.view.' + v)`): der Scan erkennt ein `+`
  *    direkt nach dem literalen Teil und überspringt den Treffer.
  *  - Template-Interpolation (`` I18n.t(`share.role-${role}`) ``,
  *    `` I18n.t(`history.field.${entry.field}`) ``,
@@ -46,7 +45,7 @@
  * selbst: `if (IS_SERVER_BUILD) { Object.assign(DE, {...}); ... }`
  * (server-only Keys: share.*, admin.menu, sidebar.clients, …) UND separat
  * `if (IS_PROJECTOR_BUILD) { Object.assign(DE, {...}); ... }` (ADR-0072,
- * projector-only Keys: compact.*, activity.*, chat-tail.*, doc.*,
+ * projector-only Keys: compact.*, activity.*, doc.*,
  * sidebar.knowledge, …). Die Aufrufer dieser Keys stehen im Quelltext
  * selbst ausnahmslos hinter demselben jeweiligen Flag (verifiziert für
  * sidebar.js — Share-Dialog-Block Zeile 385–612), sind also im falschen
@@ -115,7 +114,7 @@ describe('Quelltext-Wächter: jeder literale I18n.t(...)-Key existiert (F-750)',
        Konkatenations-/Interpolations-Erkennung versagt. */
     const treffer = sammleLiteraleKeys(dateien)
     const keys = new Set(treffer.map(t => t.key))
-    for (const praefix of ['calendar.view.', 'chat-tail.kind.', 'share.role-', 'share.status-', 'history.field.', 'identity.kind.', 'llm.preset.', 'llm.preset.system.']) {
+    for (const praefix of ['calendar.view.', 'share.role-', 'share.status-', 'history.field.', 'identity.kind.', 'llm.preset.', 'llm.preset.system.']) {
       expect(keys.has(praefix), `dynamischer Präfix "${praefix}" wurde fälschlich als vollständiger Key erfasst`).toBe(false)
     }
   })

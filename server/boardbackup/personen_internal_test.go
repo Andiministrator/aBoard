@@ -10,9 +10,9 @@ import (
 // Manifest nicht mit.
 func TestPersonenZahl_OhneDomainEintraege(t *testing.T) {
 	got := personenZahl([]storage.ACLEntry{
-		{UserEmail: "a@firma.de"},
-		{UserEmail: "@firma.de"},
-		{UserEmail: "b@firma.de"},
+		{UserEmail: "a@firma.example.org"},
+		{UserEmail: "@firma.example.org"},
+		{UserEmail: "b@firma.example.org"},
 	})
 	if got != 2 {
 		t.Fatalf("personenZahl = %d, erwartet 2", got)

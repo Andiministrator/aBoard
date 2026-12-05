@@ -443,9 +443,9 @@ describe.skipIf(!IS_SERVER_BUILD)('Renderer — Server-Modus: Anmelde-Identität
     const jetzt = Date.now() + 120_000
     vi.spyOn(Date, 'now').mockReturnValue(jetzt)
     vi.spyOn(Profile, 'has').mockImplementation(k => k === 'feature.restStorage')
-    const holt = vi.fn(async () => ({ name: 'Anna', email: 'anna@firma.de' }))
+    const holt = vi.fn(async () => ({ name: 'Anna', email: 'anna@firma.example.org' }))
     vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue({ getCurrentUser: holt })
-    const board = makeBoard({ Bea: eintrag('Frage an Bea?'), 'anna@firma.de': eintrag('Frage an Anna?') },
+    const board = makeBoard({ Bea: eintrag('Frage an Bea?'), 'anna@firma.example.org': eintrag('Frage an Anna?') },
       [{ kind: 'user', label: 'User' }])
     setupDOM()
     State.set({ board })

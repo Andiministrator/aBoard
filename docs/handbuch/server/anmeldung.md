@@ -528,7 +528,9 @@ Mit `ABOARD_AUTH_MODE=builtin` meldet der Server die Personen selbst an. Der bis
 braucht keinen Proxy und keinen Anmeldedienst davor, also einen Container statt mehrerer. Die
 Anmeldung läuft über einen oder mehrere OpenID-Connect-Anbieter, zum Beispiel Google und Authelia
 nebeneinander, und über eigene Konten mit E-Mail-Adresse und Passwort (Weg `password`). Bei einem
-Anbieter verwaltet der Anbieter Passwort und zweiten Faktor; der Server sieht sie nie. Bei eigenen
+Anbieter verwaltet der Anbieter Passwort und zweiten Faktor; der Server sieht sie nie.
+Trage nur vertrauenswürdige Anbieter ein: Jeder eingetragene Anbieter kann jede zugelassene
+Adresse behaupten und damit als diese Person anmelden. Bei eigenen
 Konten speichert der Server nur einen argon2id-Hash des Passworts. Nach dem Passwort verlangt er
 immer einen zweiten Faktor: den sechsstelligen Code einer Authenticator-App oder einen der zehn
 Wiederherstellungscodes. Einladen, Bestätigen, Sperren und Zurücksetzen erledigt ein Admin im
@@ -1233,7 +1235,7 @@ Wichtig:
   deshalb nach der Einrichtung aus der Konfiguration.**
 - Die Adresse wird genauso normalisiert wie die vom Anmeldedienst (Kleinschreibung, ohne
   Leerzeichen). Sie muss der Adresse entsprechen, die Authelia später in `Remote-Email` liefert.
-- Ein Wert, der keine Personenadresse ist (ohne `@`, oder ein Domain-Eintrag wie `@firma.de`),
+- Ein Wert, der keine Personenadresse ist (ohne `@`, oder ein Domain-Eintrag wie `@firma.example.org`),
   wird weder am `default`-Board noch am Service-Board eingetragen; der Server startet trotzdem
   und meldet den Fehler im Log.
 - Die Person bekommt bei ihrer ersten Anmeldung **zusätzlich** ihr eigenes persönliches Board.
@@ -1251,7 +1253,7 @@ Solange es noch keinen Administrator gibt, gilt:
   im Log steht dann, dass der Admin-Platz auf die gesetzte Adresse wartet.
 - Hat die Person schon ein Konto (die Variable wurde erst später gesetzt oder berichtigt), macht
   der Server sie **beim nächsten Start** zum Administrator.
-- **Ist die Variable gesetzt, aber ungültig** (ohne `@`, oder ein Domain-Eintrag wie `@firma.de`),
+- **Ist die Variable gesetzt, aber ungültig** (ohne `@`, oder ein Domain-Eintrag wie `@firma.example.org`),
   wird **niemand** automatisch Administrator; das Log meldet es beim Serverstart und bei jeder
   ersten Anmeldung einer neuen Person. Wert berichtigen und neu starten.
 - **Eingebaute Anmeldung ohne Admin:** Wer den Link einer Einladung einlöst, solange es noch keinen
@@ -1292,7 +1294,7 @@ aboard-server acl set --board <id> --email person@example.org --role editor   # 
 `adopt` fasst Boards, die schon einen Owner haben, nicht an, und lässt das Service-Board für den
 Mail-Eingang aus (das bekommt seinen Owner über `ABOARD_BOOTSTRAP_OWNER` oder gezielt mit `set`).
 `set` stuft den einzigen Owner eines Boards nicht herab — erst einen zweiten Owner setzen. Ein
-Domain-Eintrag (`@firma.de`) ist keine gültige Adresse. Der Befehl legt keine Datenbank an: Ist der
+Domain-Eintrag (`@firma.example.org`) ist keine gültige Adresse. Der Befehl legt keine Datenbank an: Ist der
 Pfad (`--db` bzw. `ABOARD_DB`) falsch, bricht er ab.
 
 **Alternativ über die HTTP-API**, solange der Server noch im Einzelnutzer-Betrieb läuft. In

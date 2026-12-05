@@ -133,22 +133,22 @@ func TestMitglieder699_OhneRolle403(t *testing.T) {
 // Domain-Freigabe (ADR-0132): Personen der erlaubten Domain mit Konto zählen,
 // fremde Domains nicht; ohne Erlaubnis wirkt der Domain-Eintrag gar nicht.
 func TestMitglieder699_DomainFreigabe(t *testing.T) {
-	t.Setenv(storage.ACLDomainsEnv, "firma.de")
+	t.Setenv(storage.ACLDomainsEnv, "firma.example.org")
 	env := newACLTestEnv(t, true)
 	defer env.close()
 	env.seedBoard(t, "B")
 	ctx := context.Background()
 	_ = env.acl.Set(ctx, "B", "owner@example.com", storage.RoleOwner)
-	if err := env.acl.Set(ctx, "B", "@firma.de", storage.RoleEditor); err != nil {
+	if err := env.acl.Set(ctx, "B", "@firma.example.org", storage.RoleEditor); err != nil {
 		t.Fatalf("Domain-Eintrag: %v", err)
 	}
 	nutzerMitNamen(t, env, "owner@example.com", "Olga Owner")
-	nutzerMitNamen(t, env, "anna@firma.de", "Anna Firma")
-	nutzerMitNamen(t, env, "bernd@firma.de", "Bernd Firma")
-	nutzerMitNamen(t, env, "carl@nichtfirma.de", "Carl Anders") // anderes Postfach-Ende
-	nutzerMitNamen(t, env, "dora@sub.firma.de", "Dora Sub")     // Subdomain zählt nicht (ADR-0132)
+	nutzerMitNamen(t, env, "anna@firma.example.org", "Anna Firma")
+	nutzerMitNamen(t, env, "bernd@firma.example.org", "Bernd Firma")
+	nutzerMitNamen(t, env, "carl@nichtfirma.example.org", "Carl Anders") // anderes Postfach-Ende
+	nutzerMitNamen(t, env, "dora@sub.firma.example.org", "Dora Sub")     // Subdomain zählt nicht (ADR-0132)
 
-	code, namen, roh := mitgliederAbruf(t, env, "B", "anna@firma.de", "Anna Firma")
+	code, namen, roh := mitgliederAbruf(t, env, "B", "anna@firma.example.org", "Anna Firma")
 	if code != http.StatusOK {
 		t.Fatalf("Status %d (%s)", code, roh)
 	}
@@ -216,7 +216,7 @@ func TestMitglieder699_DoublettenOhneGrossKlein(t *testing.T) {
 // KS-1/KS-5: Grenze 500 mit gekappt-Kennzeichen, sortiert und reproduzierbar;
 // Adress-Namen verdrängen vor dem LIMIT keine echten Namen.
 func TestMitglieder699_GrenzeUndAdressNamenVorDemLimit(t *testing.T) {
-	t.Setenv(storage.ACLDomainsEnv, "gross.de,klein.de")
+	t.Setenv(storage.ACLDomainsEnv, "gross.example.org,klein.example.org")
 	env := newACLTestEnv(t, true)
 	defer env.close()
 	env.seedBoard(t, "G")
@@ -224,24 +224,24 @@ func TestMitglieder699_GrenzeUndAdressNamenVorDemLimit(t *testing.T) {
 	ctx := context.Background()
 	_ = env.acl.Set(ctx, "G", "owner@example.com", storage.RoleOwner)
 	_ = env.acl.Set(ctx, "K", "owner@example.com", storage.RoleOwner)
-	if err := env.acl.Set(ctx, "G", "@gross.de", storage.RoleViewer); err != nil {
+	if err := env.acl.Set(ctx, "G", "@gross.example.org", storage.RoleViewer); err != nil {
 		t.Fatal(err)
 	}
-	if err := env.acl.Set(ctx, "K", "@klein.de", storage.RoleViewer); err != nil {
+	if err := env.acl.Set(ctx, "K", "@klein.example.org", storage.RoleViewer); err != nil {
 		t.Fatal(err)
 	}
 	nutzerMitNamen(t, env, "owner@example.com", "Olga Owner")
 	for i := 0; i < 600; i++ {
-		e := fmt.Sprintf("p%03d@gross.de", i)
+		e := fmt.Sprintf("p%03d@gross.example.org", i)
 		nutzerMitNamen(t, env, e, fmt.Sprintf("Person %03d", i))
 	}
-	// klein.de: 550 Konten ohne Anzeigenamen (Name = Adresse) und 30 mit Namen.
+	// klein.example.org: 550 Konten ohne Anzeigenamen (Name = Adresse) und 30 mit Namen.
 	for i := 0; i < 550; i++ {
-		e := fmt.Sprintf("a%03d@klein.de", i)
+		e := fmt.Sprintf("a%03d@klein.example.org", i)
 		nutzerMitNamen(t, env, e, e)
 	}
 	for i := 0; i < 30; i++ {
-		nutzerMitNamen(t, env, fmt.Sprintf("n%03d@klein.de", i), fmt.Sprintf("Name %03d", i))
+		nutzerMitNamen(t, env, fmt.Sprintf("n%03d@klein.example.org", i), fmt.Sprintf("Name %03d", i))
 	}
 
 	r, _ := http.NewRequest(http.MethodGet, env.srv.URL+"/boards/G/mitglieder", nil)
@@ -320,20 +320,20 @@ func TestMitglieder699_LegacyBypass(t *testing.T) {
 // VS-2/VS-4: Summe zweier Domains über 500 (keine Abfrage allein voll) meldet
 // gekappt; die Auswahl hängt nicht an der Einfügereihenfolge (rückwärts angelegt).
 func TestMitglieder699_SummeUeberGrenzeUndReihenfolge(t *testing.T) {
-	t.Setenv(storage.ACLDomainsEnv, "eins.de,zwei.de")
+	t.Setenv(storage.ACLDomainsEnv, "eins.example.org,zwei.example.org")
 	env := newACLTestEnv(t, true)
 	defer env.close()
 	env.seedBoard(t, "B")
 	ctx := context.Background()
 	_ = env.acl.Set(ctx, "B", "owner@example.com", storage.RoleOwner)
-	_ = env.acl.Set(ctx, "B", "@eins.de", storage.RoleViewer)
-	_ = env.acl.Set(ctx, "B", "@zwei.de", storage.RoleViewer)
+	_ = env.acl.Set(ctx, "B", "@eins.example.org", storage.RoleViewer)
+	_ = env.acl.Set(ctx, "B", "@zwei.example.org", storage.RoleViewer)
 	nutzerMitNamen(t, env, "owner@example.com", "Olga Owner")
 	for i := 299; i >= 0; i-- { // rückwärts: ohne ORDER BY käme „Eins 299“ zuerst
-		nutzerMitNamen(t, env, fmt.Sprintf("e%03d@eins.de", i), fmt.Sprintf("Eins %03d", i))
-		nutzerMitNamen(t, env, fmt.Sprintf("z%03d@zwei.de", i), fmt.Sprintf("Zwei %03d", i))
+		nutzerMitNamen(t, env, fmt.Sprintf("e%03d@eins.example.org", i), fmt.Sprintf("Eins %03d", i))
+		nutzerMitNamen(t, env, fmt.Sprintf("z%03d@zwei.example.org", i), fmt.Sprintf("Zwei %03d", i))
 	}
-	nutzerMitNamen(t, env, "leer@eins.de", "   ")
+	nutzerMitNamen(t, env, "leer@eins.example.org", "   ")
 
 	r, _ := http.NewRequest(http.MethodGet, env.srv.URL+"/boards/B/mitglieder", nil)
 	r.Header.Set("Remote-Email", "owner@example.com")
@@ -365,19 +365,19 @@ func TestMitglieder699_SummeUeberGrenzeUndReihenfolge(t *testing.T) {
 // Rückwärts angelegt (ohne ORDER BY kämen die höchsten Nummern) und mit
 // 501 Namen aus Leerzeichen, die ohne trim-Filter das Limit füllen würden.
 func TestMitglieder699_SortierungUndLeerzeichenAmLimit(t *testing.T) {
-	t.Setenv(storage.ACLDomainsEnv, "voll.de")
+	t.Setenv(storage.ACLDomainsEnv, "voll.example.org")
 	env := newACLTestEnv(t, true)
 	defer env.close()
 	env.seedBoard(t, "B")
 	ctx := context.Background()
 	_ = env.acl.Set(ctx, "B", "owner@example.com", storage.RoleOwner)
-	_ = env.acl.Set(ctx, "B", "@voll.de", storage.RoleViewer)
+	_ = env.acl.Set(ctx, "B", "@voll.example.org", storage.RoleViewer)
 	nutzerMitNamen(t, env, "owner@example.com", "Olga Owner")
 	for i := 0; i < 501; i++ {
-		nutzerMitNamen(t, env, fmt.Sprintf("blank%03d@voll.de", i), "   ")
+		nutzerMitNamen(t, env, fmt.Sprintf("blank%03d@voll.example.org", i), "   ")
 	}
 	for i := 699; i >= 0; i-- {
-		nutzerMitNamen(t, env, fmt.Sprintf("v%03d@voll.de", i), fmt.Sprintf("Voll %03d", i))
+		nutzerMitNamen(t, env, fmt.Sprintf("v%03d@voll.example.org", i), fmt.Sprintf("Voll %03d", i))
 	}
 	code, namen, roh := mitgliederAbruf(t, env, "B", "owner@example.com", "Olga Owner")
 	if code != http.StatusOK || len(namen) < 2 {

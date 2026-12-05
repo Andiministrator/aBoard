@@ -119,10 +119,10 @@ func TestVorschlaege783_GrenzeAblaufLoeschen(t *testing.T) {
 func TestVorschlaege783_RolleInternNurProjektToken(t *testing.T) {
 	ctx := context.Background()
 	db := vorschlagTestDB(t)
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := NewAclRepo(db).Set(ctx, "b1", "anna@firma.de", RoleEditor); err != nil {
+	if err := NewAclRepo(db).Set(ctx, "b1", "anna@firma.example.org", RoleEditor); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewAgentTokenRepo(db)

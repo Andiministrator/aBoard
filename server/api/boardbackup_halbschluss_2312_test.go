@@ -22,12 +22,12 @@ import (
 	"time"
 )
 
-// archiv2312: Backup von Board b1 (Eigentümer owner@x.de) und Admin admin@x.de.
+// archiv2312: Backup von Board b1 (Eigentümer owner@x.example.org) und Admin admin@x.example.org.
 func archiv2312(t *testing.T, env *bbTestEnv) string {
 	t.Helper()
-	env.seedBoard(t, "b1", "Quelle", "owner@x.de")
-	env.seedUser(t, "admin@x.de", true)
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	env.seedBoard(t, "b1", "Quelle", "owner@x.example.org")
+	env.seedUser(t, "admin@x.example.org", true)
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
@@ -60,8 +60,8 @@ func TestRestore2312_HalbschlussNachDemSenden(t *testing.T) {
 		t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", mw.FormDataContentType())
-	req.Header.Set("Remote-Email", "admin@x.de")
-	req.Header.Set("Remote-User", "admin@x.de")
+	req.Header.Set("Remote-Email", "admin@x.example.org")
+	req.Header.Set("Remote-User", "admin@x.example.org")
 	req.Close = true
 
 	conn, err := net.Dial("tcp", strings.TrimPrefix(env.srv.URL, "http://"))
@@ -96,7 +96,7 @@ func TestRestore2312_LesefehlerIst503(t *testing.T) {
 	if _, err := env.db.ExecContext(context.Background(), `ALTER TABLE users RENAME TO users_weg_2312`); err != nil {
 		t.Fatal(err)
 	}
-	resp := env.uploadRestore(t, "admin@x.de", pfad, "as-new", "")
+	resp := env.uploadRestore(t, "admin@x.example.org", pfad, "as-new", "")
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusServiceUnavailable {
 		b, _ := io.ReadAll(resp.Body)

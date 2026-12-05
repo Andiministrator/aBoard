@@ -16,7 +16,7 @@ import (
 func TestBoardpaarAdmin825_AuftragUndZugaenge(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 
 	// Nur Admins, wie alle Board-Paar-Wege.
 	for _, w := range []struct {
@@ -26,7 +26,7 @@ func TestBoardpaarAdmin825_AuftragUndZugaenge(t *testing.T) {
 		{http.MethodPost, "/admin/boardpaar/auftraege", map[string]string{"board_id": "b1", "ziel": "team"}},
 		{http.MethodDelete, "/admin/boardpaar/auftraege/x", nil},
 	} {
-		if s, _, raw := e.do(t, w.m, w.p, "owner@firma.de", w.body); s != http.StatusForbidden {
+		if s, _, raw := e.do(t, w.m, w.p, "owner@firma.example.org", w.body); s != http.StatusForbidden {
 			t.Errorf("%s %s als Owner: %d %s", w.m, w.p, s, raw)
 		}
 	}
@@ -98,7 +98,7 @@ func TestBoardpaarAdmin825_AuftragUndZugaenge(t *testing.T) {
 func TestBoardpaarAdmin825_Team(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	t.Setenv(storage.ACLDomainsEnv, "team.example")
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	if s, _, raw := e.do(t, http.MethodPut, "/admin/config/"+api.KonfigBoardpaarTeam, admin,
 		map[string]any{"value": "A@team.example; @team.example"}); s != http.StatusOK {
 		t.Fatalf("Team: %d %s", s, raw)
@@ -132,12 +132,12 @@ func TestBoardpaarAdmin825_KopieNichtVonHand(t *testing.T) {
 		`{"version":"2","board":{"id":"b3","title":"K","sprints":[{"id":"__backlog__","kind":"backlog","cards":[],"spiegel":{"id":"__backlog__"}}]}}`); err != nil {
 		t.Fatal(err)
 	}
-	s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.de",
+	s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.example.org",
 		map[string]string{"board_id": "b3", "innen_link_basis": "https://i.example/#board=x"})
 	if s != http.StatusConflict {
 		t.Errorf("Kopie von Hand: %d %s", s, raw)
 	}
-	if s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.de",
+	if s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.example.org",
 		map[string]string{"board_id": "b1", "innen_link_basis": "https://i.example/#board=x"}); s != http.StatusOK {
 		t.Errorf("gewöhnliches Board: %d %s", s, raw)
 	}

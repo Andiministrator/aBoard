@@ -393,8 +393,11 @@ func runBackupAllBoards(ctx context.Context, deps SchedulerDeps) (gesamt, ok, fe
 // bekommen, selbst bei exakt gleicher Zeit, weil der von CreateTemp
 // angehängte Zufalls-Suffix ihn eindeutig macht.
 func ReservePendingPath(baseDir, boardID string, ts time.Time) (string, error) {
+	if !storage.GueltigeBoardID(boardID) { // F-3126
+		return "", fmt.Errorf("boardbackup: %w: %q", storage.ErrUngueltigeBoardID, boardID)
+	}
 	dir := filepath.Join(baseDir, boardID)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", fmt.Errorf("boardbackup: Zielverzeichnis anlegen: %w", err)
 	}
 	pattern := "boardbackup-" + boardID + "-" + ts.UTC().Format("20060102-150405") + "-*-pending.tar.gz"

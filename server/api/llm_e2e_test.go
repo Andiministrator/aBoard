@@ -73,13 +73,13 @@ func TestLLM_E2E_SendThenDiscard_FullChain(t *testing.T) {
 	}
 
 	// User + Key
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-alice', ?, 'A', '2026-01-01', 0)`, storage.NormalizeEmail("alice@x.de")); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-alice', ?, 'A', '2026-01-01', 0)`, storage.NormalizeEmail("alice@x.example.org")); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	if err := keys.Set(ctx, "u-alice", "anthropic", "sk-ant-real-test"); err != nil {
 		t.Fatalf("seed key: %v", err)
 	}
-	if err := acl.Set(ctx, "b1", "alice@x.de", storage.RoleEditor); err != nil {
+	if err := acl.Set(ctx, "b1", "alice@x.example.org", storage.RoleEditor); err != nil {
 		t.Fatalf("seed acl: %v", err)
 	}
 
@@ -112,8 +112,8 @@ func TestLLM_E2E_SendThenDiscard_FullChain(t *testing.T) {
 			rdr = bytes.NewReader(raw)
 		}
 		r, _ := http.NewRequest(method, srv.URL+path, rdr)
-		r.Header.Set("Remote-Email", "alice@x.de")
-		r.Header.Set("Remote-User", "alice@x.de")
+		r.Header.Set("Remote-Email", "alice@x.example.org")
+		r.Header.Set("Remote-User", "alice@x.example.org")
 		if body != nil {
 			r.Header.Set("Content-Type", "application/json")
 		}
@@ -262,9 +262,9 @@ func TestLLM_E2E_Send_InvalidKey_NoCommentPersisted(t *testing.T) {
 
 	state := `{"version":"2","board":{"id":"b1","title":"T","sprints":[{"id":"s1","title":"S","cards":[{"id":"c1","displayId":1,"title":"K","description":"x","comments":[],"activity":[]}]}]}}`
 	_, _ = boards.Insert(ctx, "b1", "T", "2", []byte(state))
-	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-a', 'a@x.de', 'A', '2026-01-01', 0)`)
+	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-a', 'a@x.example.org', 'A', '2026-01-01', 0)`)
 	_ = keys.Set(ctx, "u-a", "anthropic", "sk-ant-bad")
-	_ = acl.Set(ctx, "b1", "a@x.de", storage.RoleEditor)
+	_ = acl.Set(ctx, "b1", "a@x.example.org", storage.RoleEditor)
 
 	registry := llm.NewRegistry()
 	registry.Register(&llm.AnthropicProvider{Client: anthropic.Client(), UA: "t", Endpoint: anthropic.URL})
@@ -285,8 +285,8 @@ func TestLLM_E2E_Send_InvalidKey_NoCommentPersisted(t *testing.T) {
 	r, _ := http.NewRequest(http.MethodPost,
 		fmt.Sprintf("%s/boards/b1/cards/c1/llm-send", srv.URL),
 		bytes.NewReader(raw))
-	r.Header.Set("Remote-Email", "a@x.de")
-	r.Header.Set("Remote-User", "a@x.de")
+	r.Header.Set("Remote-Email", "a@x.example.org")
+	r.Header.Set("Remote-User", "a@x.example.org")
 	r.Header.Set("Content-Type", "application/json")
 	resp, _ := http.DefaultClient.Do(r)
 	if resp.StatusCode != http.StatusUnprocessableEntity {

@@ -20,22 +20,22 @@ func openTestRepos(t *testing.T) (context.Context, *storage.BoardRepo, *storage.
 	return ctx, storage.NewBoardRepo(db), storage.NewAclRepo(db)
 }
 
-// TestF263_BootstrapOwner_Normalisiert — `  OWNER@x.de ` muss als
-// normalisierter owner-ACL-Eintrag (`owner@x.de`) auf `default` landen.
+// TestF263_BootstrapOwner_Normalisiert — `  OWNER@x.example.org ` muss als
+// normalisierter owner-ACL-Eintrag (`owner@x.example.org`) auf `default` landen.
 func TestF263_BootstrapOwner_Normalisiert(t *testing.T) {
-	t.Setenv("ABOARD_BOOTSTRAP_OWNER", "  OWNER@x.de ")
+	t.Setenv("ABOARD_BOOTSTRAP_OWNER", "  OWNER@x.example.org ")
 	ctx, repo, aclRepo := openTestRepos(t)
 
 	if err := seedDefaultBoard(ctx, repo, aclRepo); err != nil {
 		t.Fatalf("seedDefaultBoard: %v", err)
 	}
 
-	role, found, err := aclRepo.GetRole(ctx, "default", "owner@x.de")
+	role, found, err := aclRepo.GetRole(ctx, "default", "owner@x.example.org")
 	if err != nil || !found || role != storage.RoleOwner {
 		t.Fatalf("Bootstrap-Owner-ACL = role=%q found=%v err=%v, erwartet owner/true (F-263 normalisiert)", role, found, err)
 	}
 	// Auch der Lookup mit der Original-(unnormalisierten)-Form trifft jetzt.
-	if _, found2, _ := aclRepo.GetRole(ctx, "default", "  OWNER@x.de "); !found2 {
+	if _, found2, _ := aclRepo.GetRole(ctx, "default", "  OWNER@x.example.org "); !found2 {
 		t.Fatalf("Lookup mit unnormalisierter Form trifft nicht (F-260/263)")
 	}
 }
@@ -84,7 +84,7 @@ func TestF263_BootstrapOwner_NurWhitespace_KeinEintrag(t *testing.T) {
 // TestF263_BootstrapOwner_Gueltig_GenauEinEintrag — Standardfall: gültige
 // Adresse → genau ein owner-Eintrag.
 func TestF263_BootstrapOwner_Gueltig_GenauEinEintrag(t *testing.T) {
-	t.Setenv("ABOARD_BOOTSTRAP_OWNER", "admin@firma.de")
+	t.Setenv("ABOARD_BOOTSTRAP_OWNER", "admin@firma.example.org")
 	ctx, repo, aclRepo := openTestRepos(t)
 
 	if err := seedDefaultBoard(ctx, repo, aclRepo); err != nil {
@@ -94,7 +94,7 @@ func TestF263_BootstrapOwner_Gueltig_GenauEinEintrag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListByBoard: %v", err)
 	}
-	if len(entries) != 1 || entries[0].UserEmail != "admin@firma.de" || entries[0].Role != storage.RoleOwner {
-		t.Fatalf("ACL-Einträge = %+v, erwartet genau [admin@firma.de owner]", entries)
+	if len(entries) != 1 || entries[0].UserEmail != "admin@firma.example.org" || entries[0].Role != storage.RoleOwner {
+		t.Fatalf("ACL-Einträge = %+v, erwartet genau [admin@firma.example.org owner]", entries)
 	}
 }

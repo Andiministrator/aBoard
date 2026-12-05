@@ -143,10 +143,10 @@ describe('Zuordnung über die Person des Eintrags', () => {
   });
 
   it('am Server ebenso (Person = E-Mail, Gross-/Kleinschreibung egal)', () => {
-    const k = awaitingSitzungsSchluessel('anna@firma.de', 's1');
-    const b = board({ [k]: { ...E('a?'), person: 'anna@firma.de', session: 's1' } });
-    expect(eigeneAwaitingSchluessel(b, ['Anna@Firma.DE'], { server: true })).toEqual([k]);
-    expect(eigeneAwaitingSchluessel(b, ['bea@firma.de'], { server: true })).toEqual([]);
+    const k = awaitingSitzungsSchluessel('anna@firma.example.org', 's1');
+    const b = board({ [k]: { ...E('a?'), person: 'anna@firma.example.org', session: 's1' } });
+    expect(eigeneAwaitingSchluessel(b, ['Anna@firma.example.org'], { server: true })).toEqual([k]);
+    expect(eigeneAwaitingSchluessel(b, ['bea@firma.example.org'], { server: true })).toEqual([]);
   });
 
   it('awaitingSchluesselFuer und awaitingPersonVon lesen die Person aus dem Eintrag', () => {

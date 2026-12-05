@@ -73,12 +73,12 @@ func newEnv783Mit(t *testing.T, trust bool) *env783 {
 			t.Fatal(err)
 		}
 	}
-	for _, u := range [][2]string{{"u-anna", "anna@firma.de"}, {"u-vera", "vera@firma.de"}} {
+	for _, u := range [][2]string{{"u-anna", "anna@firma.example.org"}, {"u-vera", "vera@firma.example.org"}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, u[0], u[1]); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, z := range [][3]string{{"b1", "anna@firma.de", "editor"}, {"b1", "vera@firma.de", "viewer"}, {"b2", "anna@firma.de", "editor"}} {
+	for _, z := range [][3]string{{"b1", "anna@firma.example.org", "editor"}, {"b1", "vera@firma.example.org", "viewer"}, {"b2", "anna@firma.example.org", "editor"}} {
 		if err := acl.Set(ctx, z[0], z[1], z[2]); err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +200,7 @@ func (e *env783) offene(t *testing.T) int {
 // liste783: die Vorschläge des Boards, wie Anna sie sieht.
 func (e *env783) liste783(t *testing.T) []map[string]any {
 	t.Helper()
-	s, b := e.alsMensch(t, "anna@firma.de", "GET", "/boards/b1/vorschlaege", "")
+	s, b := e.alsMensch(t, "anna@firma.example.org", "GET", "/boards/b1/vorschlaege", "")
 	if s != http.StatusOK {
 		t.Fatalf("Liste: %d %s", s, b)
 	}
@@ -254,7 +254,7 @@ func TestVorschlag783_Positivliste(t *testing.T) {
 	if s, b := e.alsAgent(t, e.projekt, "GET", "/intern/b1/board", ""); s != http.StatusForbidden {
 		t.Errorf("editor-Token auf /intern: %d %.200s", s, b)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "GET", "/intern/b1/board", ""); s != http.StatusForbidden {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "GET", "/intern/b1/board", ""); s != http.StatusForbidden {
 		t.Errorf("Mensch auf /intern: %d %.200s", s, b)
 	}
 	// Suche: q höchstens 100 Zeichen.
@@ -334,7 +334,7 @@ func TestVorschlag783_KommentarBestaetigen(t *testing.T) {
 		t.Fatalf("Vorschlag wirkte vor der Bestätigung: %v", k["comments"])
 	}
 	// Sichtbar nur für Editoren in einer Menschen-Sitzung (T13).
-	if s, b := e.alsMensch(t, "vera@firma.de", "GET", "/boards/b1/vorschlaege", ""); s != http.StatusForbidden {
+	if s, b := e.alsMensch(t, "vera@firma.example.org", "GET", "/boards/b1/vorschlaege", ""); s != http.StatusForbidden {
 		t.Errorf("Viewer sieht Vorschläge: %d %.200s", s, b)
 	}
 	if s, b := e.alsAgent(t, e.projekt, "GET", "/boards/b1/vorschlaege", ""); s != http.StatusForbidden {
@@ -353,10 +353,10 @@ func TestVorschlag783_KommentarBestaetigen(t *testing.T) {
 	}
 	// Bestätigen: falscher Hash 409, Viewer 403, editor-Token am Menschen-Eingang 401,
 	// über den Agenten-Eingang 403 (oben) — nichts geschrieben.
-	if s, b := e.alsMensch(t, "anna@firma.de", "POST", "/boards/b1/vorschlaege/"+v["id"].(string)+"/bestaetigen", `{"hash":"falsch"}`); s != http.StatusConflict {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "POST", "/boards/b1/vorschlaege/"+v["id"].(string)+"/bestaetigen", `{"hash":"falsch"}`); s != http.StatusConflict {
 		t.Errorf("falscher Hash: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "vera@firma.de", v); s != http.StatusForbidden {
+	if s, b := e.bestaetige(t, "vera@firma.example.org", v); s != http.StatusForbidden {
 		t.Errorf("Viewer bestätigt: %d %s", s, b)
 	}
 	if s, b := rufe783(t, e.mensch.URL, "POST", "/boards/b1/vorschlaege/"+v["id"].(string)+"/bestaetigen", `{"hash":"`+v["hash"].(string)+`"}`,
@@ -366,7 +366,7 @@ func TestVorschlag783_KommentarBestaetigen(t *testing.T) {
 	if k := e.karte783(t, "b1", "k1"); len(k["comments"].([]any)) != 0 {
 		t.Fatalf("Kommentar ohne Bestätigung: %v", k["comments"])
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusOK {
 		t.Fatalf("bestätigen: %d %s", s, b)
 	}
 	kommentare := e.karte783(t, "b1", "k1")["comments"].([]any)
@@ -386,7 +386,7 @@ func TestVorschlag783_KommentarBestaetigen(t *testing.T) {
 	}
 	var notiz string
 	var bestaetiger string
-	if err := e.db.QueryRow(`SELECT actor, note FROM activities WHERE board_id = 'b1' AND action = 'vorschlag-bestaetigt'`).Scan(&bestaetiger, &notiz); err != nil || bestaetiger != "anna@firma.de" {
+	if err := e.db.QueryRow(`SELECT actor, note FROM activities WHERE board_id = 'b1' AND action = 'vorschlag-bestaetigt'`).Scan(&bestaetiger, &notiz); err != nil || bestaetiger != "anna@firma.example.org" {
 		t.Errorf("Protokoll des Bestätigers: %q %q %v", bestaetiger, notiz, err)
 	}
 	// Verify V-7: die Adresse steht im actor (den die Nutzerlöschung pseudonymisiert), nicht in der Notiz.
@@ -400,7 +400,7 @@ func TestVorschlag783_KommentarBestaetigen(t *testing.T) {
 		t.Errorf("nach dem Bestätigen noch %d Vorschläge in der Tabelle", n)
 	}
 	// Ein zweites Bestätigen findet nichts mehr.
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusNotFound {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusNotFound {
 		t.Errorf("zweites Bestätigen: %d %s", s, b)
 	}
 }
@@ -423,10 +423,10 @@ func TestVorschlag783_AblehnenGrenzeWiederholung(t *testing.T) {
 	if len(liste) != 10 {
 		t.Fatalf("Liste: %d", len(liste))
 	}
-	if s, b := e.alsMensch(t, "vera@firma.de", "DELETE", "/boards/b1/vorschlaege/"+liste[0]["id"].(string), ""); s != http.StatusForbidden {
+	if s, b := e.alsMensch(t, "vera@firma.example.org", "DELETE", "/boards/b1/vorschlaege/"+liste[0]["id"].(string), ""); s != http.StatusForbidden {
 		t.Errorf("Viewer lehnt ab: %d %s", s, b)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "DELETE", "/boards/b1/vorschlaege/"+liste[0]["id"].(string), ""); s != http.StatusOK {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "DELETE", "/boards/b1/vorschlaege/"+liste[0]["id"].(string), ""); s != http.StatusOK {
 		t.Fatalf("ablehnen: %d %s", s, b)
 	}
 	var n int
@@ -443,7 +443,7 @@ func TestVorschlag783_AblehnenGrenzeWiederholung(t *testing.T) {
 		`{"art":"karte.anlegen","titel":"x","labels":["a"]}`, `{"art":"karte.anlegen","titel":"x","owner":"Anna"}`,
 		`{"art":"karte.anlegen","titel":"x","swimlane":"Sprint 1"}`, `{"art":"kommentar","karte":"i-12","text":"x"}`,
 		`{"art":"kommentar","text":"ohne Karte"}`, `{"art":"karte.anlegen","titel":"Siehe https://beispiel.de"}`,
-		`{"art":"karte.anlegen","titel":"Rückruf kunde@firma.de"}`,
+		`{"art":"karte.anlegen","titel":"Rückruf kunde@firma.example.org"}`,
 		`{"art":"karte.anlegen","titel":"` + strings.Repeat("x", 201) + `"}`,
 		`{"art":"kommentar","karte":"1","text":"` + strings.Repeat("x", 4001) + `"}`,
 		`{"art":"kommentar","karte":"1","text":"x","fuer":"` + strings.Repeat("x", 81) + `"}`,
@@ -461,7 +461,7 @@ func TestVorschlag783_KarteAnlegenTextLoeschen(t *testing.T) {
 		t.Fatalf("anlegen: %d %s", s, b)
 	}
 	v := e.liste783(t)[0]
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusOK {
 		t.Fatalf("bestätigen: %d %s", s, b)
 	}
 	s, b := e.alsAgent(t, e.assistent, "GET", "/intern/b1/suche?q=Messestand", "")
@@ -479,10 +479,10 @@ func TestVorschlag783_KarteAnlegenTextLoeschen(t *testing.T) {
 		t.Fatalf("karte.text: %d %s", s, b)
 	}
 	v = e.liste783(t)[0]
-	if s, b := e.alsMensch(t, "anna@firma.de", "POST", "/boards/b1/ops", `{"ops":[{"type":"card.field","payload":{"cardId":"k5","field":"title","value":"Von Anna"}}]}`); s != http.StatusOK {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "POST", "/boards/b1/ops", `{"ops":[{"type":"card.field","payload":{"cardId":"k5","field":"title","value":"Von Anna"}}]}`); s != http.StatusOK {
 		t.Fatalf("Anna ändert: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusConflict {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusConflict {
 		t.Fatalf("Bestätigen nach Änderung: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k5"); k["title"] != "Von Anna" {
@@ -491,14 +491,14 @@ func TestVorschlag783_KarteAnlegenTextLoeschen(t *testing.T) {
 	if l := e.liste783(t); len(l) != 1 || l[0]["id"] != v["id"] {
 		t.Errorf("Vorschlag nicht wiederhergestellt: %v", l)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "DELETE", "/boards/b1/vorschlaege/"+v["id"].(string), ""); s != http.StatusOK {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "DELETE", "/boards/b1/vorschlaege/"+v["id"].(string), ""); s != http.StatusOK {
 		t.Fatalf("ablehnen: %d %s", s, b)
 	}
 	// karte.text ohne Zwischenänderung: wirkt.
 	if s, b := e.alsAgent(t, e.assistent, "POST", "/intern/b1/vorschlag", `{"art":"karte.text","karte":"5","beschreibung":"Neu beschrieben"}`); s != http.StatusOK {
 		t.Fatalf("karte.text 2: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", e.liste783(t)[0]); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", e.liste783(t)[0]); s != http.StatusOK {
 		t.Fatalf("bestätigen text: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k5"); k["description"] != "Neu beschrieben" || k["title"] != "Von Anna" {
@@ -510,22 +510,22 @@ func TestVorschlag783_KarteAnlegenTextLoeschen(t *testing.T) {
 		t.Fatalf("loeschen: %d %s", s, b)
 	}
 	v = e.liste783(t)[0]
-	if s, b := e.alsMensch(t, "anna@firma.de", "POST", "/boards/b1/ops", `{"ops":[{"type":"card.field","payload":{"cardId":"k1","field":"priority","value":"hoch"}}]}`); s != http.StatusOK {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "POST", "/boards/b1/ops", `{"ops":[{"type":"card.field","payload":{"cardId":"k1","field":"priority","value":"hoch"}}]}`); s != http.StatusOK {
 		t.Fatalf("Anna ändert k1: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusConflict {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusConflict {
 		t.Fatalf("Löschen nach Änderung: %d %s", s, b)
 	}
 	if e.karte783(t, "b1", "k1") == nil {
 		t.Fatal("Karte trotz Änderung gelöscht")
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "DELETE", "/boards/b1/vorschlaege/"+v["id"].(string), ""); s != http.StatusOK {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "DELETE", "/boards/b1/vorschlaege/"+v["id"].(string), ""); s != http.StatusOK {
 		t.Fatalf("ablehnen: %d %s", s, b)
 	}
 	if s, b := e.alsAgent(t, e.assistent, "POST", "/intern/b1/vorschlag", `{"art":"karte.loeschen","karte":"1"}`); s != http.StatusOK {
 		t.Fatalf("loeschen 2: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", e.liste783(t)[0]); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", e.liste783(t)[0]); s != http.StatusOK {
 		t.Fatalf("bestätigen löschen: %d %s", s, b)
 	}
 	if e.karte783(t, "b1", "k1") != nil {
@@ -548,7 +548,7 @@ func TestVorschlag783_WiderrufenesTokenUndBearbeiter(t *testing.T) {
 	if w := e.liste783(t)[0]; w["zugangAktiv"] != false {
 		t.Errorf("zugangAktiv nach dem Widerruf: %v (Verify V-2)", w["zugangAktiv"])
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusConflict || !strings.Contains(string(b), "widerrufen") {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusConflict || !strings.Contains(string(b), "widerrufen") {
 		t.Fatalf("Bestätigen nach Widerruf: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k5"); k["owner"] == "Anna" {
@@ -572,7 +572,7 @@ func TestVorschlag783_InternTokenNurAussen(t *testing.T) {
 	if _, err := storage.NewBoardRepo(db).Insert(ctx, "b1", "B", "2", []byte(`{"version":"2","board":{"id":"b1","title":"B"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range [][]any{{"u-admin", "admin@firma.de", 1}, {"u-normal", "normal@firma.de", 0}} {
+	for _, u := range [][]any{{"u-admin", "admin@firma.example.org", 1}, {"u-normal", "normal@firma.example.org", 0}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
@@ -586,7 +586,7 @@ func TestVorschlag783_InternTokenNurAussen(t *testing.T) {
 	srv := httptest.NewServer(api.WithForwardAuthIfEnabled(mux))
 	t.Cleanup(srv.Close)
 	anlegen := func(body string) (int, []byte) {
-		return rufe783(t, srv.URL, "POST", "/admin/agent-tokens", body, map[string]string{"Remote-Email": "admin@firma.de", "Remote-User": "admin@firma.de"})
+		return rufe783(t, srv.URL, "POST", "/admin/agent-tokens", body, map[string]string{"Remote-Email": "admin@firma.example.org", "Remote-User": "admin@firma.example.org"})
 	}
 	body := `{"name":"assistent","board":"b1","role":"intern"}`
 	for _, seite := range []string{"", api.BoardpaarSeiteInnen} {
@@ -602,10 +602,10 @@ func TestVorschlag783_InternTokenNurAussen(t *testing.T) {
 	if err := cfg.Set(ctx, api.KonfigBoardpaarSeite, api.BoardpaarSeiteAussen, false, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if s, b := anlegen(`{"name":"assistent","board":"b1","role":"intern","user":"normal@firma.de"}`); s != http.StatusBadRequest {
+	if s, b := anlegen(`{"name":"assistent","board":"b1","role":"intern","user":"normal@firma.example.org"}`); s != http.StatusBadRequest {
 		t.Errorf("intern mit Person: %d %s", s, b)
 	}
-	if s, b := anlegen(`{"name":"assistent","boards":["b1"],"role":"intern","user":"normal@firma.de"}`); s != http.StatusBadRequest {
+	if s, b := anlegen(`{"name":"assistent","boards":["b1"],"role":"intern","user":"normal@firma.example.org"}`); s != http.StatusBadRequest {
 		t.Errorf("intern für mehrere Boards: %d %s", s, b)
 	}
 	// Karte #799: außen sind Anbieter und Beleg Pflicht, auch für intern.
@@ -632,7 +632,7 @@ func TestVorschlag783_BestaetigenZaehltBeimMenschen(t *testing.T) {
 	if s, b := e.alsAgent(t, e.assistent, "POST", "/intern/b1/karte/1/felder", `{"spalte":"Backlog"}`); s != http.StatusTooManyRequests {
 		t.Fatalf("Eimer des Agenten nicht leer: %d %s", s, b)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", e.liste783(t)[0]); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", e.liste783(t)[0]); s != http.StatusOK {
 		t.Fatalf("Bestätigen bei leerem Agenten-Eimer: %d %s", s, b)
 	}
 }
@@ -753,8 +753,8 @@ func weiterUnsichtbar783(t *testing.T, e *env783) {
 	}
 	// Externe Bearbeiter gibt es nicht als Vorschlag (K-A7).
 	for _, body := range []string{
-		`{"art":"karte.bearbeiter","karte":"5","owner":"external:kunde@x.de"}`,
-		`{"art":"karte.bearbeiter","karte":"5","beteiligte":["Anna","kunde@x.de"]}`,
+		`{"art":"karte.bearbeiter","karte":"5","owner":"external:kunde@x.example.org"}`,
+		`{"art":"karte.bearbeiter","karte":"5","beteiligte":["Anna","kunde@x.example.org"]}`,
 		`{"art":"karte.bearbeiter","karte":"5","beteiligte":["EXTERNAL:x"]}`,
 	} {
 		if s, b := e.alsAgent(t, e.assistent, "POST", "/intern/b1/vorschlag", body); s != http.StatusBadRequest {
@@ -767,7 +767,7 @@ func weiterUnsichtbar783(t *testing.T, e *env783) {
 // „5“ und gibt es daneben Karte #5, trifft die Bestätigung nie die falsche.
 func TestVorschlag783_NumerischeKartenID(t *testing.T) {
 	e := newEnv783(t)
-	if s, b := e.alsMensch(t, "anna@firma.de", "POST", "/boards/b1/ops",
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "POST", "/boards/b1/ops",
 		`{"ops":[{"type":"card.upsert","payload":{"card":{"id":"5","title":"Ziffern-id","columnId":"col-backlog","comments":[]},"sprintId":"__backlog__","columnId":"col-backlog"}}]}`); s != http.StatusOK {
 		t.Fatalf("Karte mit id 5: %d %s", s, b)
 	}
@@ -780,7 +780,7 @@ func TestVorschlag783_NumerischeKartenID(t *testing.T) {
 	if v["karteFehlt"] != true {
 		t.Errorf("Liste müsste die Karte als nicht eindeutig melden: %v", v)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusConflict {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusConflict {
 		t.Fatalf("Bestätigen: %d %s", s, b)
 	}
 	if c := e.karte783(t, "b1", "k5")["comments"].([]any); len(c) != 0 {
@@ -797,7 +797,7 @@ func TestVorschlag783_GleicherVorschlagZweimal(t *testing.T) {
 		if s, b := e.alsAgent(t, e.assistent, "POST", "/intern/b1/vorschlag", `{"art":"kommentar","karte":"1","text":"Erinnerung"}`); s != http.StatusOK || strings.Contains(string(b), "wiederholt") {
 			t.Fatalf("Vorschlag %d: %d %s", i, s, b)
 		}
-		if s, b := e.bestaetige(t, "anna@firma.de", e.liste783(t)[0]); s != http.StatusOK {
+		if s, b := e.bestaetige(t, "anna@firma.example.org", e.liste783(t)[0]); s != http.StatusOK {
 			t.Fatalf("Bestätigen %d: %d %s", i, s, b)
 		}
 	}
@@ -818,10 +818,10 @@ func TestVorschlag783_ProtokollNurFuerEditoren(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT actor_kind FROM activities WHERE action = 'vorschlag-angelegt'`).Scan(&art); err != nil || art != "agent" {
 		t.Errorf("actor_kind: %q %v", art, err)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "GET", "/boards/b1/activities", ""); s != http.StatusOK || !strings.Contains(string(b), "vorschlag-angelegt") {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "GET", "/boards/b1/activities", ""); s != http.StatusOK || !strings.Contains(string(b), "vorschlag-angelegt") {
 		t.Errorf("Editor sieht den Eintrag nicht: %d %.300s", s, b)
 	}
-	if s, b := e.alsMensch(t, "vera@firma.de", "GET", "/boards/b1/activities", ""); s != http.StatusOK || strings.Contains(string(b), "vorschlag") {
+	if s, b := e.alsMensch(t, "vera@firma.example.org", "GET", "/boards/b1/activities", ""); s != http.StatusOK || strings.Contains(string(b), "vorschlag") {
 		t.Errorf("Viewer sieht Vorschlags-Einträge: %d %.300s", s, b)
 	}
 	if s, b := e.alsAgent(t, e.projekt, "GET", "/werkzeuge/boards/b1/verlauf", ""); s != http.StatusOK || strings.Contains(string(b), "vorschlag") {
@@ -842,13 +842,13 @@ func TestVorschlag783_Luecken(t *testing.T) {
 		return l[len(l)-1]
 	}
 	// karte.archivieren und karte.bearbeiter wirken nach Bestätigung.
-	if s, b := e.bestaetige(t, "anna@firma.de", vorschlag(`{"art":"karte.archivieren","karte":"2"}`)); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", vorschlag(`{"art":"karte.archivieren","karte":"2"}`)); s != http.StatusOK {
 		t.Fatalf("archivieren: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k2"); k["archived"] != true {
 		t.Errorf("nicht archiviert: %v", k)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", vorschlag(`{"art":"karte.bearbeiter","karte":"5","owner":"Anna","beteiligte":["Vera"]}`)); s != http.StatusOK {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", vorschlag(`{"art":"karte.bearbeiter","karte":"5","owner":"Anna","beteiligte":["Vera"]}`)); s != http.StatusOK {
 		t.Fatalf("bearbeiter: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k5"); k["owner"] != "Anna" || fmt.Sprint(k["assignees"]) != "[Vera]" {
@@ -859,7 +859,7 @@ func TestVorschlag783_Luecken(t *testing.T) {
 	if _, err := e.db.Exec(`UPDATE vorschlaege SET laeuft_ab = '2000-01-01T00:00:00Z' WHERE id = ?`, v["id"]); err != nil {
 		t.Fatal(err)
 	}
-	if s, b := e.bestaetige(t, "anna@firma.de", v); s != http.StatusGone {
+	if s, b := e.bestaetige(t, "anna@firma.example.org", v); s != http.StatusGone {
 		t.Fatalf("abgelaufen: %d %s", s, b)
 	}
 	if n := e.offene(t); n != 0 {
@@ -871,10 +871,10 @@ func TestVorschlag783_Luecken(t *testing.T) {
 	}
 	// Vorschlag von b1 über b2 bestätigen/ablehnen: 404 (Anna ist auf b2 editor).
 	v = vorschlag(`{"art":"kommentar","karte":"1","text":"b1"}`)
-	if s, b := e.alsMensch(t, "anna@firma.de", "POST", "/boards/b2/vorschlaege/"+v["id"].(string)+"/bestaetigen", `{"hash":"`+v["hash"].(string)+`"}`); s != http.StatusNotFound {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "POST", "/boards/b2/vorschlaege/"+v["id"].(string)+"/bestaetigen", `{"hash":"`+v["hash"].(string)+`"}`); s != http.StatusNotFound {
 		t.Errorf("fremdes Board bestätigen: %d %s", s, b)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "DELETE", "/boards/b2/vorschlaege/"+v["id"].(string), ""); s != http.StatusNotFound {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "DELETE", "/boards/b2/vorschlaege/"+v["id"].(string), ""); s != http.StatusNotFound {
 		t.Errorf("fremdes Board ablehnen: %d %s", s, b)
 	}
 	// Rennen: sechs gleichzeitige Bestätigungen, genau eine wirkt.
@@ -884,7 +884,7 @@ func TestVorschlag783_Luecken(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			s, _ := e.bestaetige(t, "anna@firma.de", v)
+			s, _ := e.bestaetige(t, "anna@firma.example.org", v)
 			statusse <- s
 		}()
 	}
@@ -939,7 +939,7 @@ func TestVorschlag783_Luecken(t *testing.T) {
 	if err := e.cfg.Set(context.Background(), api.KonfigBoardpaarSeite, api.BoardpaarSeiteInnen, false, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if s, b := e.alsMensch(t, "anna@firma.de", "GET", "/boards/b1/vorschlaege", ""); s != http.StatusNotFound {
+	if s, b := e.alsMensch(t, "anna@firma.example.org", "GET", "/boards/b1/vorschlaege", ""); s != http.StatusNotFound {
 		t.Errorf("Seite innen: %d %s", s, b)
 	}
 }

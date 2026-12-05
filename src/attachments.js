@@ -305,7 +305,7 @@ function fileToBase64(file) {
   });
 }
 
-function base64ToBlob(b64, mime) {
+export function base64ToBlob(b64, mime) {
   const bin = atob(b64);
   const len = bin.length;
   const bytes = new Uint8Array(len);
@@ -338,6 +338,20 @@ export async function uploadFile(file, card) {
 
   att.data = await fileToBase64(file);
   return att;
+}
+
+/* F-3166 (#1241): verständliche Meldung zu einem gescheiterten Upload (429/422 vom Server).
+   F-3182/F-3184 (#1249): Die Meldung hängt an der Kennung `kind` der Server-Antwort, nicht am
+   Status allein — 422 kommt auch von der Spiegel-Sperre, 429 auch von der Bytes-Grenze. Ohne
+   passende Kennung gilt die allgemeine Meldung (429 ohne Kennung: Dateizahl-Grenze, wie bisher). */
+export function uploadFehlerText(err) {
+  const minuten = err?.retryAfter ? Math.ceil(err.retryAfter / 60) : 0;
+  if (err?.status === 429) {
+    return err.kind === 'upload-volume' ? I18n.t('attachment.volume-limit', minuten) : I18n.t('attachment.rate-limit', minuten);
+  }
+  if (err?.status === 422 && err.kind === 'card-full') return I18n.t('attachment.card-full');
+  if (err?.status === 404 && err.kind === 'card-unknown') return I18n.t('attachment.card-unknown');
+  return I18n.t('attachment.write-failed');
 }
 
 /* Liefert ein Blob für Vorschau/Download — egal in welchem Modus */
@@ -374,9 +388,7 @@ export function istSvgMime(mime) {
 /* Anzeigbare URL für ein Attachment.
    Achtung: Aufrufer ist verantwortlich, ObjectURL nach Gebrauch zu revoken. */
 export async function attachmentUrl(card, att) {
-  if (att.data) {
-    return `data:${safeMime(att.mime)};base64,${att.data}`;
-  }
+  if (att.data) return dataUrlOderNull(att);
   const blob = await readAttachment(card, att);
   return blob ? URL.createObjectURL(blob) : null;
 }
@@ -860,6 +872,14 @@ export function entferneThumbnail(karte, attachmentId) {
    ungeprüft in eine CSS-Deklaration wandert (Kritiker-Befund Sprint 63). */
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
+/* F-3139: data-URL nur aus geprüftem base64 — `"`, `)` oder Leerraum in
+   `att.data` würden sonst aus `url(...)` ausbrechen (CSS-Injektion/Zählpixel). */
+export function dataUrlOderNull(att) {
+  const d = att.data;
+  return typeof d === 'string' && BASE64_RE.test(d)
+    ? `data:${safeMime(att.mime)};base64,${d}` : null;
+}
+
 /* Formate, die als Thumbnail zulässig sind.
  *
  * SVG ist ausgeschlossen — dieselbe Regel, die seit F-128 für `att.mime` gilt.
@@ -935,7 +955,7 @@ export async function uploadBoardFile(file) {
 }
 
 export async function boardAttachmentUrl(att) {
-  if (att.data) return `data:${safeMime(att.mime)};base64,${att.data}`;
+  if (att.data) return dataUrlOderNull(att);
   if (Profile.has('feature.fsaVolumeAttachments')) {
     const blob = await fsaGetBoardFile(att);
     return blob ? URL.createObjectURL(blob) : null;

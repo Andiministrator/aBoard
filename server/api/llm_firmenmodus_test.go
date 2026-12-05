@@ -102,10 +102,10 @@ func newFirmenEnv(t *testing.T, fm *llm.Firmenmodus, pii llm.PIIVorgabe, mitKeys
 	if _, err := boards.Insert(ctx, "b1", "T", "2", []byte(state)); err != nil {
 		t.Fatalf("seed board: %v", err)
 	}
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-a','a@x.de','N','2026-01-01',0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-a','a@x.example.org','N','2026-01-01',0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := acl.Set(ctx, "b1", "a@x.de", storage.RoleEditor); err != nil {
+	if err := acl.Set(ctx, "b1", "a@x.example.org", storage.RoleEditor); err != nil {
 		t.Fatal(err)
 	}
 	if keys != nil {
@@ -177,7 +177,7 @@ func neuerFirmenmodus(t *testing.T) *llm.Firmenmodus {
 	return fm
 }
 
-// rufe schickt eine Anfrage als a@x.de und liefert Status und vollständigen
+// rufe schickt eine Anfrage als a@x.example.org und liefert Status und vollständigen
 // Antwortkörper (bei SSE: alle Events als Text).
 func (e *firmenEnv) rufe(t *testing.T, method, path string, body any) (int, string) {
 	t.Helper()
@@ -187,8 +187,8 @@ func (e *firmenEnv) rufe(t *testing.T, method, path string, body any) (int, stri
 		rdr = bytes.NewReader(raw)
 	}
 	r, _ := http.NewRequest(method, e.srv.URL+path, rdr)
-	r.Header.Set("Remote-Email", "a@x.de")
-	r.Header.Set("Remote-User", "a@x.de")
+	r.Header.Set("Remote-Email", "a@x.example.org")
+	r.Header.Set("Remote-User", "a@x.example.org")
 	if body != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}
@@ -223,8 +223,8 @@ func TestFirmenmodus_ServerschluesselUndUserFeld(t *testing.T) {
 			if a.auth != "Bearer "+firmenSchluessel {
 				t.Errorf("Authorization = %q, erwartet den Serverschlüssel", a.auth)
 			}
-			if a.body["user"] != "a@x.de" {
-				t.Errorf("user-Feld = %v, erwartet a@x.de", a.body["user"])
+			if a.body["user"] != "a@x.example.org" {
+				t.Errorf("user-Feld = %v, erwartet a@x.example.org", a.body["user"])
 			}
 			if got, err := env.keys.Get(context.Background(), "u-a", "openai"); err != nil || got != privatSchluessel {
 				t.Errorf("gespeicherter Nutzerschlüssel verändert/gelöscht: err=%v", err)

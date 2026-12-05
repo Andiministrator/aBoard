@@ -6,7 +6,7 @@
  * `role="button"` + `aria-label` + `tabindex="0"` waren gesetzt, ein
  * Keydown-Handler nicht. Wer mit der Tastatur navigiert, landete darauf, der
  * Screenreader meldete „Schaltfläche", und keine Taste löste etwas aus —
- * exakt das F-337-Muster aus Sprint 39 (Chat-Tail-Footer).
+ * exakt das F-337-Muster aus Sprint 39 (damals Chat-Tail-Footer, heute Verlauf-Footer).
  *
  * Geprüft wird hier nicht nur „Taste bewegt die Swimlane", sondern auch, was
  * den Unterschied zwischen funktionierend und BEDIENBAR macht:
@@ -27,10 +27,6 @@ vi.mock('../src/sync.js', () => ({
     listKnownBoards:  vi.fn(async () => []),
     getInboxOpCount:  vi.fn(() => 0),
     requestCompaction: vi.fn(async () => true),
-    getChatTail:         vi.fn(() => []),
-    setChatTailListener: vi.fn(() => {}),
-    setChatTailEnabled:  vi.fn(async () => {}),
-    readChatTail:        vi.fn(async () => {}),
   },
 }))
 vi.mock('../src/storage.js', () => ({ Storage: { listKnownFiles: vi.fn(async () => []) } }))

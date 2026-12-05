@@ -34,7 +34,7 @@ export default defineConfig({
     /* Wie standalone: REST-Plugin-Code fällt aus dem Bundle (Tree-Shake). */
     __SERVER_BUILD__: 'false',
     /* ADR-0072: Public-Distributable (solo/team) — ADR-0067-Projektor-Schicht
-       per DCE entfernt. Hartlimit < 360000 B (ADR-0114 samt Nachträgen 2026-10-06/2026-10-12, revidiert ADR-0112/0111/0110;
+       per DCE entfernt. Hartlimit < 370000 B (ADR-0114 samt Nachträgen 2026-10-06/2026-10-12/2026-12-03, revidiert ADR-0112/0111/0110;
        Build-Modell unverändert). claude-code nutzt aboard.html. */
     __PROJECTOR_BUILD__: 'false',
     /* Karte #347: sichtbare Build-Version im UI. Muss in ALLEN Build-Configs

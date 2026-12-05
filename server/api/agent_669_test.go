@@ -38,7 +38,7 @@ type env669 struct {
 
 func newEnv669(t *testing.T) *env669 {
 	t.Helper()
-	t.Setenv(storage.ACLDomainsEnv, "firma.de")
+	t.Setenv(storage.ACLDomainsEnv, "firma.example.org")
 	datei := filepath.Join(t.TempDir(), "owui-jwt-secret")
 	if err := os.WriteFile(datei, append(append([]byte{}, geheimnis669...), '\n'), 0o600); err != nil {
 		t.Fatal(err)
@@ -60,11 +60,11 @@ func newEnv669(t *testing.T) *env669 {
 		}
 	}
 	for _, e := range [][3]string{
-		{"b1", "anna@firma.de", "editor"},
-		{"b2", "anna@firma.de", "owner"},
-		{"b1", "cora@extern.de", "viewer"},
-		{"b1", "@firma.de", "editor"}, // Domain-Freigabe (ADR-0132)
-		{storage.ServiceBoardID, "anna@firma.de", "owner"},
+		{"b1", "anna@firma.example.org", "editor"},
+		{"b2", "anna@firma.example.org", "owner"},
+		{"b1", "cora@extern.example.org", "viewer"},
+		{"b1", "@firma.example.org", "editor"}, // Domain-Freigabe (ADR-0132)
+		{storage.ServiceBoardID, "anna@firma.example.org", "owner"},
 	} {
 		if err := acl.Set(ctx, e[0], e[1], e[2]); err != nil {
 			t.Fatal(err)
@@ -159,17 +159,17 @@ func rolle669(t *testing.T, b []byte) any {
 // Werkzeuge — die rohe Agenten-API erreicht ein delegierendes Token nicht mehr.
 func TestAgent669_PersonAusJWTRolleAusACL(t *testing.T) {
 	e := newEnv669(t)
-	jwtAnna := frisch669(t, "Anna@Firma.de")
+	jwtAnna := frisch669(t, "Anna@firma.example.org")
 
 	// Gültig: Person aus dem JWT; die Klartext-Kopfzeile behauptet jemand
 	// anderen und wird nicht ausgewertet.
 	s, b := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards", "", "X-OpenWebUI-User-Jwt", jwtAnna,
-		"X-OpenWebUI-User-Email", "chef@firma.de")
-	if s != http.StatusOK || ich669(t, b)["person"] != "anna@firma.de" {
+		"X-OpenWebUI-User-Email", "chef@firma.example.org")
+	if s != http.StatusOK || ich669(t, b)["person"] != "anna@firma.example.org" {
 		t.Fatalf("anna boards: %d %s", s, b)
 	}
 	if s, b = e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", jwtAnna,
-		"X-OpenWebUI-User-Email", "chef@firma.de"); s != http.StatusOK || rolle669(t, b) != "editor" {
+		"X-OpenWebUI-User-Email", "chef@firma.example.org"); s != http.StatusOK || rolle669(t, b) != "editor" {
 		t.Fatalf("anna b1: %d %s", s, b)
 	}
 	// Board aus dem Pfad; owner wird auf editor gekappt.
@@ -188,7 +188,7 @@ func TestAgent669_PersonAusJWTRolleAusACL(t *testing.T) {
 		t.Fatalf("service-board: %d", s)
 	}
 	// Domain-Freigabe zählt: bert hat keinen eigenen Eintrag.
-	jwtBert := frisch669(t, "bert@firma.de")
+	jwtBert := frisch669(t, "bert@firma.example.org")
 	if s, b = e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", jwtBert); s != http.StatusOK || rolle669(t, b) != "editor" {
 		t.Fatalf("bert per Domain: %d %s", s, b)
 	}
@@ -196,11 +196,11 @@ func TestAgent669_PersonAusJWTRolleAusACL(t *testing.T) {
 		t.Fatalf("bert b2: %d", s)
 	}
 	// Person ganz ohne ACL-Rolle (fremde Domain) → 403.
-	if s, _ := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "dora@anders.de")); s != http.StatusForbidden {
+	if s, _ := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "dora@anders.example.org")); s != http.StatusForbidden {
 		t.Fatalf("dora: %d", s)
 	}
 	// viewer liest, schreibt nicht.
-	jwtCora := frisch669(t, "cora@extern.de")
+	jwtCora := frisch669(t, "cora@extern.example.org")
 	if s, b := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", jwtCora); s != http.StatusOK || rolle669(t, b) != "viewer" {
 		t.Fatalf("cora liest: %d %s", s, b)
 	}
@@ -208,7 +208,7 @@ func TestAgent669_PersonAusJWTRolleAusACL(t *testing.T) {
 		t.Fatalf("cora schreibt: %d", s)
 	}
 	// Entzieht der Owner die Domain-Freigabe, ist bert sofort draussen.
-	if err := e.acl.Delete(context.Background(), "b1", "@firma.de"); err != nil {
+	if err := e.acl.Delete(context.Background(), "b1", "@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	if s, _ := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", jwtBert); s != http.StatusForbidden {
@@ -218,23 +218,23 @@ func TestAgent669_PersonAusJWTRolleAusACL(t *testing.T) {
 
 func TestAgent669_StempelWiePersonenToken(t *testing.T) {
 	e := newEnv669(t)
-	jwtAnna := frisch669(t, "anna@firma.de")
+	jwtAnna := frisch669(t, "anna@firma.example.org")
 	if s, b := e.anfrage(t, e.agent, "POST", "/werkzeuge/boards/b1/karten/1/kommentare", `{"text":"hallo"}`,
-		"X-OpenWebUI-User-Jwt", jwtAnna, "X-OpenWebUI-User-Email", "chef@firma.de"); s != http.StatusOK {
+		"X-OpenWebUI-User-Jwt", jwtAnna, "X-OpenWebUI-User-Email", "chef@firma.example.org"); s != http.StatusOK {
 		t.Fatalf("kommentieren: %d %s", s, b)
 	}
 	b1, err := e.boards.Get(context.Background(), "b1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st := string(b1.StateJSON); !strings.Contains(st, `"author":"agent:open-webui"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.de"`) || strings.Contains(st, "chef@firma.de") {
+	if st := string(b1.StateJSON); !strings.Contains(st, `"author":"agent:open-webui"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.example.org"`) || strings.Contains(st, "chef@firma.example.org") {
 		t.Fatalf("Kommentar-Stempel: %s", st)
 	}
 	var fuer, akteur string
 	if err := e.db.QueryRow(`SELECT on_behalf_of, actor FROM activities WHERE board_id = 'b1' AND op_type = 'comment.add'`).Scan(&fuer, &akteur); err != nil {
 		t.Fatal(err)
 	}
-	if fuer != "anna@firma.de" || akteur != "agent:open-webui" {
+	if fuer != "anna@firma.example.org" || akteur != "agent:open-webui" {
 		t.Fatalf("Protokoll: on_behalf_of=%q actor=%q", fuer, akteur)
 	}
 	// Ops, deren Erlaubnis am Akteur hängt (comment.edit, card.claim,
@@ -247,7 +247,7 @@ func TestAgent669_StempelWiePersonenToken(t *testing.T) {
 		`{"type":"card.claim","payload":{"cardId":"k1","session":"s1"}}`,
 		`{"type":"card.release","payload":{"cardId":"k1"}}`,
 	} {
-		if s, b := e.anfrage(t, e.agent, "POST", "/boards/b1/ops", `{"ops":[`+op+`]}`, "X-OpenWebUI-User-Jwt", frisch669(t, "bert@firma.de")); s != http.StatusForbidden {
+		if s, b := e.anfrage(t, e.agent, "POST", "/boards/b1/ops", `{"ops":[`+op+`]}`, "X-OpenWebUI-User-Jwt", frisch669(t, "bert@firma.example.org")); s != http.StatusForbidden {
 			t.Fatalf("%s: %d %s", op, s, b)
 		}
 	}
@@ -263,13 +263,13 @@ func TestAgent669_Abwehr(t *testing.T) {
 	hs := map[string]any{"alg": "HS256", "typ": "JWT"}
 	faelle := map[string][]string{
 		"ohne-jwt":          nil,
-		"nur-klartext":      {"X-OpenWebUI-User-Email", "anna@firma.de", "X-OpenWebUI-User-Name", "Anna", "X-OpenWebUI-User-Id", "1", "X-OpenWebUI-User-Role", "admin"},
-		"alg-none":          {"X-OpenWebUI-User-Jwt", jwt669(t, nil, map[string]any{"alg": "none", "typ": "JWT"}, "anna@firma.de", jetzt, jetzt.Add(300*time.Second))},
-		"falsche-signatur":  {"X-OpenWebUI-User-Jwt", jwt669(t, []byte("ein-ganz-anderes-geheimnis-mit-genug-zeichen"), hs, "anna@firma.de", jetzt, jetzt.Add(300*time.Second))},
-		"abgelaufen":        {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "anna@firma.de", jetzt.Add(-100*time.Second), jetzt.Add(-61*time.Second))},
-		"zu-alt":            {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "anna@firma.de", jetzt.Add(-400*time.Second), jetzt.Add(time.Hour))},
-		"domain-als-person": {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "@firma.de", jetzt, jetzt.Add(300*time.Second))},
-		"zwei-jwt":          {"X-OpenWebUI-User-Jwt", frisch669(t, "cora@extern.de"), "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.de")},
+		"nur-klartext":      {"X-OpenWebUI-User-Email", "anna@firma.example.org", "X-OpenWebUI-User-Name", "Anna", "X-OpenWebUI-User-Id", "1", "X-OpenWebUI-User-Role", "admin"},
+		"alg-none":          {"X-OpenWebUI-User-Jwt", jwt669(t, nil, map[string]any{"alg": "none", "typ": "JWT"}, "anna@firma.example.org", jetzt, jetzt.Add(300*time.Second))},
+		"falsche-signatur":  {"X-OpenWebUI-User-Jwt", jwt669(t, []byte("ein-ganz-anderes-geheimnis-mit-genug-zeichen"), hs, "anna@firma.example.org", jetzt, jetzt.Add(300*time.Second))},
+		"abgelaufen":        {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "anna@firma.example.org", jetzt.Add(-100*time.Second), jetzt.Add(-61*time.Second))},
+		"zu-alt":            {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "anna@firma.example.org", jetzt.Add(-400*time.Second), jetzt.Add(time.Hour))},
+		"domain-als-person": {"X-OpenWebUI-User-Jwt", jwt669(t, geheimnis669, hs, "@firma.example.org", jetzt, jetzt.Add(300*time.Second))},
+		"zwei-jwt":          {"X-OpenWebUI-User-Jwt", frisch669(t, "cora@extern.example.org"), "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.example.org")},
 	}
 	for name, kopf := range faelle {
 		if s, b := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", kopf...); s != http.StatusUnauthorized {
@@ -277,14 +277,14 @@ func TestAgent669_Abwehr(t *testing.T) {
 		}
 	}
 	// Gültiges JWT, aber der Server hat kein Geheimnis → 401 (Ausfall zu).
-	if s, _ := e.anfrage(t, e.ohneDelegation, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.de")); s != http.StatusUnauthorized {
+	if s, _ := e.anfrage(t, e.ohneDelegation, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.example.org")); s != http.StatusUnauthorized {
 		t.Fatalf("ohne Delegation: %d", s)
 	}
 	// Widerrufen → 401 trotz gültigem JWT.
 	if _, err := e.repo.Revoke(context.Background(), "open-webui", "cli"); err != nil {
 		t.Fatal(err)
 	}
-	if s, _ := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.de")); s != http.StatusUnauthorized {
+	if s, _ := e.anfrage(t, e.agent, "GET", "/werkzeuge/boards/b1", "", "X-OpenWebUI-User-Jwt", frisch669(t, "anna@firma.example.org")); s != http.StatusUnauthorized {
 		t.Fatalf("widerrufen: %d", s)
 	}
 }
@@ -315,8 +315,8 @@ func TestAgent669_HandlerSiehtKeineOWUIKopfzeilen(t *testing.T) {
 	defer srv.Close()
 	req, _ := http.NewRequest("GET", srv.URL+"/boards/b1", nil)
 	req.Header.Set("Authorization", "Bearer "+klar)
-	req.Header.Set("X-OpenWebUI-User-Email", "chef@firma.de")
-	req.Header.Set("X-OpenWebUI-User-Jwt", frisch669(t, "chef@firma.de"))
+	req.Header.Set("X-OpenWebUI-User-Email", "chef@firma.example.org")
+	req.Header.Set("X-OpenWebUI-User-Jwt", frisch669(t, "chef@firma.example.org"))
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -334,7 +334,7 @@ func TestAgent669_HandlerSiehtKeineOWUIKopfzeilen(t *testing.T) {
 // Board-Blob, /ich und die Anhänge (Open WebUI braucht keinen davon).
 func TestAgent669_NurWerkzeuge(t *testing.T) {
 	e := newEnv669(t)
-	jwtAnna := frisch669(t, "anna@firma.de") // editor auf b1
+	jwtAnna := frisch669(t, "anna@firma.example.org") // editor auf b1
 	vorher, err := e.boards.Get(context.Background(), "b1")
 	if err != nil {
 		t.Fatal(err)

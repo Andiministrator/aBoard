@@ -539,9 +539,8 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
      die Backend-Methode destrukturiert — und genau das tun mehrere. */
   async function base64Blob(att) {
     try {
-      /* Ausnahme F-2977: data:-URL, kein Server-Aufruf, kein 401 möglich. */
-      const res = await fetch(`data:${Attachments.safeMime(att.mime)};base64,${att.data}`);
-      return res.ok ? await res.blob() : null;
+      /* F-3205: ohne fetch(`data:`) — die durchgesetzte CSP (`connect-src 'self'`) blockiert data:-URLs im fetch. Direkt dekodieren. */
+      return Attachments.base64ToBlob(att.data, Attachments.safeMime(att.mime));
     } catch { return null; }
   }
 
@@ -556,6 +555,22 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
     } catch { return null; }
   }
 
+  /* F-3166 (#1241): Status und Wartezeit (Retry-After, Sekunden) reisen am Fehler mit,
+     damit die Oberfläche 429/422 verständlich melden kann. Keine Wiederholung.
+     F-3182 (#1249): dazu die Kennung `kind` aus dem JSON-Body (z. B. `card-full`); ein Body,
+     der sich nicht lesen lässt, lässt sie weg — dann zeigt die Oberfläche die allgemeine Meldung. */
+  async function uploadFehler(res) {
+    const e = new Error(`upload-failed: HTTP ${res.status}`);
+    e.status = res.status;
+    const ra = parseInt(res.headers?.get?.('Retry-After'), 10);
+    if (ra > 0) e.retryAfter = ra;
+    try {
+      const body = await res.json();
+      if (typeof body?.kind === 'string') e.kind = body.kind;
+    } catch { /* kein JSON — ohne Kennung */ }
+    return e;
+  }
+
   return {
     async uploadFile(file, card) {
       const url = attachPath(card.id, null);
@@ -566,7 +581,7 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
       fd.append('attachmentId', attId);
       const res = await fetch(url, { method: 'POST', body: fd });
       Sitzung?.meldeAntwort(res.status); /* F-2830: Anhang-Upload */
-      if (!res.ok) throw new Error(`upload-failed: HTTP ${res.status}`);
+      if (!res.ok) throw await uploadFehler(res);
       return res.json(); /* { id, filename, mime, size, created } */
     },
 
@@ -584,7 +599,7 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
 
     async attachmentUrl(card, att) {
       /* Base64-Fallback (z. B. aus Standalone-Import) */
-      if (att.data) return `data:${Attachments.safeMime(att.mime)};base64,${att.data}`;
+      if (att.data) return Attachments.dataUrlOderNull(att);
       const blob = await fetchBlob(card, att);
       return blob ? URL.createObjectURL(blob) : null;
     },
@@ -668,7 +683,7 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
       fd.append('attachmentId', attId);
       const res = await fetch(url, { method: 'POST', body: fd });
       Sitzung?.meldeAntwort(res.status); /* F-2830: Anhang-Upload */
-      if (!res.ok) throw new Error(`upload-failed: HTTP ${res.status}`);
+      if (!res.ok) throw await uploadFehler(res);
       return res.json(); /* { id, filename, mime, size, created } */
     },
 
@@ -677,7 +692,7 @@ const createRESTAttachmentBackend = function createRESTAttachmentBackend(getBoar
        id; ein Leseweg ohne diesen Zweig fände sie nicht. Genau diese Hälfte
        war beim Karten-Umbau die Lücke (F-844). */
     async boardAttachmentUrl(att) {
-      if (att?.data) return `data:${Attachments.safeMime(att.mime)};base64,${att.data}`;
+      if (att?.data) return Attachments.dataUrlOderNull(att);
       const blob = await fetchBoardBlob(att);
       return blob ? URL.createObjectURL(blob) : null;
     },

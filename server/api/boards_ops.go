@@ -1382,7 +1382,7 @@ func agentPayload(typ string, payload json.RawMessage, agent *AgentPrincipal) (j
 		}
 		// BEWUSST NICHT auf eine Normalform gestempelt (Verify F-C, Session-QA
 		// Sprint 78): Der Fold setzt und löscht `person` wörtlich. Ein im Browser
-		// angelegter Schlüssel „Anna@Firma.DE“ ließe sich sonst vom Agenten nicht
+		// angelegter Schlüssel „Anna@Firma.Example.ORG“ ließe sich sonst vom Agenten nicht
 		// mehr löschen (Banner bliebe, Op je Prompt). Die Hooks wählen den
 		// vorhandenen Schlüssel ohne Rücksicht auf Groß-/Kleinschreibung und
 		// löschen alle Varianten (_common.py `_schluessel_alle`).

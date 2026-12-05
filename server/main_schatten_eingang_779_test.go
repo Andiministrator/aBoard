@@ -259,7 +259,7 @@ func TestSchattenEingang779_Grenzen(t *testing.T) {
 		{"6000 kleine Schatten", eingangBody(6000), 422},
 		{"5001 Schatten", eingangBody(5001), 422},
 		{"UUID als schattenId", strings.Replace(eingangBody(1), schattenID779(1), "0b7c6d1e-1111-4222-8333-944455556666", 1), 422},
-		{"Bearbeiter mit @", strings.Replace(eingangBody(1), `"bearbeiter":[]`, `"bearbeiter":["g@x.de"]`, 1), 422},
+		{"Bearbeiter mit @", strings.Replace(eingangBody(1), `"bearbeiter":[]`, `"bearbeiter":["g@x.example.org"]`, 1), 422},
 		{"Hauptversion", strings.Replace(eingangBody(1), `"v1.52.0"`, `"v2.0.0"`, 1), 409},
 		{"kein JSON", `{`, 422},
 		{"über 32 MB", `{"version":"1.52.0","schatten":[],"x":"` + strings.Repeat("a", 32<<20) + `"}`, 413},
@@ -272,7 +272,7 @@ func TestSchattenEingang779_Grenzen(t *testing.T) {
 		if s != f.want {
 			t.Errorf("%s: %d, erwartet %d (%.200s)", f.name, s, f.want, b)
 		}
-		if strings.Contains(b, "innen-b1") || strings.Contains(b, "g@x.de") {
+		if strings.Contains(b, "innen-b1") || strings.Contains(b, "g@x.example.org") {
 			t.Errorf("%s: Antwort nennt den Wert: %.200s", f.name, b)
 		}
 	}

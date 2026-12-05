@@ -37,7 +37,7 @@ func TestEigenversandFilter(t *testing.T) {
 
 	// Leerer smtpFrom → Filter ist no-op
 	f2 := EigenversandFilter("")
-	if _, drop := f2(&ParsedMail{From: "any@x.de"}); drop {
+	if _, drop := f2(&ParsedMail{From: "any@x.example.org"}); drop {
 		t.Errorf("Leerer smtpFrom sollte nicht droppen")
 	}
 }
@@ -88,7 +88,7 @@ func TestRateLimitFilter(t *testing.T) {
 	base := time.Date(2026, 5, 21, 10, 0, 0, 0, time.UTC)
 	rl.nowFn = func() time.Time { return base }
 
-	p := &ParsedMail{From: "spammy@x.de"}
+	p := &ParsedMail{From: "spammy@x.example.org"}
 	for i := 0; i < max; i++ {
 		if _, drop := rl.check(p); drop {
 			t.Fatalf("Iteration %d: drop zu früh", i)
@@ -99,7 +99,7 @@ func TestRateLimitFilter(t *testing.T) {
 		t.Errorf("4. Mail sollte droppen (Limit überschritten)")
 	}
 	// Verschiedener Sender → unabhängig
-	if _, drop := rl.check(&ParsedMail{From: "other@x.de"}); drop {
+	if _, drop := rl.check(&ParsedMail{From: "other@x.example.org"}); drop {
 		t.Errorf("anderer Sender sollte unabhängig sein")
 	}
 	// Nach 1h+1s passiert wieder
@@ -112,7 +112,7 @@ func TestRateLimitFilter(t *testing.T) {
 func TestRateLimitFilter_Disabled(t *testing.T) {
 	f := RateLimitFilter(0) // disabled
 	for i := 0; i < 100; i++ {
-		if _, drop := f(&ParsedMail{From: "x@y.de"}); drop {
+		if _, drop := f(&ParsedMail{From: "x@y.example.org"}); drop {
 			t.Fatalf("max=0 sollte alle passieren lassen")
 		}
 	}
@@ -126,19 +126,19 @@ func TestRateLimitFilter_F1578_RaeumtAbgelaufeneAbsender(t *testing.T) {
 	rl.nowFn = func() time.Time { return jetzt }
 
 	for i := 0; i < 1000; i++ {
-		rl.check(&ParsedMail{From: fmt.Sprintf("fremd-%d@x.de", i)})
+		rl.check(&ParsedMail{From: fmt.Sprintf("fremd-%d@x.example.org", i)})
 	}
 	if len(rl.seen) < 900 {
 		t.Fatalf("Vorbedingung: %d Absender", len(rl.seen))
 	}
 	jetzt = jetzt.Add(2 * time.Hour)
 	for i := 0; i < 2*rateLimitRaeumAlle; i++ {
-		rl.check(&ParsedMail{From: "aktiv@x.de"})
+		rl.check(&ParsedMail{From: "aktiv@x.example.org"})
 	}
 	if n := len(rl.seen); n != 1 {
-		t.Fatalf("%d Absender nach Ablauf, erwartet 1 (nur aktiv@x.de)", n)
+		t.Fatalf("%d Absender nach Ablauf, erwartet 1 (nur aktiv@x.example.org)", n)
 	}
-	if _, drop := rl.check(&ParsedMail{From: "aktiv@x.de"}); !drop {
+	if _, drop := rl.check(&ParsedMail{From: "aktiv@x.example.org"}); !drop {
 		t.Fatal("Grenze wirkt nach dem Räumen nicht mehr")
 	}
 }

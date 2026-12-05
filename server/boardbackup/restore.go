@@ -322,6 +322,11 @@ func restoreOverwrite(
 
 	// Attachments synchronisieren: alte Files entfernen, neue aus Archiv kopieren.
 	if opts.AttachmentsBaseDir != "" {
+		// F-3126: zweite Schranke direkt an der Löschsenke — auch für
+		// Aufrufer, die die ID nicht schon im Handler geprüft haben.
+		if !storage.GueltigeBoardID(opts.TargetBoardID) {
+			return nil, fmt.Errorf("restore overwrite: %w: %q", storage.ErrUngueltigeBoardID, opts.TargetBoardID)
+		}
 		boardAttDir := filepath.Join(opts.AttachmentsBaseDir, opts.TargetBoardID)
 		_ = os.RemoveAll(boardAttDir)
 		if err := writeAttachmentsFromArchive(boardAttDir, attachments); err != nil {
@@ -728,15 +733,15 @@ func writeAttachmentsFromArchive(boardAttDir string, attachments map[string][]by
 	if len(attachments) == 0 {
 		return nil
 	}
-	if err := os.MkdirAll(boardAttDir, 0o755); err != nil {
+	if err := os.MkdirAll(boardAttDir, 0o750); err != nil {
 		return err
 	}
 	for rel, body := range attachments {
 		dest := filepath.Join(boardAttDir, rel)
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dest), 0o750); err != nil {
 			return err
 		}
-		if err := os.WriteFile(dest, body, 0o644); err != nil {
+		if err := os.WriteFile(dest, body, 0o640); err != nil {
 			return err
 		}
 	}

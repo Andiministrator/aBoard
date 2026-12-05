@@ -8,7 +8,7 @@
 const region = document.createElement('div');
 region.className = 'visually-hidden';
 region.setAttribute('role', 'status');
-document.body.appendChild(region);
+document.body.append(region);
 
 /* Mehrere Ansagen im selben Takt (zwei Banner im selben Render) hängen sich
    aneinander; sonst überschreibt die zweite die erste, bevor ein Screenreader
@@ -17,7 +17,7 @@ let imTakt = false;
 
 export function ansagen(text) {
   /* Wieder einhängen, falls jemand den body geleert hat (Verify N-6). */
-  if (!region.isConnected) document.body.appendChild(region);
+  if (!region.isConnected) document.body.append(region);
   if (imTakt) { region.textContent = region.textContent.trimEnd() + ' ' + text; return; }
   imTakt = true;
   queueMicrotask(() => { imTakt = false; });

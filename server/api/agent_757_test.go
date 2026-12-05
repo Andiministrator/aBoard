@@ -60,7 +60,7 @@ func (e *env671) loesche757(t *testing.T, token, pfad, code string) (int, map[st
 // Mehr-Board-Token über b1 (editor) und b2 (owner).
 func (e *env671) personOwner757(t *testing.T) (owner, mehrere string) {
 	t.Helper()
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	owner, _, err := e.repo.Anlegen(t.Context(), storage.AgentTokenAnlage{Name: "anna-b2", BoardID: "b2", UserID: "u-anna", Role: storage.AgentRolleEditor, CreatedBy: "cli"})

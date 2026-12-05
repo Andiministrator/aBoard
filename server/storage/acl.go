@@ -77,7 +77,7 @@ func (r *AclRepo) ListByBoard(ctx context.Context, boardID string) ([]ACLEntry, 
 // ADR-0132: Das ist die WIRKSAME Rolle. Hat die Email keinen eigenen Eintrag,
 // zählt der Eintrag ihrer Domain ("@<domain>"), solange die Domain in
 // ABOARD_ACL_DOMAINS steht. Der eigene Eintrag geht immer vor — auch wenn er
-// schwächer ist. Für einen Domain-Schlüssel selbst ("@x.de") wird exakt
+// schwächer ist. Für einen Domain-Schlüssel selbst ("@x.example.org") wird exakt
 // gelesen.
 func (r *AclRepo) GetRole(ctx context.Context, boardID, email string) (role string, found bool, err error) {
 	email = NormalizeEmail(email)

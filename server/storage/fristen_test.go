@@ -27,7 +27,7 @@ func TestFrist_RiesigerWertLoeschtNichts(t *testing.T) {
 		t.Fatal(err)
 	}
 	jetzt := nowISO()
-	if _, err := repo.db.Exec(`INSERT INTO llm_conversations (id, board_id, card_id, provider, model, created_by, created_at) VALUES ('c1','b','k','anthropic','m','a@x.de',?)`, jetzt); err != nil {
+	if _, err := repo.db.Exec(`INSERT INTO llm_conversations (id, board_id, card_id, provider, model, created_by, created_at) VALUES ('c1','b','k','anthropic','m','a@x.example.org',?)`, jetzt); err != nil {
 		t.Fatal(err)
 	}
 

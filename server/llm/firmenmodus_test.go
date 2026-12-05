@@ -236,7 +236,7 @@ func TestOpenAI_UserFeld(t *testing.T) {
 	ctx := context.Background()
 	oa := &llm.OpenAIProvider{Client: srv.Client(), UA: "test/1", SendEndpoint: srv.URL}
 	mi := &llm.MistralProvider{Client: srv.Client(), UA: "test/1", SendEndpoint: srv.URL}
-	mitUser := llm.SendRequest{Model: "m", UserPrompt: "hallo", User: "person@firma.de"}
+	mitUser := llm.SendRequest{Model: "m", UserPrompt: "hallo", User: "person@firma.example.org"}
 	ohneUser := llm.SendRequest{Model: "m", UserPrompt: "hallo"}
 	nichts := func(llm.StreamChunk) error { return nil }
 
@@ -256,8 +256,8 @@ func TestOpenAI_UserFeld(t *testing.T) {
 			t.Errorf("%s: user = %v, erwartet %v", name, got, wantUser)
 		}
 	}
-	pruefe("openai Send mit", func() error { _, err := oa.Send(ctx, "k", mitUser); return err }, "person@firma.de")
-	pruefe("openai Stream mit", func() error { _, err := oa.SendStream(ctx, "k", mitUser, nichts); return err }, "person@firma.de")
+	pruefe("openai Send mit", func() error { _, err := oa.Send(ctx, "k", mitUser); return err }, "person@firma.example.org")
+	pruefe("openai Stream mit", func() error { _, err := oa.SendStream(ctx, "k", mitUser, nichts); return err }, "person@firma.example.org")
 	pruefe("openai Send ohne", func() error { _, err := oa.Send(ctx, "k", ohneUser); return err }, nil)
 	pruefe("openai Stream ohne", func() error { _, err := oa.SendStream(ctx, "k", ohneUser, nichts); return err }, nil)
 	pruefe("mistral Send mit", func() error { _, err := mi.Send(ctx, "k", mitUser); return err }, nil)

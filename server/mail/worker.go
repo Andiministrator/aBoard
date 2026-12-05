@@ -302,7 +302,7 @@ func processOne(ctx context.Context, deps WorkerDeps, mb mailbox, uid uint32) er
 		if err != nil {
 			deps.Logger("imap-worker: processed.seen uid=%d: %v (Re-Process erlaubt)", uid, err)
 		} else if seen {
-			deps.Logger("imap-worker: uid=%d msg-id=%s bereits verarbeitet — nur Move", uid, parsed.MessageID)
+			deps.Logger("imap-worker: uid=%d msg-id=%q bereits verarbeitet — nur Move", uid, parsed.MessageID)
 			return mb.UidMove(uid, deps.Config.ProcessedFolder)
 		}
 	}
@@ -329,7 +329,7 @@ func processOne(ctx context.Context, deps WorkerDeps, mb mailbox, uid uint32) er
 	// Reset erneut in der Pipeline.
 	if parsed.MessageID != "" {
 		if err := deps.Processed.MarkProcessed(ctx, parsed.MessageID); err != nil {
-			deps.Logger("imap-worker: mark-processed uid=%d msg-id=%s: %v", uid, parsed.MessageID, err)
+			deps.Logger("imap-worker: mark-processed uid=%d msg-id=%q: %v", uid, parsed.MessageID, err)
 		}
 	}
 
@@ -378,12 +378,16 @@ func dialMailbox(cfg IMAPConfig) (mailbox, error) {
 		if err != nil {
 			return nil, fmt.Errorf("dial: %w", err)
 		}
-		// STARTTLS opportunistisch, wenn der Server es kann
+		// F-3132: STARTTLS ist Pflicht, außer das Ziel ist Loopback. Ohne
+		// STARTTLS bricht der Dial vor dem Login ab (kein Klartext-Passwort).
 		if ok, _ := c.SupportStartTLS(); ok {
 			if err := c.StartTLS(tlsCfg); err != nil {
 				_ = c.Logout()
 				return nil, fmt.Errorf("starttls: %w", err)
 			}
+		} else if !istLoopbackFnIMAP(cfg.Host) {
+			_ = c.Terminate()
+			return nil, errKeinSTARTTLS("imap", cfg.Host)
 		}
 	}
 	if err := c.Login(cfg.User, cfg.Pass); err != nil {

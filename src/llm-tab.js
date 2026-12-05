@@ -175,7 +175,8 @@ if (IS_SERVER_BUILD) {
     const vorgabe = _keysCache && _keysCache.pii;
     if (vorgabe === 'pflicht') return 'always';
     if (vorgabe === 'aus') return 'never';
-    try { return localStorage.getItem('aboard.pii.mode') || 'always'; }
+    /* F-3140: nur bekannte Werte — alles andere (Tippfehler, Altwert) fällt auf 'always', nicht offen. */
+    try { const m = localStorage.getItem('aboard.pii.mode'); return m === 'never' || m === 'custom' ? m : 'always'; }
     catch { return 'always'; } /* fehlt/gesperrt (F-1774): sicherer Rückfall */
   }
 
@@ -2504,6 +2505,7 @@ if (IS_SERVER_BUILD) {
     /* Karte #570 (K-B1/K-B2): Anbieter-Beschriftung und Modellliste bei
        umgestelltem „openai“. */
     _setKeysCacheForTest(c) { _keysCache = c; },
+    _piiModusForTest() { return _piiModus(); },
     _anbieterLabelForTest(p) { return _anbieterLabel(p); },
     _modelleFuerForTest(p) { return _modelleFuer(p); },
     _setStateForTest(card, boardId) { _currentCard = card; _currentBoardId = boardId; },

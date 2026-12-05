@@ -31,9 +31,9 @@ func logMitschneiden(t *testing.T) *bytes.Buffer {
 func TestBackupAPI_RestoreSchreibtLogzeile(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -43,7 +43,7 @@ func TestBackupAPI_RestoreSchreibtLogzeile(t *testing.T) {
 	backupPath := filepath.Join(env.bkpDir, "b1", fn)
 
 	buf := logMitschneiden(t)
-	resp = env.uploadRestore(t, "owner@x.de", backupPath, "overwrite", "b1")
+	resp = env.uploadRestore(t, "owner@x.example.org", backupPath, "overwrite", "b1")
 	if resp.StatusCode != 200 {
 		b, _ := io.ReadAll(resp.Body)
 		t.Fatalf("Restore sollte 200 sein, got %d (%s)", resp.StatusCode, b)
@@ -52,7 +52,7 @@ func TestBackupAPI_RestoreSchreibtLogzeile(t *testing.T) {
 	if !strings.Contains(got, `restore ok (mode="overwrite", board="b1"`) {
 		t.Errorf("Logzeile für geglückten Restore fehlt, Log:\n%s", got)
 	}
-	if strings.Contains(got, "owner@x.de") {
+	if strings.Contains(got, "owner@x.example.org") {
 		t.Errorf("Adresse gehört nicht ins Log:\n%s", got)
 	}
 }
@@ -60,14 +60,14 @@ func TestBackupAPI_RestoreSchreibtLogzeile(t *testing.T) {
 func TestBackupAPI_AbgelehnterRestoreSchreibtLogzeile(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
 	kaputt := filepath.Join(t.TempDir(), "kaputt.tar.gz")
 	if err := os.WriteFile(kaputt, []byte("kein gzip"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	buf := logMitschneiden(t)
-	resp := env.uploadRestore(t, "owner@x.de", kaputt, "overwrite", "b1")
+	resp := env.uploadRestore(t, "owner@x.example.org", kaputt, "overwrite", "b1")
 	// #732 (F-1816): Nicht-gzip ist ein beschädigtes Archiv → 400 mit dem
 	// Text von ErrBackupCorrupted, nicht 500 „restore failed“.
 	if resp.StatusCode != http.StatusBadRequest {
@@ -84,7 +84,7 @@ func TestBackupAPI_AbgelehnterRestoreSchreibtLogzeile(t *testing.T) {
 	if !strings.Contains(got, `restore abgelehnt (mode="overwrite", ziel="b1")`) {
 		t.Errorf("Logzeile für abgelehnten Restore fehlt, Log:\n%s", got)
 	}
-	if strings.Contains(got, "owner@x.de") {
+	if strings.Contains(got, "owner@x.example.org") {
 		t.Errorf("Adresse gehört nicht ins Log:\n%s", got)
 	}
 }
@@ -94,7 +94,7 @@ func TestBackupAPI_AbgelehnterRestoreSchreibtLogzeile(t *testing.T) {
 func TestBackupAPI_RestoreLogzeileNichtFaelschbar(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
 	kaputt := filepath.Join(t.TempDir(), "kaputt.tar.gz")
 	if err := os.WriteFile(kaputt, []byte("kein gzip"), 0o600); err != nil {
@@ -103,7 +103,7 @@ func TestBackupAPI_RestoreLogzeileNichtFaelschbar(t *testing.T) {
 	buf := logMitschneiden(t)
 	log.SetFlags(0)
 	gefaelscht := "as-new\naboard-server: restore ok (mode=overwrite, board=\"b1\", finding_warnungen=0)"
-	resp := env.uploadRestore(t, "owner@x.de", kaputt, gefaelscht, "")
+	resp := env.uploadRestore(t, "owner@x.example.org", kaputt, gefaelscht, "")
 	if resp.StatusCode == 200 {
 		t.Fatalf("kaputtes Archiv darf nicht angenommen werden")
 	}

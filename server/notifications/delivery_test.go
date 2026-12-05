@@ -79,7 +79,7 @@ func TestSuppressedSender_RuftDenEchtenSenderNie(t *testing.T) {
 	echt := &zaehlenderSender{kanal: ChannelGotify}
 	s := NewSuppressedSender(echt, nil)
 	for i := 0; i < 3; i++ {
-		if err := s.SendOne(context.Background(), "u", "a@b.de", "N", Event{Type: EventCardMoved}); err != nil {
+		if err := s.SendOne(context.Background(), "u", "a@b.example.org", "N", Event{Type: EventCardMoved}); err != nil {
 			t.Fatalf("SendOne: %v", err)
 		}
 	}

@@ -1,7 +1,7 @@
 # Publishes the live demo on GitHub Pages: the aboard.template.html of the
 # latest release with the demo board embedded (scripts/demo-page.mjs). Nothing is
-# built here; the page runs entirely in the visitor's browser, and whatever a
-# visitor changes stays in their own browser.
+# built here; the page runs entirely in the visitor's browser. Nothing a visitor
+# enters leaves their browser, and the demo resets when the page is reloaded.
 # Only first-party code runs here: actions/checkout, actions/upload-pages-artifact
 # and actions/deploy-pages (each pinned to a commit), plus the gh CLI and Node
 # already installed on the runner.

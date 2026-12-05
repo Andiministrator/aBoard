@@ -36,7 +36,7 @@ func newAgentAdminEnv(t *testing.T) *agentAdminEnv {
 	if _, err := storage.NewBoardRepo(db).Insert(ctx, "b1", "B", "2", []byte(`{"version":"2","board":{"id":"b1","title":"B"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range [][]any{{"u-admin", "admin@firma.de", 1}, {"u-normal", "normal@firma.de", 0}} {
+	for _, u := range [][]any{{"u-admin", "admin@firma.example.org", 1}, {"u-normal", "normal@firma.example.org", 0}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
@@ -82,7 +82,7 @@ func (e *agentAdminEnv) admAnfrage(t *testing.T, methode, pfad, email, body stri
 func TestAdminAgentTokens_NurAdmins(t *testing.T) {
 	e := newAgentAdminEnv(t)
 	for _, r := range [][2]string{{"GET", "/admin/agent-tokens"}, {"POST", "/admin/agent-tokens"}, {"DELETE", "/admin/agent-tokens/x"}} {
-		if s, _ := e.admAnfrage(t, r[0], r[1], "normal@firma.de", `{}`); s != http.StatusForbidden {
+		if s, _ := e.admAnfrage(t, r[0], r[1], "normal@firma.example.org", `{}`); s != http.StatusForbidden {
 			t.Errorf("%s %s als Nicht-Admin: %d", r[0], r[1], s)
 		}
 	}
@@ -93,7 +93,7 @@ func TestAdminAgentTokens_NurAdmins(t *testing.T) {
 // offene Verbindung des Agenten sofort (K-4).
 func TestAdminAgentTokens_Lebenszyklus(t *testing.T) {
 	e := newAgentAdminEnv(t)
-	s, out := e.admAnfrage(t, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"projekt-x","board":"b1","role":"editor"}`)
+	s, out := e.admAnfrage(t, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"projekt-x","board":"b1","role":"editor"}`)
 	if s != http.StatusCreated {
 		t.Fatalf("anlegen: %d %v", s, out)
 	}
@@ -107,14 +107,14 @@ func TestAdminAgentTokens_Lebenszyklus(t *testing.T) {
 		`{"name":"y","board":"gibtsnicht","role":"viewer"}`: http.StatusBadRequest,
 		`kein json`: http.StatusBadRequest,
 	} {
-		if s, _ := e.admAnfrage(t, "POST", "/admin/agent-tokens", "admin@firma.de", body); s != want {
+		if s, _ := e.admAnfrage(t, "POST", "/admin/agent-tokens", "admin@firma.example.org", body); s != want {
 			t.Errorf("anlegen %s: %d, erwartet %d", body, s, want)
 		}
 	}
 
 	req, _ := http.NewRequest("GET", "http://x/admin/agent-tokens", nil)
-	req.Header.Set("Remote-Email", "admin@firma.de")
-	req.Header.Set("Remote-User", "admin@firma.de")
+	req.Header.Set("Remote-Email", "admin@firma.example.org")
+	req.Header.Set("Remote-User", "admin@firma.example.org")
 	req.URL, _ = req.URL.Parse(e.admin.URL + "/admin/agent-tokens")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -149,7 +149,7 @@ func TestAdminAgentTokens_Lebenszyklus(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Agenten-Verbindung startet nicht")
 	}
-	s, out = e.admAnfrage(t, "DELETE", "/admin/agent-tokens/projekt-x", "admin@firma.de", "")
+	s, out = e.admAnfrage(t, "DELETE", "/admin/agent-tokens/projekt-x", "admin@firma.example.org", "")
 	if s != http.StatusOK || out["verbindungen_geschlossen"] != float64(1) {
 		t.Fatalf("widerrufen: %d %v", s, out)
 	}
@@ -158,7 +158,7 @@ func TestAdminAgentTokens_Lebenszyklus(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("Verbindung nach Widerruf noch offen")
 	}
-	if s, _ := e.admAnfrage(t, "DELETE", "/admin/agent-tokens/projekt-x", "admin@firma.de", ""); s != http.StatusNotFound {
+	if s, _ := e.admAnfrage(t, "DELETE", "/admin/agent-tokens/projekt-x", "admin@firma.example.org", ""); s != http.StatusNotFound {
 		t.Errorf("zweiter Widerruf: %d", s)
 	}
 	// Das widerrufene Token wirkt nicht mehr.

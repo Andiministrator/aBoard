@@ -23,6 +23,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	gomessage "github.com/emersion/go-message"
 	gomail "github.com/emersion/go-message/mail"
@@ -104,12 +105,15 @@ func ParseMail(r io.Reader, maxBytes, maxAttachmentBytes int64) (*ParsedMail, er
 
 	// From — nur die Adresse, kein Display-Name (Spoof-Schutz)
 	fromRaw := firstHeader(out.Headers, "from")
+	// F-3130: Ist der From keine gültige Adresse (oder trägt Steuerzeichen/
+	// Leerraum), wird er leer — kein Rohtext mehr in Kommentar-Autor,
+	// SenderEmail, Log; ohne From geht keine Auto-Antwort hinaus.
+	out.From = ""
 	if addr, err := mail.ParseAddress(fromRaw); err == nil {
-		out.From = strings.ToLower(strings.TrimSpace(addr.Address))
-	} else {
-		// Fallback: roher String getrimmt + lowercase (besser als leer für
-		// Spam-Filter-Lookup, auch wenn nicht RFC-konform)
-		out.From = strings.ToLower(strings.TrimSpace(fromRaw))
+		cand := strings.ToLower(strings.TrimSpace(addr.Address))
+		if !strings.ContainsFunc(cand, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+			out.From = cand
+		}
 	}
 
 	// Date (RFC-5322)
@@ -120,7 +124,7 @@ func ParseMail(r io.Reader, maxBytes, maxAttachmentBytes int64) (*ParsedMail, er
 	}
 
 	// Message-ID (wörtlich erhalten)
-	out.MessageID = strings.TrimSpace(firstHeader(out.Headers, "message-id"))
+	out.MessageID = saubereMessageID(firstHeader(out.Headers, "message-id"))
 
 	// Body + Attachments via mail.Reader (höher-level multipart-Iteration)
 	mr := gomail.NewReader(entity)
@@ -357,4 +361,27 @@ func normalizeWhitespace(s string) string {
 	s = trailingWhitespaceRE.ReplaceAllString(s, "\n")
 	s = multiNewlineRE.ReplaceAllString(s, "\n\n")
 	return s
+}
+
+// messageIDRe: nur die Form <lokal@domain> ohne Leerraum und Klammern (F-3128).
+var messageIDRe = regexp.MustCompile(`^<[^<>@\s]+@[^<>@\s]+>$`)
+
+// saubereMessageID entfernt Steuerzeichen und akzeptiert nur <…@…>; alles
+// andere wird leer (F-3128: RFC-2047-kodiertes CRLF wurde sonst zur Kopfzeile).
+func saubereMessageID(raw string) string {
+	roh := strings.TrimSpace(raw)
+	ohne := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, roh)
+	if ohne != roh {
+		// Steuerzeichen waren ein Angriffs- oder Defektzeichen: nichts davon übernehmen.
+		return ""
+	}
+	if !messageIDRe.MatchString(ohne) {
+		return ""
+	}
+	return ohne
 }

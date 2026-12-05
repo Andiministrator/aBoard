@@ -78,13 +78,13 @@ func newEnv782(t *testing.T) *env782 {
 			t.Fatal(err)
 		}
 	}
-	for _, u := range [][]any{{"u-anna", "anna@firma.de"}, {"u-berta", "berta@firma.de"}} {
+	for _, u := range [][]any{{"u-anna", "anna@firma.example.org"}, {"u-berta", "berta@firma.example.org"}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, u...); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// anna liest beide Boards, berta nur ext1.
-	for _, z := range [][2]string{{"ext1", "anna@firma.de"}, {"ext2", "anna@firma.de"}, {"ext1", "berta@firma.de"}} {
+	for _, z := range [][2]string{{"ext1", "anna@firma.example.org"}, {"ext2", "anna@firma.example.org"}, {"ext1", "berta@firma.example.org"}} {
 		if err := acl.Set(ctx, z[0], z[1], "viewer"); err != nil {
 			t.Fatal(err)
 		}
@@ -336,7 +336,7 @@ func TestICal782_BoardUebergreifendMitACL(t *testing.T) {
 	}
 	// Die ACL gilt zur Abrufzeit: Entzug wirkt auf das bestehende Abo.
 	tok := e.abo(t, "u-anna", "")
-	if err := e.acl.Delete(context.Background(), "ext2", "anna@firma.de"); err != nil {
+	if err := e.acl.Delete(context.Background(), "ext2", "anna@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	if feed := feed782(t, e.neu, tok); strings.Contains(feed, fremdTitel) {
@@ -392,7 +392,7 @@ func TestICal782_InnenKeineNeuenAbos(t *testing.T) {
 	e.seite(t, api.BoardpaarSeiteInnen)
 
 	for _, body := range []string{"", `{"board_id":"ext1"}`} {
-		s, b := hole782(t, e.neu, "POST", "/me/ical/subscriptions", "anna@firma.de", body)
+		s, b := hole782(t, e.neu, "POST", "/me/ical/subscriptions", "anna@firma.example.org", body)
 		if s != http.StatusConflict || !strings.Contains(b, "Kalender abonnierst du auf dem externen Board") {
 			t.Errorf("Anlegen auf innen (%q): %d %s, erwartet 409 mit Hinweis", body, s, b)
 		}
@@ -401,7 +401,7 @@ func TestICal782_InnenKeineNeuenAbos(t *testing.T) {
 		t.Errorf("%d Abos nach abgelehntem Anlegen, erwartet 1", n)
 	}
 	// Bestehendes Abo: Liste, Feed und Löschen gehen weiter.
-	if s, _ := hole782(t, e.neu, "GET", "/me/ical/subscriptions", "anna@firma.de", ""); s != http.StatusOK {
+	if s, _ := hole782(t, e.neu, "GET", "/me/ical/subscriptions", "anna@firma.example.org", ""); s != http.StatusOK {
 		t.Errorf("Liste auf innen: %d", s)
 	}
 	if ics := feed782(t, e.neu, tok); mit782(ics, "UID:k-ext1@ext1.aboard") == "" {
@@ -411,7 +411,7 @@ func TestICal782_InnenKeineNeuenAbos(t *testing.T) {
 	for _, seite := range []string{api.BoardpaarSeiteAus, api.BoardpaarSeiteAussen} {
 		e.seite(t, seite)
 		before := zaehle()
-		if s, b := hole782(t, e.neu, "POST", "/me/ical/subscriptions", "anna@firma.de", `{"board_id":"ext1"}`); s != http.StatusCreated {
+		if s, b := hole782(t, e.neu, "POST", "/me/ical/subscriptions", "anna@firma.example.org", `{"board_id":"ext1"}`); s != http.StatusCreated {
 			t.Errorf("Anlegen auf %s: %d %s", seite, s, b)
 		}
 		if zaehle() != before+1 {
@@ -424,7 +424,7 @@ func TestICal782_InnenKeineNeuenAbos(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT id FROM ical_subscriptions LIMIT 1`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	if s, _ := hole782(t, e.neu, "DELETE", "/me/ical/subscriptions/"+id, "anna@firma.de", ""); s != http.StatusNoContent {
+	if s, _ := hole782(t, e.neu, "DELETE", "/me/ical/subscriptions/"+id, "anna@firma.example.org", ""); s != http.StatusNoContent {
 		t.Errorf("Löschen auf innen: %d", s)
 	}
 }
@@ -576,7 +576,7 @@ func TestICal782_EigeneLinksWoertlich(t *testing.T) {
 	if _, err := storage.NewBoardRepo(e.db).Insert(context.Background(), id, "U", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.acl.Set(context.Background(), id, "anna@firma.de", "viewer"); err != nil {
+	if err := e.acl.Set(context.Background(), id, "anna@firma.example.org", "viewer"); err != nil {
 		t.Fatal(err)
 	}
 	e.seite(t, api.BoardpaarSeiteAus)

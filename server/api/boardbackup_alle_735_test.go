@@ -39,13 +39,13 @@ func (e *bbTestEnv) dateienImBackupVerz(t *testing.T) int {
 func TestBackupAPI_AlleBoards_735_NurAdmin(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "owner@x.de", false)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "owner@x.example.org", false)
 
 	for _, c := range []struct{ m, p, mail string }{
-		{"POST", "/admin/backup/all-now", "owner@x.de"},
+		{"POST", "/admin/backup/all-now", "owner@x.example.org"},
 		{"POST", "/admin/backup/all-now", ""},
-		{"GET", "/admin/backup/all-status", "owner@x.de"},
+		{"GET", "/admin/backup/all-status", "owner@x.example.org"},
 	} {
 		resp := env.do(t, c.m, c.p, c.mail, nil, "")
 		if resp.StatusCode != 403 && !(c.mail == "" && resp.StatusCode == 401) {
@@ -60,11 +60,11 @@ func TestBackupAPI_AlleBoards_735_NurAdmin(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_LaufUndStatus(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedBoard(t, "b2", "Zwei", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedBoard(t, "b2", "Zwei", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 
-	resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, "")
+	resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, "")
 	if resp.StatusCode != 202 {
 		t.Fatalf("erwartet 202, got %d", resp.StatusCode)
 	}
@@ -77,7 +77,7 @@ func TestBackupAPI_AlleBoards_735_LaufUndStatus(t *testing.T) {
 		} `json:"last"`
 	}
 	for i := 0; i < 100; i++ {
-		r := env.do(t, "GET", "/admin/backup/all-status", "adm@x.de", nil, "")
+		r := env.do(t, "GET", "/admin/backup/all-status", "adm@x.example.org", nil, "")
 		st.Last = nil
 		if err := json.NewDecoder(r.Body).Decode(&st); err != nil {
 			t.Fatal(err)
@@ -102,8 +102,8 @@ func TestBackupAPI_AlleBoards_735_LaufUndStatus(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_Doppelstart409(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 
 	if !boardbackup.ReserviereAll() {
 		t.Fatal("Sperre sollte frei sein")
@@ -115,7 +115,7 @@ func TestBackupAPI_AlleBoards_735_Doppelstart409(t *testing.T) {
 		}
 	}()
 
-	resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, "")
+	resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, "")
 	if resp.StatusCode != 409 {
 		t.Fatalf("erwartet 409, got %d", resp.StatusCode)
 	}
@@ -134,7 +134,7 @@ func TestBackupAPI_AlleBoards_735_Doppelstart409(t *testing.T) {
 
 	env.sperreFreigeben()
 	released = true
-	resp = env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, "")
+	resp = env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, "")
 	if resp.StatusCode != 202 {
 		t.Errorf("nach Freigabe erwartet 202, got %d", resp.StatusCode)
 	}
@@ -163,14 +163,14 @@ func warteAufLaufEnde(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_LogzeileMitAausloeser(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
-	u, err := env.users.GetByEmail(context.Background(), "adm@x.de")
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
+	u, err := env.users.GetByEmail(context.Background(), "adm@x.example.org")
 	if err != nil {
 		t.Fatal(err)
 	}
 	buf := logMitschneiden(t)
-	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 202 {
+	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 202 {
 		t.Fatalf("erwartet 202, got %d", resp.StatusCode)
 	}
 	warteAufLaufEnde(t)
@@ -179,7 +179,7 @@ func TestBackupAPI_AlleBoards_735_LogzeileMitAausloeser(t *testing.T) {
 		t.Errorf("Logzeile mit Auslöser fehlt:\n%s", got)
 	}
 	// Die Test-ID „u-<adresse>“ enthält die Adresse selbst; in Produktion sind IDs Zufallswerte.
-	if strings.Contains(strings.ReplaceAll(got, u.ID, "<ID>"), "adm@x.de") {
+	if strings.Contains(strings.ReplaceAll(got, u.ID, "<ID>"), "adm@x.example.org") {
 		t.Errorf("Adresse gehört nicht ins Log:\n%s", got)
 	}
 }
@@ -188,17 +188,17 @@ func TestBackupAPI_AlleBoards_735_LogzeileMitAausloeser(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_RateLimit(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 	defer warteAufLaufEnde(t)
 	for i := 1; i <= 10; i++ {
-		resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, "")
+		resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, "")
 		if resp.StatusCode == 429 {
 			t.Fatalf("Aufruf %d schon limitiert", i)
 		}
 		warteAufLaufEnde(t)
 	}
-	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 429 {
+	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 429 {
 		t.Errorf("11. Aufruf: erwartet 429, got %d", resp.StatusCode)
 	}
 }
@@ -208,20 +208,20 @@ func TestBackupAPI_AlleBoards_735_RateLimit(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_409VerbrauchtKeinKontingent(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 	if !boardbackup.ReserviereAll() {
 		t.Fatal("Sperre sollte frei sein")
 	}
 	for i := 1; i <= 12; i++ {
-		if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 409 {
+		if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 409 {
 			env.sperreFreigeben()
 			t.Fatalf("Versuch %d bei belegter Sperre: erwartet 409, got %d", i, resp.StatusCode)
 		}
 	}
 	env.sperreFreigeben()
 	defer warteAufLaufEnde(t)
-	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 202 {
+	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 202 {
 		t.Errorf("nach zwölf 409 muss ein Start noch gehen: erwartet 202, got %d", resp.StatusCode)
 	}
 }
@@ -231,14 +231,14 @@ func TestBackupAPI_AlleBoards_735_409VerbrauchtKeinKontingent(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_503VerbrauchtKeinKontingent(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 	ctx := context.Background()
 	if err := env.cfg.Set(ctx, "backup_board.enabled", "false", false, ""); err != nil {
 		t.Fatal(err)
 	}
 	for i := 1; i <= 12; i++ {
-		if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 503 {
+		if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 503 {
 			t.Fatalf("Versuch %d bei abgeschalteter Sicherung: erwartet 503, got %d", i, resp.StatusCode)
 		}
 	}
@@ -246,7 +246,7 @@ func TestBackupAPI_AlleBoards_735_503VerbrauchtKeinKontingent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer warteAufLaufEnde(t)
-	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 202 {
+	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 202 {
 		t.Errorf("nach zwölf 503 muss ein Start noch gehen: erwartet 202, got %d", resp.StatusCode)
 	}
 }
@@ -255,12 +255,12 @@ func TestBackupAPI_AlleBoards_735_503VerbrauchtKeinKontingent(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_DBFehlerIst500(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.srv.Close()
-	env.seedUser(t, "adm@x.de", true)
+	env.seedUser(t, "adm@x.example.org", true)
 	_ = env.db.Close()
 	for _, c := range []struct{ m, p string }{
 		{"POST", "/admin/backup/all-now"}, {"GET", "/admin/backup/all-status"},
 	} {
-		if resp := env.do(t, c.m, c.p, "adm@x.de", nil, ""); resp.StatusCode != 500 {
+		if resp := env.do(t, c.m, c.p, "adm@x.example.org", nil, ""); resp.StatusCode != 500 {
 			t.Errorf("%s %s: erwartet 500, got %d", c.m, c.p, resp.StatusCode)
 		}
 	}
@@ -270,12 +270,12 @@ func TestBackupAPI_AlleBoards_735_DBFehlerIst500(t *testing.T) {
 func TestBackupAPI_AlleBoards_735_BasisKontextAbbruch(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Eins", "owner@x.de")
-	env.seedUser(t, "adm@x.de", true)
+	env.seedBoard(t, "b1", "Eins", "owner@x.example.org")
+	env.seedUser(t, "adm@x.example.org", true)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	env.api.SetBaseContext(ctx)
-	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.de", nil, ""); resp.StatusCode != 202 {
+	if resp := env.do(t, "POST", "/admin/backup/all-now", "adm@x.example.org", nil, ""); resp.StatusCode != 202 {
 		t.Fatalf("erwartet 202, got %d", resp.StatusCode)
 	}
 	warteAufLaufEnde(t)

@@ -159,22 +159,22 @@ func (e *bbTestEnv) do(t *testing.T, method, path, email string, body io.Reader,
 func TestBackupAPI_ListFiles_ACL(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
 	// 200 für owner
-	resp := env.do(t, "GET", "/boards/b1/backup/files", "owner@x.de", nil, "")
+	resp := env.do(t, "GET", "/boards/b1/backup/files", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Errorf("owner sollte 200 bekommen, got %d", resp.StatusCode)
 	}
 
 	// 403 für anderen User
-	resp = env.do(t, "GET", "/boards/b1/backup/files", "intruder@x.de", nil, "")
+	resp = env.do(t, "GET", "/boards/b1/backup/files", "intruder@x.example.org", nil, "")
 	if resp.StatusCode != 403 {
 		t.Errorf("non-owner sollte 403 bekommen, got %d", resp.StatusCode)
 	}
 
 	// 404 für unbekanntes Board
-	resp = env.do(t, "GET", "/boards/unknown/backup/files", "owner@x.de", nil, "")
+	resp = env.do(t, "GET", "/boards/unknown/backup/files", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 404 {
 		t.Errorf("unknown board sollte 404 bekommen, got %d", resp.StatusCode)
 	}
@@ -184,9 +184,9 @@ func TestBackupAPI_ListFiles_ACL(t *testing.T) {
 func TestBackupAPI_RunNow_Roundtrip(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		body, _ := io.ReadAll(resp.Body)
 		t.Fatalf("backup/now: status=%d body=%s", resp.StatusCode, body)
@@ -199,7 +199,7 @@ func TestBackupAPI_RunNow_Roundtrip(t *testing.T) {
 	}
 
 	// List zeigt das File
-	resp = env.do(t, "GET", "/boards/b1/backup/files", "owner@x.de", nil, "")
+	resp = env.do(t, "GET", "/boards/b1/backup/files", "owner@x.example.org", nil, "")
 	var list struct {
 		Files []boardbackup.BackupInfo `json:"files"`
 	}
@@ -213,16 +213,16 @@ func TestBackupAPI_RunNow_Roundtrip(t *testing.T) {
 func TestBackupAPI_RunNow_RateLimit(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
 	for i := 0; i < 10; i++ {
-		resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+		resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 		if resp.StatusCode != 200 {
 			body, _ := io.ReadAll(resp.Body)
 			t.Fatalf("Aufruf %d sollte 200 sein, got %d (%s)", i, resp.StatusCode, body)
 		}
 	}
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 429 {
 		t.Errorf("11. Aufruf sollte 429 sein, got %d", resp.StatusCode)
 	}
@@ -232,11 +232,11 @@ func TestBackupAPI_RunNow_RateLimit(t *testing.T) {
 func TestBackupAPI_AdminCanOverwriteRestore(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
-	env.seedUser(t, "admin@x.de", true)
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
+	env.seedUser(t, "admin@x.example.org", true)
 
 	// 1. Backup als Owner erzeugen
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -246,7 +246,7 @@ func TestBackupAPI_AdminCanOverwriteRestore(t *testing.T) {
 	backupPath := filepath.Join(env.bkpDir, "b1", fn)
 
 	// 2. Restore als Admin — multipart upload
-	resp = env.uploadRestore(t, "admin@x.de", backupPath, "overwrite", "b1")
+	resp = env.uploadRestore(t, "admin@x.example.org", backupPath, "overwrite", "b1")
 	if resp.StatusCode != 200 {
 		body, _ := io.ReadAll(resp.Body)
 		t.Errorf("Admin Restore sollte 200 sein, got %d (%s)", resp.StatusCode, body)
@@ -257,16 +257,16 @@ func TestBackupAPI_AdminCanOverwriteRestore(t *testing.T) {
 func TestBackupAPI_NonOwnerNoRestore(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
 	// Backup
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	var body map[string]any
 	_ = json.NewDecoder(resp.Body).Decode(&body)
 	fn, _ := body["filename"].(string)
 	backupPath := filepath.Join(env.bkpDir, "b1", fn)
 
-	resp = env.uploadRestore(t, "stranger@x.de", backupPath, "overwrite", "b1")
+	resp = env.uploadRestore(t, "stranger@x.example.org", backupPath, "overwrite", "b1")
 	if resp.StatusCode != 403 {
 		body, _ := io.ReadAll(resp.Body)
 		t.Errorf("non-owner Restore sollte 403 sein, got %d (%s)", resp.StatusCode, body)
@@ -277,14 +277,14 @@ func TestBackupAPI_NonOwnerNoRestore(t *testing.T) {
 func TestBackupAPI_DownloadOK(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	var body map[string]any
 	_ = json.NewDecoder(resp.Body).Decode(&body)
 	fn, _ := body["filename"].(string)
 
-	resp = env.do(t, "GET", "/boards/b1/backup/download/"+fn, "owner@x.de", nil, "")
+	resp = env.do(t, "GET", "/boards/b1/backup/download/"+fn, "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Errorf("Download sollte 200 sein, got %d", resp.StatusCode)
 	}
@@ -297,9 +297,9 @@ func TestBackupAPI_DownloadOK(t *testing.T) {
 func TestBackupAPI_Download_PathTraversal(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
-	resp := env.do(t, "GET", "/boards/b1/backup/download/..%2F..%2Fetc%2Fpasswd", "owner@x.de", nil, "")
+	resp := env.do(t, "GET", "/boards/b1/backup/download/..%2F..%2Fetc%2Fpasswd", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 400 && resp.StatusCode != 404 {
 		// Go's net/http resolved path resolution kann das auch als anderes
 		// Path produzieren — als Defense-in-depth genügt es, dass kein 200
@@ -312,14 +312,14 @@ func TestBackupAPI_Download_PathTraversal(t *testing.T) {
 func TestBackupAPI_DeleteFile(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	var body map[string]any
 	_ = json.NewDecoder(resp.Body).Decode(&body)
 	fn, _ := body["filename"].(string)
 
-	resp = env.do(t, "DELETE", "/boards/b1/backup/files/"+fn, "owner@x.de", nil, "")
+	resp = env.do(t, "DELETE", "/boards/b1/backup/files/"+fn, "owner@x.example.org", nil, "")
 	if resp.StatusCode != 204 {
 		t.Errorf("Delete sollte 204 sein, got %d", resp.StatusCode)
 	}
@@ -354,7 +354,7 @@ func (e *bbTestEnv) uploadRestore(t *testing.T, email, archivePath, mode, target
 func TestBackupAPI_UploadTooLarge(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 	// Limit auf 1 MB
 	_ = env.cfg.Set(context.Background(), "backup_board.max_upload_mb", "1", false, "")
 
@@ -368,7 +368,7 @@ func TestBackupAPI_UploadTooLarge(t *testing.T) {
 	_, _ = fw.Write(junk)
 	_ = mw.Close()
 
-	resp := env.do(t, "POST", "/backup/restore", "owner@x.de", buf, mw.FormDataContentType())
+	resp := env.do(t, "POST", "/backup/restore", "owner@x.example.org", buf, mw.FormDataContentType())
 	// Erwartet entweder 413 (Limit greift sauber via MaxBytesReader) ODER
 	// eine andere 4xx-/5xx-Antwort, die kein „Restore erfolgreich" ist —
 	// solange kein 200 herauskommt, ist die Defense-in-depth gewahrt.
@@ -397,14 +397,14 @@ var _ = fmt.Sprintf
 func TestBackupAPI_Verschluesselt_ListeDownloadDelete(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 	ctx := context.Background()
 	if err := env.cfg.Set(ctx, "backup_board.encryption_enabled", "true", false, ""); err != nil {
 		t.Fatalf("cfg: %v", err)
 	}
 	env.setSecretKey(t, "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -416,7 +416,7 @@ func TestBackupAPI_Verschluesselt_ListeDownloadDelete(t *testing.T) {
 	}
 
 	// Liste: die Datei muss auftauchen UND als verschlüsselt markiert sein.
-	resp = env.do(t, "GET", "/boards/b1/backup/files", "owner@x.de", nil, "")
+	resp = env.do(t, "GET", "/boards/b1/backup/files", "owner@x.example.org", nil, "")
 	var liste struct {
 		Files []struct {
 			Filename  string `json:"filename"`
@@ -432,11 +432,11 @@ func TestBackupAPI_Verschluesselt_ListeDownloadDelete(t *testing.T) {
 	}
 
 	// Download: 200, nicht 400 („invalid filename").
-	if resp := env.do(t, "GET", "/boards/b1/backup/download/"+fn, "owner@x.de", nil, ""); resp.StatusCode != 200 {
+	if resp := env.do(t, "GET", "/boards/b1/backup/download/"+fn, "owner@x.example.org", nil, ""); resp.StatusCode != 200 {
 		t.Errorf("Download eines .enc-Archivs: %d, erwartet 200", resp.StatusCode)
 	}
 	// Delete: 204/200, nicht 400.
-	if resp := env.do(t, "DELETE", "/boards/b1/backup/files/"+fn, "owner@x.de", nil, ""); resp.StatusCode >= 400 {
+	if resp := env.do(t, "DELETE", "/boards/b1/backup/files/"+fn, "owner@x.example.org", nil, ""); resp.StatusCode >= 400 {
 		t.Errorf("Löschen eines .enc-Archivs: %d", resp.StatusCode)
 	}
 }
@@ -446,13 +446,13 @@ func TestBackupAPI_Verschluesselt_ListeDownloadDelete(t *testing.T) {
 func TestBackupAPI_VerschluesselungOhneSchluessel_LehntAb(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 	if err := env.cfg.Set(context.Background(), "backup_board.encryption_enabled", "true", false, ""); err != nil {
 		t.Fatalf("cfg: %v", err)
 	}
 	// Kein SetSecretKey — der Schlüssel fehlt.
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("erwartet 503, bekam %d", resp.StatusCode)
 	}
@@ -477,11 +477,11 @@ func TestBackupAPI_AsNew_FremdesArchivAbgelehnt(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
 	// Board von "chef", Backup davon. "fremd" hat damit nichts zu tun.
-	env.seedBoard(t, "geheim", "Geheimes Board", "chef@x.de")
-	env.seedUser(t, "chef@x.de", false)
-	env.seedUser(t, "fremd@x.de", false)
+	env.seedBoard(t, "geheim", "Geheimes Board", "chef@x.example.org")
+	env.seedUser(t, "chef@x.example.org", false)
+	env.seedUser(t, "fremd@x.example.org", false)
 
-	resp := env.do(t, "POST", "/boards/geheim/backup/now", "chef@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/geheim/backup/now", "chef@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -491,7 +491,7 @@ func TestBackupAPI_AsNew_FremdesArchivAbgelehnt(t *testing.T) {
 	archivPfad := filepath.Join(env.bkpDir, "geheim", fn)
 
 	// 1. Der Fremde versucht, es als neues Board einzuspielen → 403.
-	resp = env.uploadRestore(t, "fremd@x.de", archivPfad, "as-new", "")
+	resp = env.uploadRestore(t, "fremd@x.example.org", archivPfad, "as-new", "")
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("as-new durch Fremden: Status %d, erwartet 403", resp.StatusCode)
 	}
@@ -505,7 +505,7 @@ func TestBackupAPI_AsNew_FremdesArchivAbgelehnt(t *testing.T) {
 
 	// 2. Der Eigentümer selbst darf es weiterhin — sonst hätte der Fix das
 	//    Feature erschlagen statt es abzusichern.
-	resp = env.uploadRestore(t, "chef@x.de", archivPfad, "as-new", "")
+	resp = env.uploadRestore(t, "chef@x.example.org", archivPfad, "as-new", "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("as-new durch Eigentümer: Status %d, erwartet 200", resp.StatusCode)
 	}
@@ -530,15 +530,15 @@ func TestBackupAPI_RestoreNachSchluesselwechsel(t *testing.T) {
 
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
-	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
+	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.example.org")
 	if err := env.cfg.Set(context.Background(), "backup_board.encryption_enabled", "true", false, ""); err != nil {
 		t.Fatalf("cfg: %v", err)
 	}
 
 	// 1. Backup unter dem ALTEN Schlüssel.
 	env.setSecretKey(t, keyAlt)
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -548,7 +548,7 @@ func TestBackupAPI_RestoreNachSchluesselwechsel(t *testing.T) {
 
 	// 2. Rotation: nur noch der neue Schlüssel ist konfiguriert.
 	env.setSecretKey(t, keyNeu)
-	resp = env.uploadRestore(t, "owner@x.de", archiv, "overwrite", "b-ziel")
+	resp = env.uploadRestore(t, "owner@x.example.org", archiv, "overwrite", "b-ziel")
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("Restore ohne Vorgängerschlüssel: erwartet 400, bekam %d", resp.StatusCode)
 	}
@@ -560,7 +560,7 @@ func TestBackupAPI_RestoreNachSchluesselwechsel(t *testing.T) {
 
 	// 3. Vorgängerschlüssel hinterlegt → dasselbe Archiv geht wieder auf.
 	env.api.SetPreviousSecretKey(keyAlt)
-	resp = env.uploadRestore(t, "owner@x.de", archiv, "overwrite", "b-ziel")
+	resp = env.uploadRestore(t, "owner@x.example.org", archiv, "overwrite", "b-ziel")
 	if resp.StatusCode != 200 {
 		t.Fatalf("Restore mit ABOARD_SECRET_KEY_PREVIOUS: erwartet 200, bekam %d (%s)",
 			resp.StatusCode, leseFehlertext(t, resp))
@@ -576,14 +576,14 @@ func TestBackupAPI_VorgaengerSchluesselSchreibtNicht(t *testing.T) {
 
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
 	if err := env.cfg.Set(context.Background(), "backup_board.encryption_enabled", "true", false, ""); err != nil {
 		t.Fatalf("cfg: %v", err)
 	}
 	env.setSecretKey(t, keyNeu)
 	env.api.SetPreviousSecretKey(keyAlt)
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -633,14 +633,14 @@ func TestBackupAPI_UnbrauchbarerVorgaengerLegtRestoreNichtLahm(t *testing.T) {
 
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
-	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
+	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.example.org")
 	if err := env.cfg.Set(context.Background(), "backup_board.encryption_enabled", "true", false, ""); err != nil {
 		t.Fatalf("cfg: %v", err)
 	}
 	env.setSecretKey(t, keyGut)
 
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -651,7 +651,7 @@ func TestBackupAPI_UnbrauchbarerVorgaengerLegtRestoreNichtLahm(t *testing.T) {
 	// Der Platzhalter-Fall: gesetzt, aber Unsinn.
 	env.api.SetPreviousSecretKey("<alter-schluessel-hier>")
 
-	resp = env.uploadRestore(t, "owner@x.de", archiv, "overwrite", "b-ziel")
+	resp = env.uploadRestore(t, "owner@x.example.org", archiv, "overwrite", "b-ziel")
 	if resp.StatusCode == http.StatusServiceUnavailable {
 		t.Fatalf("ein kaputter Vorgängerschlüssel legt den ganzen Restore still (503: %q) — "+
 			"auch für Archive, die mit dem AKTUELLEN Schlüssel lesbar sind",
@@ -668,11 +668,11 @@ func TestBackupAPI_UnbrauchbarerVorgaengerLegtRestoreNichtLahm(t *testing.T) {
 func TestBackupAPI_UnbrauchbarerAktuellerSchluesselBleibtHart(t *testing.T) {
 	env := newBBTestEnv(t)
 	defer env.close()
-	env.seedBoard(t, "b1", "Test", "owner@x.de")
-	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.de")
+	env.seedBoard(t, "b1", "Test", "owner@x.example.org")
+	env.seedBoard(t, "b-ziel", "Ziel", "owner@x.example.org")
 
 	// Erst ein gültiges (unverschlüsseltes) Archiv erzeugen …
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -683,7 +683,7 @@ func TestBackupAPI_UnbrauchbarerAktuellerSchluesselBleibtHart(t *testing.T) {
 	// … dann den aktuellen Schlüssel kaputt machen.
 	env.setSecretKey(t, "keinhex")
 
-	resp = env.uploadRestore(t, "owner@x.de", archiv, "overwrite", "b-ziel")
+	resp = env.uploadRestore(t, "owner@x.example.org", archiv, "overwrite", "b-ziel")
 	if resp.StatusCode != http.StatusServiceUnavailable {
 		t.Fatalf("kaputter ABOARD_SECRET_KEY: erwartet 503, bekam %d", resp.StatusCode)
 	}

@@ -113,7 +113,7 @@ func TestCreateCardInServiceBoard_Spam(t *testing.T) {
 	_, _, err := CreateCardInServiceBoard(ctx, repo, NewServiceCard{
 		Title:       "Spammy",
 		Description: "viagra",
-		SenderEmail: "spammer@x.io",
+		SenderEmail: "spammer@x.example.com",
 		IsSpam:      true,
 	})
 	if err != nil {

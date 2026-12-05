@@ -324,7 +324,8 @@ func TestPollCycle_TicketMatchAddsComment(t *testing.T) {
 	if _, _, err := CreateCardInServiceBoard(ctx, repo, NewServiceCard{
 		Title:       "Vorhandene Karte",
 		Description: "Original",
-		SenderEmail: "init@x",
+		// F-3127: Antwort zählt nur vom Absender des Tickets.
+		SenderEmail: "k@x",
 		MessageID:   "<init@x>",
 	}); err != nil {
 		t.Fatalf("Setup-Karte: %v", err)
@@ -345,6 +346,11 @@ func TestPollCycle_TicketMatchAddsComment(t *testing.T) {
 	}
 	if !strings.Contains(string(b2.StateJSON), "Mein Kommentar") {
 		t.Errorf("Kommentar nicht in Service-Board-State gefunden")
+	}
+	// F-3127: als Kommentar, nicht als neue Karte (die enthielte den Text
+	// ebenfalls in der Beschreibung).
+	if !strings.Contains(string(b2.StateJSON), "📬 k@x") {
+		t.Errorf("kein Mail-Kommentar von k@x — Antwort wurde nicht als Kommentar zugeordnet")
 	}
 }
 

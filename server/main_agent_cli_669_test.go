@@ -33,7 +33,7 @@ func TestAgentTokenCLI_669_Delegierend(t *testing.T) {
 
 	// Mit Board oder Person: abgelehnt, bevor etwas angelegt wird.
 	// Die Meldung nennt den Grund (nicht nur „board/person unbekannt“).
-	for _, extra := range [][]string{{"--board", "b1"}, {"--user", "anna@firma.de"}} {
+	for _, extra := range [][]string{{"--board", "b1"}, {"--user", "anna@firma.example.org"}} {
 		args := append([]string{"create", "--delegierend", "--name", "open-webui"}, extra...)
 		if _, err := lauf(args...); err == nil || !strings.Contains(err.Error(), "--delegierend schliesst") {
 			t.Fatalf("%v: %v", extra, err)

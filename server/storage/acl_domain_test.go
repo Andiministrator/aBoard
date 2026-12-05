@@ -29,9 +29,9 @@ func domainTestRepo(t *testing.T, boards ...string) (*AclRepo, context.Context) 
 }
 
 func TestErlaubteACLDomains_Normalisierung(t *testing.T) {
-	t.Setenv(ACLDomainsEnv, " @Firma.de , x.org,,firma.de, kaputt, a@b.de, .lead.de ")
+	t.Setenv(ACLDomainsEnv, " @Firma.Example.ORG , x.example.net,,firma.example.org, kaputt, a@b.example.org, .lead.example.org ")
 	got := ErlaubteACLDomains()
-	want := []string{"firma.de", "x.org"}
+	want := []string{"firma.example.org", "x.example.net"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("ErlaubteACLDomains = %v, erwartet %v", got, want)
 	}
@@ -46,32 +46,32 @@ func TestAclDomain_SetNurErlaubtUndNieOwner(t *testing.T) {
 
 	// Ohne Betreiber-Liste: kein Domain-Eintrag (Gegenprobe andere Domain).
 	t.Setenv(ACLDomainsEnv, "")
-	if err := r.Set(ctx, "b1", "@firma.de", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
+	if err := r.Set(ctx, "b1", "@firma.example.org", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
 		t.Fatalf("Set ohne Liste: err=%v, erwartet ErrDomainNichtErlaubt", err)
 	}
 
-	t.Setenv(ACLDomainsEnv, "firma.de")
-	if err := r.Set(ctx, "b1", "@andere.de", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
+	if err := r.Set(ctx, "b1", "@andere.example.org", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
 		t.Fatalf("Set fremde Domain: err=%v", err)
 	}
 	// Keine Subdomain-Treffer.
-	if err := r.Set(ctx, "b1", "@sub.firma.de", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
+	if err := r.Set(ctx, "b1", "@sub.firma.example.org", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
 		t.Fatalf("Set Subdomain: err=%v", err)
 	}
-	if err := r.Set(ctx, "b1", "@firma.de", RoleOwner); !errors.Is(err, ErrDomainRolle) {
+	if err := r.Set(ctx, "b1", "@firma.example.org", RoleOwner); !errors.Is(err, ErrDomainRolle) {
 		t.Fatalf("Set owner für Domain: err=%v, erwartet ErrDomainRolle", err)
 	}
-	if err := r.Set(ctx, "b1", " @Firma.DE ", RoleEditor); err != nil {
+	if err := r.Set(ctx, "b1", " @Firma.Example.ORG ", RoleEditor); err != nil {
 		t.Fatalf("Set erlaubte Domain: %v", err)
 	}
-	if role, found, err := r.GetRole(ctx, "b1", "@firma.de"); err != nil || !found || role != RoleEditor {
+	if role, found, err := r.GetRole(ctx, "b1", "@firma.example.org"); err != nil || !found || role != RoleEditor {
 		t.Fatalf("Domain-Schlüssel exakt: role=%q found=%v err=%v", role, found, err)
 	}
 }
 
 func TestAclDomain_WirksameRolle(t *testing.T) {
 	r, ctx := domainTestRepo(t, "b1", "b2", "b3")
-	t.Setenv(ACLDomainsEnv, "firma.de")
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
 
 	mustSet := func(board, email, rolle string) {
 		t.Helper()
@@ -79,11 +79,11 @@ func TestAclDomain_WirksameRolle(t *testing.T) {
 			t.Fatalf("Set %s %s: %v", board, email, err)
 		}
 	}
-	mustSet("b1", "chef@firma.de", RoleOwner)
-	mustSet("b1", "@firma.de", RoleEditor)
-	mustSet("b1", "eng@firma.de", RoleViewer) // enger als die Domain
-	mustSet("b2", "@firma.de", RoleViewer)
-	mustSet("b3", "neu@firma.de", RoleEditor)
+	mustSet("b1", "chef@firma.example.org", RoleOwner)
+	mustSet("b1", "@firma.example.org", RoleEditor)
+	mustSet("b1", "eng@firma.example.org", RoleViewer) // enger als die Domain
+	mustSet("b2", "@firma.example.org", RoleViewer)
+	mustSet("b3", "neu@firma.example.org", RoleEditor)
 
 	pruefe := func(board, email, wantRole string, wantFound bool) {
 		t.Helper()
@@ -92,15 +92,15 @@ func TestAclDomain_WirksameRolle(t *testing.T) {
 			t.Fatalf("GetRole(%s,%s) = %q,%v,%v; erwartet %q,%v", board, email, role, found, err, wantRole, wantFound)
 		}
 	}
-	pruefe("b1", "neu@firma.de", RoleEditor, true) // nur über die Domain
-	pruefe("b1", "NEU@Firma.de", RoleEditor, true) // F-260-Normalisierung gilt auch hier
-	pruefe("b1", "eng@firma.de", RoleViewer, true) // eigener Eintrag geht vor, auch nach unten
-	pruefe("b1", "chef@firma.de", RoleOwner, true) // eigener Eintrag geht vor
-	pruefe("b1", "x@andere.de", "", false)         // andere Domain
-	pruefe("b1", "x@sub.firma.de", "", false)      // keine Subdomain
-	pruefe("b2", "neu@firma.de", RoleViewer, true)
+	pruefe("b1", "neu@firma.example.org", RoleEditor, true) // nur über die Domain
+	pruefe("b1", "NEU@Firma.Example.org", RoleEditor, true) // F-260-Normalisierung gilt auch hier
+	pruefe("b1", "eng@firma.example.org", RoleViewer, true) // eigener Eintrag geht vor, auch nach unten
+	pruefe("b1", "chef@firma.example.org", RoleOwner, true) // eigener Eintrag geht vor
+	pruefe("b1", "x@andere.example.org", "", false)         // andere Domain
+	pruefe("b1", "x@sub.firma.example.org", "", false)      // keine Subdomain
+	pruefe("b2", "neu@firma.example.org", RoleViewer, true)
 
-	got, err := r.ListBoardsWithRoleForUser(ctx, "neu@firma.de")
+	got, err := r.ListBoardsWithRoleForUser(ctx, "neu@firma.example.org")
 	if err != nil {
 		t.Fatalf("ListBoardsWithRoleForUser: %v", err)
 	}
@@ -108,48 +108,48 @@ func TestAclDomain_WirksameRolle(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("ListBoardsWithRoleForUser = %+v, erwartet %+v", got, want)
 	}
-	ids, err := r.ListBoardsForUser(ctx, "eng@firma.de")
+	ids, err := r.ListBoardsForUser(ctx, "eng@firma.example.org")
 	if err != nil || !reflect.DeepEqual(ids, []string{"b1", "b2"}) {
 		t.Fatalf("ListBoardsForUser(eng) = %v, %v", ids, err)
 	}
-	mitRolle, _ := r.ListBoardsWithRoleForUser(ctx, "eng@firma.de")
+	mitRolle, _ := r.ListBoardsWithRoleForUser(ctx, "eng@firma.example.org")
 	if mitRolle[0].Role != RoleViewer {
 		t.Fatalf("eigener viewer-Eintrag muss die Domain-Rolle schlagen, bekam %q", mitRolle[0].Role)
 	}
 
 	// Betreiber nimmt die Domain heraus → sofort wirkungslos, Zeilen bleiben.
 	t.Setenv(ACLDomainsEnv, "")
-	pruefe("b1", "neu@firma.de", "", false)
-	pruefe("b1", "eng@firma.de", RoleViewer, true)
-	ids, _ = r.ListBoardsForUser(ctx, "neu@firma.de")
+	pruefe("b1", "neu@firma.example.org", "", false)
+	pruefe("b1", "eng@firma.example.org", RoleViewer, true)
+	ids, _ = r.ListBoardsForUser(ctx, "neu@firma.example.org")
 	if !reflect.DeepEqual(ids, []string{"b3"}) {
 		t.Fatalf("nach Abschalten: %v, erwartet nur [b3]", ids)
 	}
 	list, _ := r.ListByBoard(ctx, "b1")
-	if len(list) != 3 || list[0].UserEmail != "@firma.de" {
+	if len(list) != 3 || list[0].UserEmail != "@firma.example.org" {
 		t.Fatalf("Domain-Zeile muss beim Abschalten erhalten bleiben: %+v", list)
 	}
 	// Entfernen bleibt möglich, auch wenn die Domain nicht mehr erlaubt ist.
-	if err := r.Delete(ctx, "b1", "@firma.de"); err != nil {
+	if err := r.Delete(ctx, "b1", "@firma.example.org"); err != nil {
 		t.Fatalf("Delete Domain-Eintrag: %v", err)
 	}
 }
 
 func TestAclDomain_KeinePersonImVerzeichnis(t *testing.T) {
 	r, ctx := domainTestRepo(t, "b1")
-	t.Setenv(ACLDomainsEnv, "firma.de")
-	if err := r.Set(ctx, "b1", "@firma.de", RoleViewer); err != nil {
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
+	if err := r.Set(ctx, "b1", "@firma.example.org", RoleViewer); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Set(ctx, "b1", "a_b@firma.de", RoleOwner); err != nil {
+	if err := r.Set(ctx, "b1", "a_b@firma.example.org", RoleOwner); err != nil {
 		t.Fatal(err)
 	}
 	subs, err := r.ListKnownSubjects(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(subs) != 1 || subs[0].Email != "a_b@firma.de" {
-		t.Fatalf("ListKnownSubjects = %+v, erwartet nur a_b@firma.de", subs)
+	if len(subs) != 1 || subs[0].Email != "a_b@firma.example.org" {
+		t.Fatalf("ListKnownSubjects = %+v, erwartet nur a_b@firma.example.org", subs)
 	}
 }
 
@@ -159,22 +159,22 @@ func TestAclDomain_KeinePersonImVerzeichnis(t *testing.T) {
 // verliert seine Rolle, sobald nur noch die Domain trägt.
 func TestAclDomain_AgentenBrauchenPersoenlichenEintrag(t *testing.T) {
 	ctx, repo, acl, _ := personenDB(t)
-	t.Setenv(ACLDomainsEnv, "firma.de")
-	if err := acl.Set(ctx, "b2", "@firma.de", RoleEditor); err != nil {
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
+	if err := acl.Set(ctx, "b2", "@firma.example.org", RoleEditor); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.db.Exec(`UPDATE boards SET agent_selbstbedienung = 1 WHERE id = 'b2'`); err != nil {
 		t.Fatal(err)
 	}
 	// Wirksam ist anna auf b2 editor (über die Domain) …
-	if role, found, _ := acl.GetRole(ctx, "b2", "anna@firma.de"); !found || role != RoleEditor {
+	if role, found, _ := acl.GetRole(ctx, "b2", "anna@firma.example.org"); !found || role != RoleEditor {
 		t.Fatalf("Vorbedingung: anna auf b2 = %q %v", role, found)
 	}
 	// … einen Agenten bekommt sie dort trotzdem nicht.
 	if _, _, err := repo.Anlegen(ctx, AgentTokenAnlage{Name: "anna-team", BoardID: "b2", Role: "editor", UserID: "u-anna", Selbstbedienung: true}); !errors.Is(err, ErrAgentKeinZugang) {
 		t.Fatalf("Anlegen nur über Domain: err=%v, erwartet ErrAgentKeinZugang", err)
 	}
-	liste, err := repo.SelbstbedienungsBoardsFuer(ctx, "anna@firma.de")
+	liste, err := repo.SelbstbedienungsBoardsFuer(ctx, "anna@firma.example.org")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,17 +186,17 @@ func TestAclDomain_AgentenBrauchenPersoenlichenEintrag(t *testing.T) {
 	// F-1512: Prüfung je Anfrage. Ein Token, das anna mit persönlichem
 	// editor-Eintrag auf b1 bekam, gilt nicht weiter, wenn der persönliche
 	// Eintrag fällt und nur noch die Domain-Freigabe trägt.
-	if err := acl.Set(ctx, "b1", "@firma.de", RoleEditor); err != nil {
+	if err := acl.Set(ctx, "b1", "@firma.example.org", RoleEditor); err != nil {
 		t.Fatal(err)
 	}
 	klartext, tok := mitPerson(t, ctx, repo, "anna-b1", "u-anna", AgentRolleEditor)
 	if _, err := repo.Lookup(ctx, klartext); err != nil {
 		t.Fatalf("Vorbedingung: Token mit persönlichem Eintrag gilt: %v", err)
 	}
-	if err := acl.Delete(ctx, "b1", "anna@firma.de"); err != nil {
+	if err := acl.Delete(ctx, "b1", "anna@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
-	if role, found, _ := acl.GetRole(ctx, "b1", "anna@firma.de"); !found || role != RoleEditor {
+	if role, found, _ := acl.GetRole(ctx, "b1", "anna@firma.example.org"); !found || role != RoleEditor {
 		t.Fatalf("Vorbedingung: anna bleibt über die Domain editor, bekam %q %v", role, found)
 	}
 	if _, err := repo.Lookup(ctx, klartext); !errors.Is(err, ErrAgentTokenUnbekannt) {
@@ -208,7 +208,7 @@ func TestAclDomain_AgentenBrauchenPersoenlichenEintrag(t *testing.T) {
 }
 
 // F-1511: Der Erstkontakt legt für einen Domain-Schlüssel kein Board an —
-// sonst stünde ("@x.de", owner) in der ACL.
+// sonst stünde ("@x.example.org", owner) in der ACL.
 func TestBootstrap_DomainSchluesselKeinePerson(t *testing.T) {
 	ctx := context.Background()
 	db, err := Open(ctx, Config{DBPath: filepath.Join(t.TempDir(), "aboard.db")})
@@ -216,8 +216,8 @@ func TestBootstrap_DomainSchluesselKeinePerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err := NewBootstrapRepo(db).BootstrapNewUser(ctx, "u1", "b1", " @Firma.de", "x"); err == nil {
-		t.Fatal("BootstrapNewUser mit @firma.de: erwartet Fehler")
+	if _, err := NewBootstrapRepo(db).BootstrapNewUser(ctx, "u1", "b1", " @firma.example.org", "x"); err == nil {
+		t.Fatal("BootstrapNewUser mit @firma.example.org: erwartet Fehler")
 	}
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM acl`).Scan(&n); err != nil || n != 0 {
@@ -228,11 +228,33 @@ func TestBootstrap_DomainSchluesselKeinePerson(t *testing.T) {
 // F-1514: Das Service-Board wird nie per Domain freigegeben.
 func TestAclDomain_ServiceBoardAusgenommen(t *testing.T) {
 	r, ctx := domainTestRepo(t, ServiceBoardID)
-	t.Setenv(ACLDomainsEnv, "firma.de")
-	if err := r.Set(ctx, ServiceBoardID, "@firma.de", RoleViewer); !errors.Is(err, ErrDomainServiceBoard) {
-		t.Fatalf("Set @firma.de am Service-Board: err=%v, erwartet ErrDomainServiceBoard", err)
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
+	if err := r.Set(ctx, ServiceBoardID, "@firma.example.org", RoleViewer); !errors.Is(err, ErrDomainServiceBoard) {
+		t.Fatalf("Set @firma.example.org am Service-Board: err=%v, erwartet ErrDomainServiceBoard", err)
 	}
-	if err := r.Set(ctx, ServiceBoardID, "a@firma.de", RoleViewer); err != nil {
+	if err := r.Set(ctx, ServiceBoardID, "a@firma.example.org", RoleViewer); err != nil {
 		t.Fatalf("persönlicher Eintrag am Service-Board bleibt möglich: %v", err)
+	}
+}
+
+// F-3195: PruefeACLSubjekt normalisiert selbst (NormalizeEmail = Kleinschreibung + Trim).
+// Ein Mutant „nur TrimSpace“ ließ vorher alle Tests grün, weil Set vorab normalisiert.
+func TestPruefeACLSubjekt_NormalisiertGrossKleinUndLeerraum(t *testing.T) {
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
+	if err := PruefeACLSubjekt("@Firma.Example.ORG", RoleViewer); err != nil {
+		t.Fatalf("Großschreibung der erlaubten Domain muss durchgehen: %v", err)
+	}
+	if err := PruefeACLSubjekt("  @FIRMA.example.org\t", RoleEditor); err != nil {
+		t.Fatalf("Leerraum plus Großschreibung: %v", err)
+	}
+	if err := PruefeACLSubjekt("@Firma.Example.ORG", RoleOwner); !errors.Is(err, ErrDomainRolle) {
+		t.Fatalf("owner auf Domain in Großschreibung: err=%v, erwartet ErrDomainRolle", err)
+	}
+	if err := PruefeACLSubjekt("@Andere.Example.ORG", RoleViewer); !errors.Is(err, ErrDomainNichtErlaubt) {
+		t.Fatalf("fremde Domain in Großschreibung: err=%v", err)
+	}
+	// Persönliche E-Mail bleibt ungeprüft.
+	if err := PruefeACLSubjekt("  Person@Example.COM ", RoleOwner); err != nil {
+		t.Fatalf("persönliche E-Mail: %v", err)
 	}
 }

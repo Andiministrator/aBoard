@@ -30,12 +30,12 @@ func reloadErgebnis(t *testing.T, resp *http.Response) map[string]string {
 func TestAdmin_ReloadSection_NurDieGenannteSektion(t *testing.T) {
 	env := newAdminTestEnv(t, true)
 	defer env.close()
-	env.seedUser(t, "u-adm", "adm@x.de", true)
+	env.seedUser(t, "u-adm", "adm@x.example.org", true)
 	var imap, backup atomic.Int32
 	env.admin.Registry().RegisterReload("imap", func(context.Context, map[string]string) error { imap.Add(1); return nil })
 	env.admin.Registry().RegisterReload("backup_board", func(context.Context, map[string]string) error { backup.Add(1); return nil })
 
-	resp := env.do(t, "POST", "/admin/config/reload?section=imap", "adm@x.de", nil)
+	resp := env.do(t, "POST", "/admin/config/reload?section=imap", "adm@x.example.org", nil)
 	if resp.StatusCode != 200 {
 		t.Fatalf("status %d", resp.StatusCode)
 	}
@@ -51,10 +51,10 @@ func TestAdmin_ReloadSection_NurDieGenannteSektion(t *testing.T) {
 func TestAdmin_ReloadSection_UnbekannteSektion400(t *testing.T) {
 	env := newAdminTestEnv(t, true)
 	defer env.close()
-	env.seedUser(t, "u-adm", "adm@x.de", true)
+	env.seedUser(t, "u-adm", "adm@x.example.org", true)
 	var n atomic.Int32
 	env.admin.Registry().RegisterReload("imap", func(context.Context, map[string]string) error { n.Add(1); return nil })
-	resp := env.do(t, "POST", "/admin/config/reload?section=gibtsnicht", "adm@x.de", nil)
+	resp := env.do(t, "POST", "/admin/config/reload?section=gibtsnicht", "adm@x.example.org", nil)
 	defer resp.Body.Close()
 	if resp.StatusCode != 400 {
 		t.Fatalf("status %d, erwartet 400", resp.StatusCode)
@@ -67,10 +67,10 @@ func TestAdmin_ReloadSection_UnbekannteSektion400(t *testing.T) {
 func TestAdmin_ReloadOhneParameter_FuehrtAlleAus(t *testing.T) {
 	env := newAdminTestEnv(t, true)
 	defer env.close()
-	env.seedUser(t, "u-adm", "adm@x.de", true)
+	env.seedUser(t, "u-adm", "adm@x.example.org", true)
 	env.admin.Registry().RegisterReload("a", func(context.Context, map[string]string) error { return nil })
 	env.admin.Registry().RegisterReload("b", func(context.Context, map[string]string) error { return errors.New("kaputt") })
-	res := reloadErgebnis(t, env.do(t, "POST", "/admin/config/reload", "adm@x.de", nil))
+	res := reloadErgebnis(t, env.do(t, "POST", "/admin/config/reload", "adm@x.example.org", nil))
 	if res["a"] != "ok" || res["b"] != "error: kaputt" {
 		t.Fatalf("results = %v", res)
 	}
@@ -79,11 +79,11 @@ func TestAdmin_ReloadOhneParameter_FuehrtAlleAus(t *testing.T) {
 func TestAdmin_ReloadStatus_WirdAlsTextGemeldetNichtAlsFehler(t *testing.T) {
 	env := newAdminTestEnv(t, true)
 	defer env.close()
-	env.seedUser(t, "u-adm", "adm@x.de", true)
+	env.seedUser(t, "u-adm", "adm@x.example.org", true)
 	env.admin.Registry().RegisterReload("imap", func(context.Context, map[string]string) error {
 		return api.ReloadStatus("disabled")
 	})
-	res := reloadErgebnis(t, env.do(t, "POST", "/admin/config/reload?section=imap", "adm@x.de", nil))
+	res := reloadErgebnis(t, env.do(t, "POST", "/admin/config/reload?section=imap", "adm@x.example.org", nil))
 	if res["imap"] != "disabled" {
 		t.Fatalf("results = %v, erwartet imap=disabled", res)
 	}

@@ -65,9 +65,14 @@ Einige Variablen tragen Geheimnisse. Für sie gilt:
 | `ABOARD_DB` | `/data/db/aboard.db` | Pfad der SQLite-Datenbank. Daneben legt SQLite `-wal`- und `-shm`-Dateien an; das Verzeichnis muss beschreibbar sein. |
 | `ABOARD_ATTACHMENTS_DIR` | `/data/attachments` | Verzeichnis für Dateianhänge an Karten und Kommentaren. |
 | `ABOARD_ATTACHMENT_MAX_BYTES` | `52428800` (50 MB) | Höchstgröße je Anhang in Byte. Ein ungültiger Wert (keine positive ganze Zahl) fällt still auf die Voreinstellung zurück. |
+| `ABOARD_ATTACHMENT_UPLOADS_PER_HOUR` | `600` | Ab der nächsten Version. Höchstzahl Datei-Uploads je Board und Stunde (Karten-, Kommentar- und Board-Anhänge zusammen); darüber antwortet der Server mit `429` und `Retry-After`. Ganze Zahl 1 bis 1000000; `0` schaltet die Grenze aus; ein ungültiger Wert hält den Start an. |
+| `ABOARD_ATTACHMENT_MAX_PER_CARD` | `100` | Ab der nächsten Version. Höchstzahl Anhänge je Karte (Datei-Anhänge der Karte und ihrer Kommentare); darüber antwortet der Server mit `422`. Board-weite Anhänge (Hintergrund, Avatare) zählen nicht mit. Hochladen lässt sich nur an Karten, die im gespeicherten Board-Stand stehen; eine unbekannte Karte bekommt `404`. Ganze Zahl 1 bis 1000000; `0` schaltet die Grenze aus; ein ungültiger Wert hält den Start an. |
+| `ABOARD_ATTACHMENT_MB_PER_HOUR` | `2048` | Ab der nächsten Version. Höchstmenge in Megabyte, die je Board und Stunde hochgeladen werden darf (Karten-, Kommentar- und Board-Anhänge zusammen); ist sie erreicht, antwortet der Server mit `429` und `Retry-After`. Gezählt wird, was gespeichert wurde; der Upload, der die Grenze überschreitet, geht noch durch. Ganze Zahl 1 bis 1000000; `0` schaltet die Grenze aus; ein ungültiger Wert hält den Start an. |
 | `ABOARD_PUBLIC_BASE_URL` | leer | Öffentliche Adresse des Boards, z. B. `https://board.example.org`. Daraus baut der Server Links in Benachrichtigungs-Mails und in Antworten an Agenten-Werkzeuge. Leer: keine Links. Nur `http`/`https`, ohne Zugangsdaten, Query oder Fragment; ein ungültiger Wert hält den Start nicht an, schaltet aber die Links ab und steht als Warnung im Log. **Mit eingeschalteter eingebauter Anmeldung (`ABOARD_AUTH_MODE=builtin` oder `ABOARD_ANMELDUNG=oidc`) ist sie Pflicht, muss `https://` sein und darf keinen Pfad tragen** (daraus entsteht die Rückruf-Adresse `<basis>/anmeldung/rueckruf` bzw. `<basis>/anmeldung/rueckruf/<kürzel>`, die der Server an der Wurzel bedient); sonst bricht der Start ab. |
 | `ABOARD_SCHEMA_NEUER_ZULASSEN` | leer | Notschalter: Mit `1` startet der Server auch auf einer Datenbank, die eine neuere Programmversion bereits umgebaut hat (mit Warnung). Ohne ihn bricht der Start in diesem Fall ab. Gedacht nur für ein Zurückgehen auf eine ältere Version ohne passendes Backup, siehe [Container](container.md). |
 | `ABOARD_UHR_PRUEFUNG` | `an` | Fristgebundenes Löschen (Protokolle, Verläufe, Backup-Rotation) und das Übernehmen von Karten durch Agenten laufen nur, wenn das Betriebssystem die Uhr als synchronisiert meldet. `aus` schaltet diese Prüfung ab, nur für Systeme ohne Zeitdienst mit trotzdem richtiger Uhr. Andere Werte halten den Start an. |
+
+Was die drei Upload-Grenzen begrenzen und was nicht (ab der nächsten Version): Sie gelten für Dateien, die über die Oberfläche oder die REST-Schnittstelle hochgeladen werden, und zwar je Board. Wer Schreibrecht an einem Board hat, kann innerhalb dieser Grenzen weiter Platz belegen; eine Gesamtgrenze für den Speicherplatz gibt es nicht. Anhänge eingehender Mails zählen nicht mit: Für sie gelten `IMAP_MAX_MAIL_SIZE_MB`, `IMAP_MAX_ATTACHMENT_SIZE_MB` und `IMAP_RATE_LIMIT_PER_HOUR` (je Absender, nicht je Board; ein Absender mit wechselnden Adressen umgeht sie). Ein Upload wird nicht in einem Zug geprüft und gezählt; gleichzeitige Uploads können eine Grenze um wenige Dateien überschreiten.
 
 ### Aufbewahrungsfristen
 
@@ -110,7 +115,7 @@ ihn erreicht, sieht alle Boards. Den Mehrnutzerbetrieb hinter einem Anmelde-Prox
 | `ABOARD_OIDC_<ID>_CLIENT_ID` | leer | Client-ID des beim Anbieter angelegten OIDC-Clients; Pflicht, sobald eine Variable dieses Kürzels gesetzt ist. Beispiel: `aboard`. |
 | `ABOARD_OIDC_<ID>_CLIENT_SECRET` | leer | **Geheimnis.** Client-Secret dieses Clients; Pflicht, sobald eine Variable dieses Kürzels gesetzt ist. Beispiel: `<client-secret>`. |
 | `ABOARD_OIDC_<ID>_LABEL` | `Google` bei Google, sonst der Host des Issuers | Beschriftung des Knopfs „Mit <LABEL> anmelden“ auf der Anmeldeseite. Beispiel: `Firmen-Konto`. |
-| `ABOARD_BOOTSTRAP_OWNER` | leer | E-Mail-Adresse der ersten verantwortlichen Person, z. B. `person@example.org`. **Standard-Board (`default`):** wirkt nur beim ersten Start mit leerer Datenbank, dann wird sie dessen Eigentümerin; auf einer bestehenden Datenbank ohne Wirkung (Übernahme bestehender Boards siehe [Anmeldung](anmeldung.md#umstieg-vom-einzelnutzer--auf-den-mehrnutzer-betrieb)). Ein Wert, der keine Personenadresse ist (ohne `@`, oder `@firma.de`), wird an beiden Boards mit Fehlermeldung im Log übergangen. **Service-Board für eingehende Mails:** Ist es eingeschaltet, setzt der Server die Adresse bei **jedem** Start erneut als dessen Eigentümerin, solange die Variable gesetzt ist. Nach der Einrichtung deshalb entfernen — erst, wenn es einen Administrator gibt. **Administrator:** Solange es keinen gibt, wird nur diese Person Administrator (bei ihrer ersten Anmeldung, oder beim nächsten Start, wenn sie schon ein Konto hat); ist der Wert ungültig, niemand — siehe [Anmeldung](anmeldung.md#der-erste-administrator). |
+| `ABOARD_BOOTSTRAP_OWNER` | leer | E-Mail-Adresse der ersten verantwortlichen Person, z. B. `person@example.org`. **Standard-Board (`default`):** wirkt nur beim ersten Start mit leerer Datenbank, dann wird sie dessen Eigentümerin; auf einer bestehenden Datenbank ohne Wirkung (Übernahme bestehender Boards siehe [Anmeldung](anmeldung.md#umstieg-vom-einzelnutzer--auf-den-mehrnutzer-betrieb)). Ein Wert, der keine Personenadresse ist (ohne `@`, oder `@firma.example.org`), wird an beiden Boards mit Fehlermeldung im Log übergangen. **Service-Board für eingehende Mails:** Ist es eingeschaltet, setzt der Server die Adresse bei **jedem** Start erneut als dessen Eigentümerin, solange die Variable gesetzt ist. Nach der Einrichtung deshalb entfernen — erst, wenn es einen Administrator gibt. **Administrator:** Solange es keinen gibt, wird nur diese Person Administrator (bei ihrer ersten Anmeldung, oder beim nächsten Start, wenn sie schon ein Konto hat); ist der Wert ungültig, niemand — siehe [Anmeldung](anmeldung.md#der-erste-administrator). |
 | `ABOARD_ACL_DOMAINS` | leer (keine) | Mail-Domains, für die Board-Eigentümer eine Freigabe „alle mit @domain“ setzen dürfen, z. B. `example.org,example.net`. Höchstens Leserecht oder Schreibrecht, nie Eigentümerschaft. Nur Domains eintragen, deren Adressen der Anmeldedienst wirklich prüft, nie Freemail-Domains. |
 | `ABOARD_DEV_FAKE_USER` | leer | **Nur für die Entwicklung, nie im Betrieb.** Täuscht die Kopfzeile `Remote-User` vor, damit sich der Mehrnutzerbetrieb ohne Proxy ausprobieren lässt. Wirkt nur zusammen mit `ABOARD_TRUST_FORWARD_AUTH`; ist sie gesetzt, warnt der Start deutlich. |
 | `ABOARD_DEV_FAKE_EMAIL` | leer | **Nur Entwicklung.** Täuscht `Remote-Email` vor (wirkt nur, wenn `ABOARD_DEV_FAKE_USER` gesetzt ist). |
@@ -150,7 +155,7 @@ wirkt dann nicht mehr.
 | `SMTP_PASS` | leer | **Geheimnis.** Passwort am Mailserver. Wird nur übernommen, wenn `ABOARD_SECRET_KEY` gesetzt ist, sonst mit Warnung übergangen. |
 | `SMTP_FROM` | leer | Absenderadresse. |
 | `SMTP_FROM_NAME` | leer | Absendername. |
-| `SMTP_STARTTLS` | `true` | Verschlüsselung per STARTTLS; `false` schaltet sie ab. |
+| `SMTP_STARTTLS` | `true` | Verschlüsselung per STARTTLS; `false` schaltet sie ab, das geht nur mit einem Mailserver auf demselben Rechner: SMTP ohne STARTTLS nur zu genau `localhost`, `127.0.0.1` oder `::1` (andere Schreibweisen wie `127.0.0.2` lehnt Gos Anmeldung ab), IMAP ohne STARTTLS zu jeder Loopback-Adresse (`127.x.x.x`, `::1`, `localhost`). |
 | `IMAP_ENABLED` | `false` | `true` schaltet den Mail-Eingang ein. |
 | `IMAP_HOST` | leer | Postfach-Server für den Mail-Eingang. |
 | `IMAP_PORT` | `993` | Port des Postfach-Servers. |
@@ -257,6 +262,17 @@ eine externe Kopie anlegt) und `ABOARD_ACL_DOMAINS` (nur Domains daraus wirken i
 |---|---|---|
 | `ABOARD_SCHLEUSE_PDF_KIND` | leer | **Intern, nicht setzen.** Kennzeichnet den Hilfsprozess, den der Server selbst startet, um Text aus PDF-Dateien zu lesen. Wirkt nur zusammen mit einem internen Startargument; in der Umgebung des Servers hat die Variable keine Wirkung. |
 
+
+## Content-Security-Policy
+
+Der Server liefert die Oberfläche mit einer festen Content-Security-Policy aus:
+`default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'`.
+Der Browser blockiert damit Skripte, die nicht vom aBoard-Server selbst kommen (auch Inline-Skripte),
+Verbindungen der Oberfläche zu fremden Adressen und das Einbetten der Oberfläche in fremde Seiten.
+Die Richtlinie ist nicht einstellbar. Betrifft Sie das? Ja, wenn ein vorgeschalteter Proxy oder eine
+Schutzsoftware Skripte in die Seiten einfügt (etwa Analyse- oder Banner-Skripte): Sie laufen nicht mehr,
+und der Browser meldet in der Konsole einen CSP-Verstoß. Die Einstellung gehört dann in den Proxy
+(nicht einfügen), nicht in aBoard.
 
 ## Hinweis zur Compose-Datei
 

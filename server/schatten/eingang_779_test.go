@@ -134,7 +134,7 @@ func TestEingang779_Pruefungen(t *testing.T) {
 			t.Errorf("PruefeSpalte(%q) ≠ %v", s, soll)
 		}
 	}
-	for s, soll := range map[string]bool{"Erika Muster": true, "": false, "external:erika": false, "g@x.de": false, strings.Repeat("ab ", 20): false} {
+	for s, soll := range map[string]bool{"Erika Muster": true, "": false, "external:erika": false, "g@x.example.org": false, strings.Repeat("ab ", 20): false} {
 		if PruefeBearbeiter(s) != soll {
 			t.Errorf("PruefeBearbeiter(%q) ≠ %v", s, soll)
 		}

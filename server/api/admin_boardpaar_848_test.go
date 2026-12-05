@@ -19,7 +19,7 @@ import (
 func TestBoardpaarAdmin848_ZeileEntfernen(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	_, aktiv, err := e.paar.TokenAnlegen(ctx, storage.BoardpaarTypEingang, "aktiv", "admin")
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestBoardpaarAdmin848_ZeileEntfernen(t *testing.T) {
 		{http.MethodDelete, "/admin/boardpaar/zugaenge/" + w.ID + "/zeile"},
 		{http.MethodPost, "/admin/boardpaar/zugaenge/aufraeumen"},
 	} {
-		if code, _, raw := e.do(t, weg.m, weg.p, "owner@firma.de", nil); code != http.StatusForbidden {
+		if code, _, raw := e.do(t, weg.m, weg.p, "owner@firma.example.org", nil); code != http.StatusForbidden {
 			t.Errorf("%s %s als Board-Owner: %d %s, erwartet 403", weg.m, weg.p, code, raw)
 		}
 	}
@@ -84,7 +84,7 @@ func TestBoardpaarAdmin848_ZeileEntfernen(t *testing.T) {
 func TestBoardpaarAdmin848_Aufraeumen(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	_, aktiv, _ := e.paar.TokenAnlegen(ctx, storage.BoardpaarTypEingang, "aktiv", "admin")
 	for _, n := range []string{"a", "b", "c"} {
 		_, z, _ := e.paar.TokenAnlegen(ctx, storage.BoardpaarTypSicherungen, n, "admin")
@@ -121,7 +121,7 @@ func TestBoardpaarAdmin848_Aufraeumen(t *testing.T) {
 func TestBoardpaarAdmin848_UngestellteUhr503(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	a, alt, err := e.paar.TokenAnlegen(ctx, storage.BoardpaarTypAusgang, "push", "admin")
 	if err != nil {
 		t.Fatal(err)
@@ -154,7 +154,7 @@ func TestBoardpaarAdmin848_UngestellteUhr503(t *testing.T) {
 func TestBoardpaarAdmin861_AufraeumenDBFehler500(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	ids := map[string]string{}
 	for i, n := range []string{"eins", "boese", "drei"} {
 		_, z, err := e.paar.TokenAnlegen(ctx, storage.BoardpaarTypSicherungen, n, "admin")

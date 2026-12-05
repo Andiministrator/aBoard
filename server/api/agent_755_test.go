@@ -47,10 +47,10 @@ func TestAgent755_VerlaufOhneFreigabenUndArchiv(t *testing.T) {
 	e := newEnv671(t, true)
 	ctx := context.Background()
 	akt := storage.NewActivityRepo(e.db)
-	if err := akt.Record(ctx, "b1", "admin@firma.de", "acl-set", "role", "", "editor", "bert@firma.de"); err != nil {
+	if err := akt.Record(ctx, "b1", "admin@firma.example.org", "acl-set", "role", "", "editor", "bert@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
-	if err := akt.RecordOps(ctx, "b1", "anna@firma.de", []storage.OpActivityEntry{
+	if err := akt.RecordOps(ctx, "b1", "anna@firma.example.org", []storage.OpActivityEntry{
 		{CardID: "k7", OpType: "card.field"},   // archivierte Swimlane
 		{CardID: "k1", OpType: "card.field"},   // sichtbar
 		{CardID: "weg", OpType: "card.field"},  // gibt es nicht mehr
@@ -70,17 +70,17 @@ func TestAgent755_VerlaufOhneFreigabenUndArchiv(t *testing.T) {
 		t.Errorf("Löschen fehlt: %s", b)
 	}
 	// Owner-Person (anna ist owner von b2) sieht Freigaben mit Adresse.
-	if err := akt.Record(ctx, "b2", "admin@firma.de", "acl-set", "role", "", "editor", "bert@firma.de"); err != nil {
+	if err := akt.Record(ctx, "b2", "admin@firma.example.org", "acl-set", "role", "", "editor", "bert@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	k, _, err := e.repo.Anlegen(ctx, storage.AgentTokenAnlage{Name: "anna-b2", BoardID: "b2", UserID: "u-anna", Role: storage.AgentRolleEditor, CreatedBy: "cli"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s, b := e.rufe(t, k, "", "GET", "/werkzeuge/boards/b2/verlauf", ""); s != http.StatusOK || !strings.Contains(string(b), "acl-set") || !strings.Contains(string(b), "admin@firma.de") {
+	if s, b := e.rufe(t, k, "", "GET", "/werkzeuge/boards/b2/verlauf", ""); s != http.StatusOK || !strings.Contains(string(b), "acl-set") || !strings.Contains(string(b), "admin@firma.example.org") {
 		t.Errorf("owner-Person: %d %s", s, b)
 	}
 }

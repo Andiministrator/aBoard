@@ -255,11 +255,11 @@ func TestBoardpaar825_KopieAnlegen(t *testing.T) {
 	ctx := context.Background()
 	db := kopieTestDB(t)
 	r := NewBoardpaarRepo(db)
-	if _, err := db.Exec(`INSERT INTO users (id,email,name,created,is_admin) VALUES ('u1','Admin@Firma.de','A','x',1),('u2','leser@firma.de','L','x',0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id,email,name,created,is_admin) VALUES ('u1','Admin@firma.example.org','A','x',1),('u2','leser@firma.example.org','L','x',0)`); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv(ACLDomainsEnv, "team.example")
-	team := []string{"Team@team.example", "@team.example", "@nicht-erlaubt.example", "admin@firma.de"}
+	team := []string{"Team@team.example", "@team.example", "@nicht-erlaubt.example", "admin@firma.example.org"}
 	erg, err := r.KopieAnlegen(ctx, kopieID, "  Projekt X  ", "https://innen.example/#board=b1", "skript:kopien", team)
 	if err != nil {
 		t.Fatal(err)
@@ -272,12 +272,12 @@ func TestBoardpaar825_KopieAnlegen(t *testing.T) {
 		t.Fatalf("Kopplung: %+v %v", e, err)
 	}
 	acl := NewAclRepo(db)
-	for subjekt, soll := range map[string]string{"admin@firma.de": RoleOwner, "team@team.example": RoleViewer, "@team.example": RoleViewer} {
+	for subjekt, soll := range map[string]string{"admin@firma.example.org": RoleOwner, "team@team.example": RoleViewer, "@team.example": RoleViewer} {
 		if rolle, ok, _ := acl.GetRole(ctx, kopieID, subjekt); !ok || rolle != soll {
 			t.Errorf("%s: %q %v, erwartet %s", subjekt, rolle, ok, soll)
 		}
 	}
-	if _, ok, _ := acl.GetRole(ctx, kopieID, "leser@firma.de"); ok {
+	if _, ok, _ := acl.GetRole(ctx, kopieID, "leser@firma.example.org"); ok {
 		t.Error("Nicht-Admin ist Mitglied geworden")
 	}
 	// Wiederholung: dasselbe Ergebnis, nichts geändert (auch kein neuer Titel).
@@ -331,11 +331,11 @@ func TestBoardpaar825_TraegtSpiegelMarken(t *testing.T) {
 
 func TestBoardpaar825_TeamAusText(t *testing.T) {
 	t.Setenv(ACLDomainsEnv, "team.example")
-	norm, liste, err := TeamAusText(" A@x.de;\n@team.example, a@x.de ")
-	if err != nil || norm != "a@x.de,@team.example" || len(liste) != 2 {
+	norm, liste, err := TeamAusText(" A@x.example.org;\n@team.example, a@x.example.org ")
+	if err != nil || norm != "a@x.example.org,@team.example" || len(liste) != 2 {
 		t.Errorf("%q %v %v", norm, liste, err)
 	}
-	for _, roh := range []string{"kein-at", "@fremd.example", "a b@x.de"} {
+	for _, roh := range []string{"kein-at", "@fremd.example", "a b@x.example.org"} {
 		if _, _, err := TeamAusText(roh); err == nil {
 			t.Errorf("%q angenommen", roh)
 		}

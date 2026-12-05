@@ -50,10 +50,10 @@ func TestStrengerModus_Stack(t *testing.T) {
 		want                int
 	}{
 		{"ohne Header", "", "", http.StatusUnauthorized},
-		{"Identität ohne Secret", "spoof@firma.de", "", http.StatusUnauthorized},
-		{"Identität mit falschem Secret", "spoof@firma.de", "falsch", http.StatusUnauthorized},
+		{"Identität ohne Secret", "spoof@firma.example.org", "", http.StatusUnauthorized},
+		{"Identität mit falschem Secret", "spoof@firma.example.org", "falsch", http.StatusUnauthorized},
 		{"nur Secret, keine Identität", "", "geheim123", http.StatusUnauthorized},
-		{"Identität mit richtigem Secret", "alice@firma.de", "geheim123", http.StatusOK},
+		{"Identität mit richtigem Secret", "alice@firma.example.org", "geheim123", http.StatusOK},
 	}
 	for _, f := range fälle {
 		t.Run(f.name, func(t *testing.T) {
@@ -127,7 +127,7 @@ func TestStrengerModus_OffenePfade(t *testing.T) {
 	// übernommen — auch nicht mit richtigem Secret. Sonst wäre /healthz ein
 	// Einstieg in den Erstkontakt-Pfad des ACLGuard (Fehlerklasse 95).
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
-	req.Header.Set("Remote-Email", "alice@firma.de")
+	req.Header.Set("Remote-Email", "alice@firma.example.org")
 	req.Header.Set("X-Aboard-Forward-Auth-Secret", "geheim123")
 	h.ServeHTTP(httptest.NewRecorder(), req)
 	if gesehen != nil {
@@ -179,13 +179,13 @@ func TestDevFakeHeaders_UebernimmtKeineClientIdentitaet(t *testing.T) {
 	cap := &captureHandler{}
 	wrapped := api.WithDevFakeHeadersIfEnabled(api.WithForwardAuthIfEnabled(cap))
 	req := httptest.NewRequest(http.MethodGet, "/boards", nil)
-	req.Header.Set("Remote-Email", "opfer@firma.de")
+	req.Header.Set("Remote-Email", "opfer@firma.example.org")
 	wrapped.ServeHTTP(httptest.NewRecorder(), req)
 	if cap.lastReq == nil {
 		t.Fatal("Handler lief nicht")
 	}
 	id := api.IdentityFromContext(cap.lastReq.Context())
-	if id == nil || id.Email == "opfer@firma.de" || id.User != "dev" {
+	if id == nil || id.Email == "opfer@firma.example.org" || id.User != "dev" {
 		t.Fatalf("Identität = %+v — Client-Header wurde übernommen (K-A10)", id)
 	}
 }
@@ -199,7 +199,7 @@ func TestForwardAuth_SecretMitZeilenumbruch(t *testing.T) {
 	cap := &captureHandler{}
 	wrapped := api.WithForwardAuthIfEnabled(cap)
 	req := httptest.NewRequest(http.MethodGet, "/boards", nil)
-	req.Header.Set("Remote-Email", "a@firma.de")
+	req.Header.Set("Remote-Email", "a@firma.example.org")
 	req.Header.Set("X-Aboard-Forward-Auth-Secret", "geheim123")
 	rr := httptest.NewRecorder()
 	wrapped.ServeHTTP(rr, req)

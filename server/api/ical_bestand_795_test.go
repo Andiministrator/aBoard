@@ -24,7 +24,7 @@ func TestICalBestand795(t *testing.T) {
 	e := newEnv748(t)
 	ctx := context.Background()
 	var annaID string
-	if err := e.db.QueryRow(`SELECT id FROM users WHERE email = 'anna@firma.de'`).Scan(&annaID); err != nil {
+	if err := e.db.QueryRow(`SELECT id FROM users WHERE email = 'anna@firma.example.org'`).Scan(&annaID); err != nil {
 		t.Fatal(err)
 	}
 	normal, err := e.tokens.Create(ctx, annaID, nil)
@@ -47,7 +47,7 @@ func TestICalBestand795(t *testing.T) {
 		t.Fatalf("Bestand „für außen“ öffnet den vollen Feed: %d %s", s, b)
 	}
 
-	s, b := e.anfrage(t, e.mensch, "GET", "/me/ical/subscriptions", "anna@firma.de", "")
+	s, b := e.anfrage(t, e.mensch, "GET", "/me/ical/subscriptions", "anna@firma.example.org", "")
 	if s != http.StatusOK {
 		t.Fatalf("Liste: %d %s", s, b)
 	}
@@ -69,12 +69,12 @@ func TestICalBestand795(t *testing.T) {
 		}
 	}
 
-	if s, b := e.anfrage(t, e.mensch, "POST", "/me/ical/subscriptions", "anna@firma.de", `{"aussen":true}`); s != http.StatusGone {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/me/ical/subscriptions", "anna@firma.example.org", `{"aussen":true}`); s != http.StatusGone {
 		t.Errorf("neues Abo „für außen“: %d %s, erwartet 410", s, b)
 	}
 	// Sitzungs-QA #748 C-4 (aus dem gelöschten Außen-Test übernommen): ein
 	// nicht lesbarer Body legt kein Abo an, schon gar keins mit vollem Feed.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/me/ical/subscriptions", "anna@firma.de", `{"aussen":"ja"}`); s != http.StatusBadRequest {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/me/ical/subscriptions", "anna@firma.example.org", `{"aussen":"ja"}`); s != http.StatusBadRequest {
 		t.Errorf(`{"aussen":"ja"}: %d %s, erwartet 400`, s, b)
 	}
 	if n := zaehleAbos795(t, e); n != 2 {
@@ -82,7 +82,7 @@ func TestICalBestand795(t *testing.T) {
 	}
 
 	for _, pfad := range []string{"/ical/aussen/", "/ical/aussen/" + strings.Repeat("a", 32) + ".ics", "/me/ical/aussenstelle"} {
-		if s, _ := e.anfrage(t, e.mensch, "GET", pfad, "anna@firma.de", ""); s != http.StatusNotFound {
+		if s, _ := e.anfrage(t, e.mensch, "GET", pfad, "anna@firma.example.org", ""); s != http.StatusNotFound {
 			t.Errorf("GET %s angemeldet: %d, erwartet 404", pfad, s)
 		}
 		// Ohne Anmeldung kein offener Weg mehr (vorher an der Anmeldung vorbei).
@@ -94,7 +94,7 @@ func TestICalBestand795(t *testing.T) {
 		t.Errorf("abk_-Token am Agenten-Eingang: %d, erwartet 401", s)
 	}
 
-	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/me/ical/subscriptions/"+bestand.ID, "anna@firma.de", ""); s != http.StatusNoContent {
+	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/me/ical/subscriptions/"+bestand.ID, "anna@firma.example.org", ""); s != http.StatusNoContent {
 		t.Fatalf("Bestand löschen: %d", s)
 	}
 	if n := zaehleAbos795(t, e); n != 1 {
@@ -128,7 +128,7 @@ func TestICalVollerFeedMitServiceBoard795(t *testing.T) {
 	} else if _, err := e.db.Exec(`UPDATE boards SET state_json = ? WHERE id = ?`, svc, storage.ServiceBoardID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.acl.Set(ctx, storage.ServiceBoardID, "anna@firma.de", "editor"); err != nil {
+	if err := e.acl.Set(ctx, storage.ServiceBoardID, "anna@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
 	abo, err := e.tokens.Create(ctx, "u-anna", nil)

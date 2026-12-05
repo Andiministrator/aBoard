@@ -198,7 +198,7 @@ func SendAutoReply(
 		fromAddr = deps.SMTP.From
 	}
 	if isOwnFromAddr(sender, fromAddr) {
-		log("autoreply: Eigenversand-Loop verhindert (From=%s)", sender)
+		log("autoreply: Eigenversand-Loop verhindert (From=%q)", sender)
 		return nil
 	}
 	// Hardstop 5: Lifetime-Cap (DB).
@@ -209,13 +209,13 @@ func SendAutoReply(
 			return nil
 		}
 		if !inserted {
-			log("autoreply: bereits gesendet für (sender=%s, card=%s) — skip", sender, cardID)
+			log("autoreply: bereits gesendet für (sender=%q, card=%q) — skip", sender, cardID)
 			return nil
 		}
 	}
 	// Hardstop 6: 1/h-Rate-Limit (in-memory).
 	if !rateAllow(sender) {
-		log("autoreply: rate-limit 1/h für %s — skip", sender)
+		log("autoreply: rate-limit 1/h für %q — skip", sender)
 		return nil
 	}
 
@@ -273,10 +273,10 @@ func SendAutoReply(
 	// DB-Ops benutzt) endete also vor dem SMTP-Versand. Ein Shutdown oder ein
 	// abgebrochener Request beendete den Sendeversuch damit nicht.
 	if err := SendMailContext(ctx, smtpCfg, msg); err != nil {
-		log("autoreply: smtp-fehler für %s: %v", sender, err)
+		log("autoreply: smtp-fehler für %q: %v", sender, err)
 		return nil // Fehler loggen, nicht weiterleiten — Ingest darf nicht abbrechen
 	}
-	log("autoreply: gesendet an %s für Karte #%d (%s)", sender, displayID, cardID)
+	log("autoreply: gesendet an %q für Karte #%d (%q)", sender, displayID, cardID)
 	return nil
 }
 

@@ -64,9 +64,14 @@ Some variables carry secrets. The following applies to them:
 | `ABOARD_DB` | `/data/db/aboard.db` | Path of the SQLite database. SQLite also creates `-wal` and `-shm` files next to it; the directory must be writable. |
 | `ABOARD_ATTACHMENTS_DIR` | `/data/attachments` | Directory for file attachments on cards and comments. |
 | `ABOARD_ATTACHMENT_MAX_BYTES` | `52428800` (50 MB) | Maximum size per attachment in bytes. An invalid value (not a positive integer) silently falls back to the default. |
+| `ABOARD_ATTACHMENT_UPLOADS_PER_HOUR` | `600` | From the next version. Maximum file uploads per board and hour (card, comment and board attachments together); beyond that the server answers `429` with `Retry-After`. Integer 1 to 1000000; `0` turns the limit off; an invalid value stops the start. |
+| `ABOARD_ATTACHMENT_MAX_PER_CARD` | `100` | From the next version. Maximum attachments per card (files on the card and on its comments); beyond that the server answers `422`. Board-wide attachments (background, avatars) are not counted. Files can only be uploaded to cards that are in the saved board state; an unknown card gets `404`. Integer 1 to 1000000; `0` turns the limit off; an invalid value stops the start. |
+| `ABOARD_ATTACHMENT_MB_PER_HOUR` | `2048` | From the next version. Maximum amount in megabytes that may be uploaded per board and hour (card, comment and board attachments together); once it is reached, the server answers `429` with `Retry-After`. What was saved is counted; the upload that crosses the limit still goes through. Integer 1 to 1000000; `0` turns the limit off; an invalid value stops the start. |
 | `ABOARD_PUBLIC_BASE_URL` | empty | Public address of the board, e.g. `https://board.example.org`. The server builds links in notification mails and in replies to agent tools from it. Empty: no links. Only `http`/`https`, without credentials, query or fragment; an invalid value does not stop the start, but switches the links off and appears as a warning in the log. **With the built-in login switched on (`ABOARD_AUTH_MODE=builtin` or `ABOARD_ANMELDUNG=oidc`) it is mandatory, must be `https://` and must not carry a path** (it forms the callback address `<base>/anmeldung/rueckruf` or `<base>/anmeldung/rueckruf/<abbreviation>`, which the server serves at the root); otherwise the start aborts. |
 | `ABOARD_SCHEMA_NEUER_ZULASSEN` | empty | Emergency switch: with `1` the server also starts on a database that a newer program version has already converted (with a warning). Without it, the start aborts in this case. Intended only for going back to an older version without a matching backup, see [Container](container.md). |
 | `ABOARD_UHR_PRUEFUNG` | `an` | Time-limited deletion (logs, histories, backup rotation) and the claiming of cards by agents only run if the operating system reports the clock as synchronized. `aus` switches this check off, only for systems without a time service whose clock is correct anyway. Other values stop the start. |
+
+What the three upload limits do and do not limit (from the next version): They apply to files uploaded through the interface or the REST API, per board. Anyone with write access to a board can keep using space within these limits; there is no overall limit on storage. Attachments of incoming mails are not counted: for them `IMAP_MAX_MAIL_SIZE_MB`, `IMAP_MAX_ATTACHMENT_SIZE_MB` and `IMAP_RATE_LIMIT_PER_HOUR` apply (per sender, not per board; a sender with changing addresses gets around it). An upload is not checked and counted in one step; simultaneous uploads can exceed a limit by a few files.
 
 ### Retention periods
 
@@ -149,7 +154,7 @@ then has no effect.
 | `SMTP_PASS` | empty | **Secret.** Password at the mail server. Only taken over if `ABOARD_SECRET_KEY` is set, otherwise skipped with a warning. |
 | `SMTP_FROM` | empty | Sender address. |
 | `SMTP_FROM_NAME` | empty | Sender name. |
-| `SMTP_STARTTLS` | `true` | Encryption via STARTTLS; `false` switches it off. |
+| `SMTP_STARTTLS` | `true` | Encryption via STARTTLS; `false` switches it off, which only works with a mail server on the same machine: SMTP without STARTTLS only to exactly `localhost`, `127.0.0.1` or `::1` (other spellings such as `127.0.0.2` are rejected by Go's sign-in), IMAP without STARTTLS to any loopback address (`127.x.x.x`, `::1`, `localhost`). |
 | `IMAP_ENABLED` | `false` | `true` switches the mail intake on. |
 | `IMAP_HOST` | empty | Mailbox server for the mail intake. |
 | `IMAP_PORT` | `993` | Port of the mailbox server. |
@@ -255,6 +260,16 @@ you create an external copy) and `ABOARD_ACL_DOMAINS` (only domains from it take
 | Variable | Default | Meaning |
 |---|---|---|
 | `ABOARD_SCHLEUSE_PDF_KIND` | empty | **Internal, do not set.** Marks the helper process that the server itself starts to read text from PDF files. Only effective together with an internal start argument; in the environment of the server the variable has no effect. |
+
+## Content-Security-Policy
+
+The server delivers the interface with a fixed Content-Security-Policy:
+`default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'`.
+The browser therefore blocks scripts that do not come from the aBoard server itself (including inline scripts),
+connections from the interface to other addresses, and embedding the interface in other sites.
+The policy is not configurable. Does this affect you? Yes, if a reverse proxy or security software in front of
+aBoard injects scripts into the pages (for example analytics or banner scripts): they no longer run, and the
+browser reports a CSP violation in the console. Change the proxy (do not inject), not aBoard.
 
 ## Note on the Compose file
 

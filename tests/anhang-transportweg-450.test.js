@@ -132,7 +132,8 @@ function codeOhneKommentare(pfad) {
    `humanSize`, `safeMime` und `BASE64_FAKTOR` stehen bewusst NICHT hier: das
    sind reine Rechen-/Formatier-Operationen ohne Bezug zum Speicherort. */
 const ERLAUBTE_DIREKTIMPORTE = new Set([
-  'verkleinereBild', 'humanSize', 'safeMime', 'BASE64_FAKTOR',
+  /* F-3166 (#1241): `uploadFehlerText` rechnet nur auf dem Fehlerobjekt, kein Transport. */
+  'verkleinereBild', 'uploadFehlerText', 'humanSize', 'safeMime', 'BASE64_FAKTOR',
   'BG_MAX_KANTE', 'BG_JPEG_QUALITAET', 'ATTACHMENTS_DIR',
   /* Karte #467 — beide transport-frei, aus unterschiedlichen Gründen:
      `thumbnailUrl` rechnet ausschliesslich auf dem Anhang-OBJEKT (base64-Feld

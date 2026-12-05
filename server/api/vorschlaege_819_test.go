@@ -77,7 +77,7 @@ func TestVorschlag819_UnklarerAusgangImHandler(t *testing.T) {
 	if _, err := e.db.Exec(`UPDATE boards SET state_json = '{' WHERE id = 'b1'`); err != nil {
 		t.Fatal(err)
 	}
-	s, b := e.bestaetige(t, "anna@firma.de", v)
+	s, b := e.bestaetige(t, "anna@firma.example.org", v)
 	if s != http.StatusInternalServerError {
 		t.Fatalf("Status %d, erwartet 500: %s", s, b)
 	}
@@ -98,7 +98,7 @@ func TestVorschlag819_AbgebrochenerBrowser(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if s, b := e.bapi.VorschlagAusfuehrenFuerTest(ctx, "b1", "anna@firma.de", gespeichert); s != http.StatusOK {
+	if s, b := e.bapi.VorschlagAusfuehrenFuerTest(ctx, "b1", "anna@firma.example.org", gespeichert); s != http.StatusOK {
 		t.Fatalf("Ausführung mit abgebrochener Anfrage: %d %s", s, b)
 	}
 	if k := e.karte783(t, "b1", "k1"); !strings.Contains(fmt.Sprint(k["comments"]), "trotz Abbruch") {

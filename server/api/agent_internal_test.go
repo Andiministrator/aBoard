@@ -148,7 +148,7 @@ func TestAgentZugang_Antworten(t *testing.T) {
 		if f.auth != "" {
 			r.Header.Set("Authorization", f.auth)
 		}
-		r.Header.Set("Remote-User", "chef@firma.de")
+		r.Header.Set("Remote-User", "chef@firma.example.org")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		if w.Code != f.status {

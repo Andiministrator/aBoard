@@ -94,7 +94,7 @@ describeServer('F-1730 — spätes Nachladen von „Owner setzen“', () => {
     const gate = new Promise(r => { frei = r })
     return {
       frei,
-      p: { getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } }, mitgliederNamen: async () => ['Anna', 'Mia'] },
+      p: { getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } }, mitgliederNamen: async () => ['Anna', 'Mia'] },
     }
   }
   const texte = (m) => [...m.querySelectorAll('.bulk-dropdown-item')].map(e => e.textContent)
@@ -168,7 +168,7 @@ describeServer('F-1763/F-1764 — Owner-Menü: Antworten ordnen, Ergänzen vor d
 
   it('F-1776: Ergänzen sortiert in eine vorhandene Personengruppe ein (Mia vor Zora, vor dem Claude-Kopf)', async () => {
     let frei; const gate = new Promise(r => { frei = r })
-    serverModus({ getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } }, mitgliederNamen: async () => ['Mia'] })
+    serverModus({ getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } }, mitgliederNamen: async () => ['Mia'] })
     const b = brd('b1', 'Zora'); b.sprints[0].cards.push(card({ id: 'c2', displayId: 2, owner: 'Claude Opus' }))
     zeige(b)
     const { btn, m } = menue()
@@ -184,7 +184,7 @@ describeServer('F-1763/F-1764 — Owner-Menü: Antworten ordnen, Ergänzen vor d
 
   it('F-1764: Ergänzen bei Fokus im Menü fügt Personen sortiert vor „── Claude-Modelle“ ein', async () => {
     let frei; const gate = new Promise(r => { frei = r })
-    serverModus({ getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } }, mitgliederNamen: async () => ['Anna', 'Mia'] })
+    serverModus({ getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } }, mitgliederNamen: async () => ['Anna', 'Mia'] })
     zeige(brd('b1', 'Claude Opus'))
     const { btn, m } = menue()
     btn.click(); await warte()
@@ -203,7 +203,7 @@ describeServer('F-1763/F-1764 — Owner-Menü: Antworten ordnen, Ergänzen vor d
     /* Je Öffnen ruft der Aufbau getCurrentUser mehrfach; die Tore werden je Lauf gruppiert. */
     const tore = { 1: [], 2: [] }; let nr = 1; let welche = 1
     serverModus({
-      getCurrentUser: () => { const mein = nr; return new Promise(r => tore[mein].push(() => { welche = mein; r({ name: 'Anna', email: 'a@f.de' }) })) },
+      getCurrentUser: () => { const mein = nr; return new Promise(r => tore[mein].push(() => { welche = mein; r({ name: 'Anna', email: 'a@f.example.org' }) })) },
       mitgliederNamen: async () => (welche === 1 ? ['AlteMia'] : ['NeueMia']),
     })
     const oeffne = (lauf) => tore[lauf].forEach(f => f())
@@ -223,7 +223,7 @@ describeServer('F-1763/F-1764 — Owner-Menü: Antworten ordnen, Ergänzen vor d
   it('F-1763: Antwort vom alten Board überschreibt nach dem Boardwechsel das Menü des neuen nicht', async () => {
     const tore = { 1: [], 2: [] }; let nr = 1 /* Tore je Lauf gruppiert (mehrere getCurrentUser je Öffnen) */
     serverModus({
-      getCurrentUser: () => { const mein = nr; return new Promise(r => tore[mein].push(() => r({ name: 'Anna', email: 'a@f.de' }))) },
+      getCurrentUser: () => { const mein = nr; return new Promise(r => tore[mein].push(() => r({ name: 'Anna', email: 'a@f.example.org' }))) },
       mitgliederNamen: async (id) => (id === 'A' ? ['AlterKollege'] : ['NeuKollege']),
     })
     zeige(brd('A', 'Zora'))
@@ -244,7 +244,7 @@ describeServer('F-1763/F-1764 — Owner-Menü: Antworten ordnen, Ergänzen vor d
   it('F-1763: Menü bleibt offen, Board wechselt ohne neues Öffnen — die späte Antwort des alten Boards wird verworfen', async () => {
     const tore = []
     serverModus({
-      getCurrentUser: () => new Promise(r => tore.push(() => r({ name: 'Anna', email: 'a@f.de' }))),
+      getCurrentUser: () => new Promise(r => tore.push(() => r({ name: 'Anna', email: 'a@f.example.org' }))),
       mitgliederNamen: async () => ['AlterKollege'],
     })
     zeige(brd('A', 'Zora'))

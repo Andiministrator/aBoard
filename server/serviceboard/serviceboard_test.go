@@ -131,7 +131,7 @@ func TestLoadConfig_ReadsStoreOverrides(t *testing.T) {
 // F-1862: Ein ungültiger ABOARD_BOOTSTRAP_OWNER landet nicht als Owner im ACL
 // des Service-Boards — dieselbe Prüfung wie beim Default-Board.
 func TestSeed_UngueltigerBootstrapOwnerKeinACLEintrag(t *testing.T) {
-	for _, wert := range []string{"tippfehler", "@firma.de"} {
+	for _, wert := range []string{"tippfehler", "@firma.example.org"} {
 		t.Run(wert, func(t *testing.T) {
 			t.Setenv(storage.BootstrapOwnerEnv, wert)
 			ctx, boards, acl, _ := openTestDB(t)
@@ -150,12 +150,12 @@ func TestSeed_UngueltigerBootstrapOwnerKeinACLEintrag(t *testing.T) {
 		})
 	}
 	t.Run("gültig", func(t *testing.T) {
-		t.Setenv(storage.BootstrapOwnerEnv, "Chefin@Firma.de")
+		t.Setenv(storage.BootstrapOwnerEnv, "Chefin@firma.example.org")
 		ctx, boards, acl, _ := openTestDB(t)
 		if err := Seed(ctx, boards, acl, Config{Enabled: true, Title: "Service"}, func(string, ...any) {}); err != nil {
 			t.Fatalf("Seed: %v", err)
 		}
-		if role, found, _ := acl.GetRole(ctx, storage.ServiceBoardID, "chefin@firma.de"); !found || role != storage.RoleOwner {
+		if role, found, _ := acl.GetRole(ctx, storage.ServiceBoardID, "chefin@firma.example.org"); !found || role != storage.RoleOwner {
 			t.Fatalf("gültige Adresse muss Owner werden (found=%v role=%q)", found, role)
 		}
 	})

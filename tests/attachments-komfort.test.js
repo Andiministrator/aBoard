@@ -121,13 +121,11 @@ describe('Markdown.setAttachmentResolver', () => {
     const resolver = vi.fn(() => Promise.resolve('blob:mock'))
     Markdown.setAttachmentResolver(resolver)
     const container = Markdown.render('![katze](https://example.com/cat.png)')
-    /* Seit ADR-0122 lädt ein fremder Host nicht von selbst — erst der Klick
-       macht daraus ein <img>. Die Aussage dieses Tests ist davon unberührt:
-       Es ist und bleibt kein Anhang. */
-    container.querySelector('a.md-ext-img').click()
-    const img = container.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img.dataset.attachmentId).toBeUndefined()
+    /* Seit ADR-0122 lädt ein fremder Host nicht von selbst, seit F-3134
+       (Variante B) auch nicht per Klick: der Platzhalter ist ein Link in
+       neuen Tab. Es ist und bleibt kein Anhang. */
+    expect(container.querySelector('a.md-ext-img')).not.toBeNull()
+    expect(container.querySelector('img')).toBeNull()
     expect(resolver).not.toHaveBeenCalled()
   })
 
@@ -188,7 +186,7 @@ describe('Inline: Bild ![alt](src) vs. Link [text](url)', () => {
     expect(container.querySelector('img')).toBeNull()
   })
 
-  it('![alt](https://...) wird <img>, kein <a>', () => {
+  it('![alt](https://...) wird ein Platzhalter-Link, kein <img> (F-3134)', () => {
     const container = Markdown.render('![logo](https://example.com/logo.png)')
     /* ADR-0122: externes Ziel → erst Platzhalter, nach dem Klick das Bild.
        Der Platzhalter selbst IST seit dem Sprint-61-Kritiker ein `<a>` —
@@ -196,12 +194,11 @@ describe('Inline: Bild ![alt](src) vs. Link [text](url)', () => {
        Event-Listener verlorengehen. Er trägt deshalb die Klasse
        `md-ext-img`; die Aussage dieses Tests bezieht sich auf das, was aus
        dem Bild-Markdown am Ende WIRD. */
-    expect(container.querySelector('a.md-ext-img')).not.toBeNull()
-    container.querySelector('a.md-ext-img').click()
-    const img = container.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img.alt).toBe('logo')
-    expect(container.querySelector('a'), 'nach dem Laden darf kein Link mehr stehen').toBeNull()
+    const platz = container.querySelector('a.md-ext-img')
+    expect(platz).not.toBeNull()
+    expect(platz.getAttribute('target')).toBe('_blank')
+    expect(platz.dataset.alt).toBe('logo')
+    expect(container.querySelector('img'), 'fremde Bilder laden nie in die Seite').toBeNull()
   })
 
   it('![alt](attachment://<uuid>) wird <img> mit data-attachment-id', () => {
@@ -225,10 +222,10 @@ describe('Inline: Bild ![alt](src) vs. Link [text](url)', () => {
 
   it('Leerer alt-Text ist erlaubt', () => {
     const container = Markdown.render('![](https://example.com/img.png)')
-    container.querySelector('a.md-ext-img').click()  /* ADR-0122 */
-    const img = container.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img.alt).toBe('')
+    const platz = container.querySelector('a.md-ext-img')  /* ADR-0122, F-3134 */
+    expect(platz).not.toBeNull()
+    expect(platz.dataset.alt).toBeUndefined()
+    expect(container.querySelector('img')).toBeNull()
   })
 })
 

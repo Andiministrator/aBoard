@@ -23,10 +23,10 @@ func TestAgent670_VorschlagNurAlsProjektToken(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.de', 'owner', '2026-01-01')`); err != nil {
+	if _, err := db.Exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.example.org', 'owner', '2026-01-01')`); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewAgentTokenRepo(db)

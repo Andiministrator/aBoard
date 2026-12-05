@@ -60,7 +60,8 @@ func BlocklistFilter(ctx context.Context, repo *storage.SpamRepo) IngestFilter {
 	}
 }
 
-// RateLimitFilter limitiert auf maxPerHour Mails pro Sender-Adresse.
+// RateLimitFilter limitiert auf maxPerHour Mails pro Sender-Adresse; Mails
+// ohne Absender teilen sich einen Schlüssel (F-3127).
 // Sliding-Window in-memory (kein DB-State, Reset bei Worker-Restart akzeptiert).
 // Bei Überschreitung: skip=true mit reason="rate-limit:…".
 //
@@ -105,7 +106,10 @@ func (rl *rateLimiter) now() time.Time {
 }
 
 func (rl *rateLimiter) check(p *ParsedMail) (string, bool) {
-	if p == nil || p.From == "" {
+	// F-3127: Ein leerer From (fehlend oder ungültig, F-3130) zählt als
+	// eigener Schlüssel "" — alle Mails ohne gültigen Absender teilen sich ein
+	// Kontingent. Bisher kehrte die Prüfung hier zurück, die Bremse griff nie.
+	if p == nil {
 		return "", false
 	}
 	rl.mu.Lock()
@@ -146,7 +150,11 @@ func (rl *rateLimiter) check(p *ParsedMail) (string, bool) {
 		// Nicht eintragen — sonst kann der Sender den Counter durch Spam
 		// weiter hochziehen, obwohl er bereits geblockt ist.
 		rl.seen[p.From] = kept
-		return "rate-limit: " + p.From, true
+		wer := p.From
+		if wer == "" {
+			wer = "(ohne Absender)"
+		}
+		return "rate-limit: " + wer, true
 	}
 	kept = append(kept, now)
 	rl.seen[p.From] = kept

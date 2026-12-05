@@ -100,7 +100,7 @@ describe('VO-1/VO-2 — Bulk-Menüs: Aufbau nur beim Öffnen, geschlossen nicht 
 })
 
 /* ── VO-3 / VO-4 / VO-10 / VO-12 — Modal ──────────────────────────── */
-const anna = { getCurrentUser: async () => ({ name: 'Anna', email: 'anna@f.de' }), mitgliederNamen: async () => ['Anna', 'Bea'] }
+const anna = { getCurrentUser: async () => ({ name: 'Anna', email: 'anna@f.example.org' }), mitgliederNamen: async () => ['Anna', 'Bea'] }
 function serverModus(plugin) {
   vi.spyOn(Profile, 'has').mockImplementation(k => k === 'feature.restStorage')
   vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue(plugin)
@@ -116,7 +116,7 @@ describeServer('VO-3 — Wache gen === bearbeiterGen && currentCard.id === card.
   it('nur `gen` schützt: A öffnen, schließen, A erneut öffnen, dann kommt die ERSTE Antwort', async () => {
     const tore = []
     serverModus({
-      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }),
+      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }),
       mitgliederNamen: () => new Promise(r => tore.push(r)),
     })
     const b = board()
@@ -134,7 +134,7 @@ describeServer('VO-3 — Wache gen === bearbeiterGen && currentCard.id === card.
   it('nur `currentCard` schützt: Karte schließen (gen bleibt gleich), dann kommt die Antwort', async () => {
     const tore = []
     serverModus({
-      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }),
+      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }),
       mitgliederNamen: () => new Promise(r => tore.push(r)),
     })
     const ov = open(card({ id: 'A', owner: 'Anna' }), board()); await warte()
@@ -151,7 +151,7 @@ describeServer('VO-4 — Nicht-Server-Pfad von open() verwirft späte Server-Ant
     const gate = new Promise(r => { frei = r })
     const sp = vi.spyOn(Profile, 'has').mockImplementation(k => k === 'feature.restStorage')
     vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue({
-      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }),
+      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }),
       mitgliederNamen: async () => { await gate; return ['Anna', 'Spaet'] },
     })
     const b = board()

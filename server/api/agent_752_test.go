@@ -348,7 +348,7 @@ func TestAgent752_RollenMatrix(t *testing.T) {
 		return k
 	}
 	// Personen-Tokens brauchen die Person in users (Rolle aus der ACL).
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	personEditor := anlegen(storage.AgentTokenAnlage{Name: "anna-b1", BoardID: "b1", UserID: "u-anna", Role: storage.AgentRolleEditor, CreatedBy: "cli"})
@@ -368,9 +368,9 @@ func TestAgent752_RollenMatrix(t *testing.T) {
 		"person-editor/fremd":           {personEditor, "", "b3", "anna-b1"},
 		"person-viewer/eigen":           {personViewer, "", "b1", "anna-b1-lesen"},
 		"person-owner/eigen":            {personOwner, "", "b2", "anna-b2"},
-		"delegiert-editor/eigen":        {e.token, "anna@firma.de", "b1", "open-webui"},
-		"delegiert-editor/fremd":        {e.token, "anna@firma.de", "b3", "open-webui"},
-		"delegiert-viewer/eigen":        {e.token, "cora@extern.de", "b1", "open-webui"},
+		"delegiert-editor/eigen":        {e.token, "anna@firma.example.org", "b1", "open-webui"},
+		"delegiert-editor/fremd":        {e.token, "anna@firma.example.org", "b3", "open-webui"},
+		"delegiert-viewer/eigen":        {e.token, "cora@extern.example.org", "b1", "open-webui"},
 		"vorschlag/eigen":               {e.vorschlg, "", "b1", "recherche"},
 		"mehrere-editor/liste":          {mehrEditor, "", "b1", "anna-mehrere-0"},
 		"mehrere-editor/nicht-in-liste": {mehrEditor, "", "b2", "anna-mehrere-0"},

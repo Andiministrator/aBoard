@@ -31,6 +31,7 @@ func withSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "same-origin") // F-3134
 		w.Header().Set("Content-Security-Policy", FrameAncestorsPolicy)
 		next.ServeHTTP(w, r)
 	})

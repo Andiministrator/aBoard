@@ -64,7 +64,7 @@ func liste(t *testing.T) []Namenseintrag {
 	l.Person("User")
 	l.Person("external:kunde@kunde.example")
 	l.Email("anna@example.com")
-	l.Email("@firma.de")
+	l.Email("@firma.example.org")
 	l.Board("Projekt Sonnenblume")
 	return l.Eintraege()
 }
@@ -77,16 +77,16 @@ func TestFesteStufe(t *testing.T) {
 		"ANNA  müller und anna müller schrieben an anna@example.com.",
 		"Müller meint: Annabelle bleibt (kein Name aus der Liste).",
 		"Bert sagt, Schmidt sei krank; Klein auch.",
-		"Claude Opus half. Siehe https://intern.firma.de/u/anna?x=1. Und www.beispiel.de",
+		"Claude Opus half. Siehe https://intern.firma.example.org/u/anna?x=1. Und www.example.org",
 		"IBAN DE89 3704 0044 0532 0130 00, Tel. +49 170 1234567 oder 030/12345678.",
-		"Projekt Sonnenblume läuft bei firma.de; kunde@kunde.example fragt.",
+		"Projekt Sonnenblume läuft bei firma.example.org; kunde@kunde.example fragt.",
 		"Version 1.2.3 vom 2026-10-04 bleibt.",
 	}, "\n")
 	p := NeuerPseudonymisierer(text)
 	p.FesteStufe(liste(t))
 	got := p.Text()
-	for _, weg := range []string{"ANNA", "anna", "Müller", "müller", "Schmidt", "Klein", "Bert", "intern.firma.de",
-		"www.beispiel.de", "DE89", "1234567", "12345678", "Sonnenblume", "firma.de", "kunde@kunde.example"} {
+	for _, weg := range []string{"ANNA", "anna", "Müller", "müller", "Schmidt", "Klein", "Bert", "intern.firma.example.org",
+		"www.example.org", "DE89", "1234567", "12345678", "Sonnenblume", "firma.example.org", "kunde@kunde.example"} {
 		if strings.Contains(got, weg) {
 			t.Errorf("%q steht noch im Text:\n%s", weg, got)
 		}

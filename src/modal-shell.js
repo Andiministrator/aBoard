@@ -89,7 +89,7 @@ function _ensureSettingsVariantStyles() {
   const style = document.createElement('style');
   style.setAttribute('data-aboard', 'modal-shell-settings-variant');
   style.textContent = '.modal-overlay--settings{z-index:11000;align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px}.modal--settings{min-width:540px;max-width:760px;width:100%}';
-  document.head.appendChild(style);
+  document.head.append(style);
 }
 
 /**
@@ -167,28 +167,28 @@ export function createModal(opts) {
   const titleEl = document.createElement('h2');
   titleEl.className = 'modal-dialog-title';
   titleEl.id = titleId;
-  header.appendChild(titleEl);
+  header.append(titleEl);
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'btn-modal-close';
   closeBtn.type = 'button';
   closeBtn.textContent = '✕';
   closeBtn.setAttribute('aria-label', closeAriaLabel);
-  header.appendChild(closeBtn);
-  panel.appendChild(header);
+  header.append(closeBtn);
+  panel.append(header);
 
   const body = document.createElement('div');
   body.className = extraBodyClass ? `modal-body ${extraBodyClass}` : 'modal-body';
-  panel.appendChild(body);
+  panel.append(body);
 
   let footerEl = null;
   if (footer) {
     footerEl = document.createElement('div');
     footerEl.className = 'modal-actions';
-    panel.appendChild(footerEl);
+    panel.append(footerEl);
   }
 
-  overlay.appendChild(panel);
+  overlay.append(panel);
 
   let prevFocus = null;
   let keyHandler = null;
@@ -289,7 +289,7 @@ export function createModal(opts) {
        sind Eigenschaften des Elements selbst, nicht von der Position unter
        `body` abgeleitet — dieselbe Transition läuft an der neuen Position
        unverändert weiter. */
-    document.body.appendChild(overlay);
+    document.body.append(overlay);
     prevFocus = captureFocus();
     overlay.setAttribute('aria-hidden', 'false');
     /* F-754: Einblend-Animation — beim ALLERERSTEN Öffnen hatte der Browser

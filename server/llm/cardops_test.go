@@ -43,7 +43,7 @@ func TestAddLLMReply_AppendsCommentAndActivity(t *testing.T) {
 		Body:            "## Antwort\n\nIch denke...",
 		Created:         "2026-05-23T12:00:00Z",
 		ActivityTS:      "2026-05-23T12:00:00Z",
-		ActivityActor:   "alice@x.de",
+		ActivityActor:   "alice@x.example.org",
 		Provider:        "anthropic",
 		Model:           "claude-opus-4-7",
 		InputTokens:     1234,
@@ -72,8 +72,8 @@ func TestAddLLMReply_AppendsCommentAndActivity(t *testing.T) {
 		t.Errorf("comment.text falsch: %v", cm["text"])
 	}
 	// ADR-0136 §1: Die Antwort gehört der Person, die gefragt hat.
-	if cm["authorEmail"] != "alice@x.de" {
-		t.Errorf("comment.authorEmail: %v, erwartet alice@x.de", cm["authorEmail"])
+	if cm["authorEmail"] != "alice@x.example.org" {
+		t.Errorf("comment.authorEmail: %v, erwartet alice@x.example.org", cm["authorEmail"])
 	}
 
 	activity := card["activity"].([]any)
@@ -112,7 +112,7 @@ func TestAddLLMReply_IdempotentSameCommentID(t *testing.T) {
 	p := LLMReplyParams{
 		BoardID: "b1", CardID: "c1", CommentID: "fixed",
 		Author: "🤖", Body: "x", Created: "2026-05-23T12:00:00Z",
-		ActivityTS: "2026-05-23T12:00:00Z", ActivityActor: "a@x.de",
+		ActivityTS: "2026-05-23T12:00:00Z", ActivityActor: "a@x.example.org",
 		Provider: "openai", Model: "gpt-4o",
 	}
 	if err := AddLLMReply(ctx, repo, p); err != nil {

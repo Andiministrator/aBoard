@@ -46,6 +46,14 @@ func neueUmgebung843(t *testing.T, boardIDs ...string) *umgebung843 {
 	}
 	boards := storage.NewBoardRepo(db)
 	for _, id := range boardIDs {
+		// F-3126: Insert lehnt unzulässige IDs ab; F-2325 prüft gerade den
+		// Altbestand mit einer solchen ID — der kommt direkt in die Tabelle.
+		if !storage.GueltigeBoardID(id) {
+			if _, err := db.ExecContext(ctx, `INSERT INTO boards (id, title, version, state_json, updated_at, created_at) VALUES (?, ?, '2', '{}', 1, 1)`, id, "B "+id); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
 		if _, err := boards.Insert(ctx, id, "B "+id, "2", []byte(`{}`)); err != nil {
 			t.Fatal(err)
 		}

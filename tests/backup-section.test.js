@@ -32,24 +32,24 @@ function pluginStub({ user, acl }) {
 
 describe('#335 — darfBackupSehen: wer die Sektion sieht', () => {
   const acl = [
-    { email: 'chef@x.de', role: 'owner' },
-    { email: 'gast@x.de', role: 'viewer' },
+    { email: 'chef@x.example.org', role: 'owner' },
+    { email: 'gast@x.example.org', role: 'viewer' },
   ];
 
   it('Eigentümer laut ACL: ja', () => {
-    expect(darfBackupSehen({ email: 'chef@x.de' }, acl)).toBe(true);
+    expect(darfBackupSehen({ email: 'chef@x.example.org' }, acl)).toBe(true);
   });
 
   it('Nicht-Eigentümer (viewer): nein', () => {
-    expect(darfBackupSehen({ email: 'gast@x.de' }, acl)).toBe(false);
+    expect(darfBackupSehen({ email: 'gast@x.example.org' }, acl)).toBe(false);
   });
 
   it('Nutzer ohne ACL-Eintrag: nein', () => {
-    expect(darfBackupSehen({ email: 'fremd@x.de' }, acl)).toBe(false);
+    expect(darfBackupSehen({ email: 'fremd@x.example.org' }, acl)).toBe(false);
   });
 
   it('Server-Admin ohne ACL-Eintrag: ja', () => {
-    expect(darfBackupSehen({ email: 'admin@x.de', is_admin: true }, acl)).toBe(true);
+    expect(darfBackupSehen({ email: 'admin@x.example.org', is_admin: true }, acl)).toBe(true);
   });
 
   it('Legacy-Bypass (keine Identität): ja — der Server lässt dort jeden durch', () => {
@@ -59,14 +59,14 @@ describe('#335 — darfBackupSehen: wer die Sektion sieht', () => {
 
   it('Gross-/Kleinschreibung und Leerzeichen der Email spielen keine Rolle', () => {
     // Der Server normalisiert Emails (storage.NormalizeEmail); täte die UI
-    // das nicht, sähe ein Eigentümer mit „Chef@X.de" seine eigene Sektion
+    // das nicht, sähe ein Eigentümer mit „Chef@x.example.org" seine eigene Sektion
     // nicht — und niemand käme auf die Idee, dort zu suchen.
-    expect(darfBackupSehen({ email: '  Chef@X.de ' }, acl)).toBe(true);
+    expect(darfBackupSehen({ email: '  Chef@x.example.org ' }, acl)).toBe(true);
   });
 
   it('leere ACL macht aus einem angemeldeten Nicht-Admin keinen Eigentümer', () => {
-    expect(darfBackupSehen({ email: 'chef@x.de' }, [])).toBe(false);
-    expect(darfBackupSehen({ email: 'chef@x.de' }, null)).toBe(false);
+    expect(darfBackupSehen({ email: 'chef@x.example.org' }, [])).toBe(false);
+    expect(darfBackupSehen({ email: 'chef@x.example.org' }, null)).toBe(false);
   });
 });
 
@@ -83,7 +83,7 @@ describe('#335 — Sektion baut sich auf und lädt die Liste', () => {
   });
 
   it('bleibt verborgen, wenn der Nutzer kein Eigentümer ist — und fragt gar nicht erst nach der Liste', async () => {
-    aktiv.mockReturnValue(pluginStub({ user: { email: 'gast@x.de' }, acl: [{ email: 'chef@x.de', role: 'owner' }] }));
+    aktiv.mockReturnValue(pluginStub({ user: { email: 'gast@x.example.org' }, acl: [{ email: 'chef@x.example.org', role: 'owner' }] }));
     const holen = vi.fn(() => antwort({ files: [] }));
     globalThis.fetch = holen;
 
@@ -96,7 +96,7 @@ describe('#335 — Sektion baut sich auf und lädt die Liste', () => {
   });
 
   it('erscheint für den Eigentümer und listet die Backups', async () => {
-    aktiv.mockReturnValue(pluginStub({ user: { email: 'chef@x.de' }, acl: [{ email: 'chef@x.de', role: 'owner' }] }));
+    aktiv.mockReturnValue(pluginStub({ user: { email: 'chef@x.example.org' }, acl: [{ email: 'chef@x.example.org', role: 'owner' }] }));
     globalThis.fetch = vi.fn(() => antwort({
       files: [
         { filename: 'boardbackup-b1-20260820-020000-aaaaaaaa.tar.gz', size: 2048, mtime: '2026-08-20T02:00:00Z', encrypted: false },
@@ -232,7 +232,7 @@ describe('#335 — Sektion baut sich auf und lädt die Liste', () => {
   it('aktualisieren() tut nichts, solange die Sektion verborgen ist', async () => {
     // Sonst würde jedes Öffnen des Dialogs bei einem Nicht-Eigentümer einen
     // 403 provozieren.
-    aktiv.mockReturnValue(pluginStub({ user: { email: 'gast@x.de' }, acl: [] }));
+    aktiv.mockReturnValue(pluginStub({ user: { email: 'gast@x.example.org' }, acl: [] }));
     const holen = vi.fn(() => antwort({ files: [] }));
     globalThis.fetch = holen;
 

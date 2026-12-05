@@ -503,14 +503,14 @@ func TestAnmeldung816_DiscoveryWartezeit(t *testing.T) {
 }
 
 func TestZulassung816_Liste(t *testing.T) {
-	z, err := NeueZulassung(" Anna@Example.com,@Firma.DE; bert@x.org\ncarla@y.org ", "Boss@Example.com")
+	z, err := NeueZulassung(" Anna@Example.com,@Firma.Example.ORG; bert@x.example.net\ncarla@y.example.net ", "Boss@Example.com")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for e, erwartet := range map[string]bool{
-		"anna@example.com": true, "ANNA@example.com ": true, "bert@x.org": true, "carla@y.org": true,
-		"boss@example.com": true, "wer@firma.de": true, "wer@sub.firma.de": false, "wer@firma.de.boese": false,
-		"x@example.com": false, "@firma.de": false, "": false, "firma.de": false,
+		"anna@example.com": true, "ANNA@example.com ": true, "bert@x.example.net": true, "carla@y.example.net": true,
+		"boss@example.com": true, "wer@firma.example.org": true, "wer@sub.firma.example.org": false, "wer@firma.example.org.invalid": false,
+		"x@example.com": false, "@firma.example.org": false, "": false, "firma.example.org": false,
 	} {
 		if z.Erlaubt(e) != erwartet {
 			t.Errorf("Erlaubt(%q) = %v, erwartet %v", e, !erwartet, erwartet)

@@ -32,6 +32,14 @@ Unten in der Seitenleiste steht die Version von aBoard.
 
 **Darstellung:** Kästen sind von Haus aus **eckig**. Unter Benutzer-Einstellungen stellst du Ecken (abgerundet oder eckig), Schrift (System, Serif, Monospace) und Akzentfarbe (Petrol, Blau, Grün, Violett, Graphit) ein. Die Auswahl wirkt sofort als Vorschau; „Abbrechen“ nimmt sie zurück. Sie gilt für dieses Gerät und diesen Browser, nicht für alle am Board.
 
+**Theme-Datei:** Wer Farben genauer festlegen will, lädt unter Benutzer-Einstellungen → „Theme-Datei“ → **Laden…** eine kleine JSON-Datei (Vorlage: [beispiel-theme.json](beispiel-theme.json)). Sie wirkt sofort und bleibt auf diesem Gerät; **Zurücksetzen** entfernt sie wieder. Erlaubt sind nur diese Schlüssel: `aboardTheme` (immer `1`), `light` und `dark` mit den Farben `bg`, `surface`, `surface-2`, `border`, `text`, `text-muted`, `accent`, `accent-btn`, `accent-dim` (jede Farbe nur als `#rgb` oder `#rrggbb`), dazu `font` (`system`, `serif`, `mono`) und `corners` (`square`, `round`). Fehlende Farben behalten ihr Aussehen. Ist etwas anderes in der Datei, wird sie ganz abgelehnt, und die Meldung nennt den Schlüssel. Schrift und Ecken aus der Datei werden zu deinen Einstellungen oben und lassen sich danach wieder ändern; die Farben der Datei gehen der Akzentfarbe vor. Bei sehr wenig Kontrast zwischen Text und Hintergrund kommt ein Hinweis. Im Projekt-Modus gilt außerdem eine `aboard-theme.json` neben `aboard-sync.json` für alle, die keine eigene Theme-Datei geladen haben (nur ihre Farben).
+
+```json
+{ "aboardTheme": 1, "light": { "bg": "#f4f1ea", "accent": "#8a4b14" }, "dark": { "bg": "#1b1712" }, "corners": "round" }
+```
+
+**Projekt-Theme ausschalten:** Liegt im Projektordner eine `aboard-theme.json`, gilt sie für alle, die den Ordner öffnen. Wer sie auf dem eigenen Gerät nicht möchte, nimmt in den Benutzer-Einstellungen den Haken bei **„Projekt-Theme verwenden (aboard-theme.json)“** heraus. Eine abgelehnte oder kontrastarme Projekt-Datei meldet sich einmal je Inhalt.
+
 ## Spalten
 
 Ein frisches Board hat vier Spalten: **Backlog → Ready → In Arbeit → Erledigt**.
@@ -87,7 +95,7 @@ Ein Klick auf eine Karte öffnet sie. Das Fenster hat mehrere Reiter:
 
 Darunter stehen die Felder der Karte (siehe nächster Abschnitt). Beim Schließen des Fensters speichert aBoard die Änderungen automatisch.
 
-**Beschreibung:** Sie öffnet sich im Lesemodus. Der Knopf **✏** (Hinweis „Bearbeiten“) schaltet in den Bearbeitungsmodus: Ein Klick auf einen Absatz macht ihn editierbar, eine Werkzeugleiste hilft beim Formatieren (`Strg+B` fett, `Strg+I` kursiv, Überschriften, Listen, Checklisten, Links, Zitate). **„✓ Fertig“** schaltet zurück. Häkchen in Checklisten lassen sich auch im Lesemodus setzen. Bilder von fremden Servern lädt aBoard erst nach einem Klick, damit nichts unbemerkt ins Netz geht.
+**Beschreibung:** Sie öffnet sich im Lesemodus. Der Knopf **✏** (Hinweis „Bearbeiten“) schaltet in den Bearbeitungsmodus: Ein Klick auf einen Absatz macht ihn editierbar, eine Werkzeugleiste hilft beim Formatieren (`Strg+B` fett, `Strg+I` kursiv, Überschriften, Listen, Checklisten, Links, Zitate). **„✓ Fertig“** schaltet zurück. Häkchen in Checklisten lassen sich auch im Lesemodus setzen. Bilder von fremden Servern lädt aBoard nicht selbst: Es zeigt einen Platzhalter mit dem Servernamen, und ein Klick darauf öffnet das Bild in einem neuen Browser-Tab, damit nichts unbemerkt ins Netz geht.
 
 **Export einer Karte:** Das Menü „📄 Export“ im Karten-Fenster druckt die Karte bzw. speichert sie als PDF, speichert sie als Markdown oder öffnet eine E-Mail mit ihrem Inhalt.
 

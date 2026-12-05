@@ -1,18 +1,17 @@
 package mail
 
-// match.go — Ticket-Tag-Erkennung + Server-weite Karten-Suche (#295, ADR-0093 §4).
+// match.go — Ticket-Tag-Erkennung + Karten-Suche im Service-Board (#295,
+// ADR-0093 §4, Nachtrag 2026-12-03).
 //
-// Erkennung läuft in zwei Stufen:
-//   1. Subject-Match auf `[aBoard #NNN]` (case-insensitive)
-//   2. Body-Fallback (erste Übereinstimmung im Body)
-//
-// Karten-Lookup iteriert alle Boards (BoardRepo.List) und parst deren
-// state_json — die erste Karte mit `displayId === N` gewinnt. Eindeutigkeits-
-// Caveat akzeptiert (ADR-0093 §4, Maintainer-Entscheid 2026-05-20).
+// F-3127: Der Tag `[aBoard #NNN]` zählt nur im Betreff (kein Rückgriff auf den
+// Mail-Text mehr), und die Karte wird nur im Service-Board gesucht — nicht mehr
+// in allen Boards. Ob die Mail als Kommentar angehängt werden darf, entscheidet
+// zusätzlich der Absenderabgleich in processor.go.
 
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -24,15 +23,14 @@ import (
 // Whitespace toleriert).
 var ticketTagRE = regexp.MustCompile(`(?i)\[aBoard\s+#(\d+)\]`)
 
-// FindTicketID sucht im Subject und (Fallback) im Body nach einem Ticket-Tag.
-// Liefert (displayId, true) bei Treffer, sonst (0, false).
-func FindTicketID(subject, body string) (int, bool) {
+// FindTicketID sucht im Subject nach einem Ticket-Tag. Liefert
+// (displayId, true) bei Treffer, sonst (0, false).
+//
+// F-3127: Der zweite Parameter (Mail-Text) wird bewusst nicht mehr
+// ausgewertet — ein Tag im Text genügte bisher für die Zuordnung. Er bleibt in
+// der Signatur, damit bestehende Aufrufer unverändert bleiben.
+func FindTicketID(subject, _ string) (int, bool) {
 	if m := ticketTagRE.FindStringSubmatch(subject); m != nil {
-		if n, err := strconv.Atoi(m[1]); err == nil {
-			return n, true
-		}
-	}
-	if m := ticketTagRE.FindStringSubmatch(body); m != nil {
 		if n, err := strconv.Atoi(m[1]); err == nil {
 			return n, true
 		}
@@ -47,44 +45,31 @@ type CardLocation struct {
 	CardID    string
 	DisplayID int
 	Title     string
+	// SenderEmail ist das Karten-Feld senderEmail (ADR-0093 §10) — die
+	// Adresse, mit der das Ticket eröffnet wurde. Leer bei Karten, die nicht
+	// per Mail entstanden sind (F-3127: dann passt kein Absender).
+	SenderEmail string
 }
 
-// FindCardByDisplayID iteriert alle Boards und liefert die erste Karte mit
-// passender displayId. Bei nichts Gefundenem: nil, nil (kein Fehler — der
-// Caller routet die Mail dann ins Service-Board).
+// FindCardByDisplayID liefert die Karte mit passender displayId aus dem
+// Service-Board. Bei nichts Gefundenem (oder fehlendem Service-Board): nil, nil
+// — der Caller legt die Mail dann als neue Service-Karte an.
 //
-// Eindeutigkeits-Caveat (ADR-0093 §4): displayIds sind pro Board fortlaufend,
-// nicht server-eindeutig. Bei Doppelvergabe gewinnt die alphabetisch erste
-// Board-ID (BoardRepo.List sortiert nach updated_at desc — wir resortieren
-// stable nach ID für deterministisches Verhalten).
+// F-3127: Bis 03.12.2026 lief die Suche über alle Boards (alphabetisch erstes
+// gewann) — eine Mail mit „[aBoard #N]“ landete so auch in Team-Boards.
 func FindCardByDisplayID(ctx context.Context, boards *storage.BoardRepo, displayID int) (*CardLocation, error) {
-	summaries, err := boards.List(ctx)
+	b, err := boards.Get(ctx, storage.ServiceBoardID)
 	if err != nil {
-		return nil, fmt.Errorf("match.FindCardByDisplayID: list: %w", err)
-	}
-	// Stable-Sort nach Board-ID für Determinismus
-	sortedIDs := make([]string, 0, len(summaries))
-	for _, s := range summaries {
-		sortedIDs = append(sortedIDs, s.ID)
-	}
-	// In-place sort (klein genug, kein algorithmus-Aufwand-relevant)
-	for i := 1; i < len(sortedIDs); i++ {
-		for j := i; j > 0 && sortedIDs[j-1] > sortedIDs[j]; j-- {
-			sortedIDs[j-1], sortedIDs[j] = sortedIDs[j], sortedIDs[j-1]
+		if errors.Is(err, storage.ErrBoardNotFound) {
+			return nil, nil
 		}
+		return nil, fmt.Errorf("match.FindCardByDisplayID: service-board: %w", err)
 	}
-
-	for _, boardID := range sortedIDs {
-		b, err := boards.Get(ctx, boardID)
-		if err != nil {
-			continue // Toleriert: Lookup-Fehler stoppt nicht den Worker
-		}
-		loc, found := findCardInState(b.StateJSON, displayID, boardID)
-		if found {
-			return loc, nil
-		}
+	loc, found := findCardInState(b.StateJSON, displayID, storage.ServiceBoardID)
+	if !found {
+		return nil, nil
 	}
-	return nil, nil
+	return loc, nil
 }
 
 // findCardInState parst state_json und sucht nach der Karte. Reine Funktion,
@@ -98,6 +83,7 @@ func findCardInState(stateJSON []byte, displayID int, boardID string) (*CardLoca
 					ID        string  `json:"id"`
 					DisplayID float64 `json:"displayId"`
 					Title     string  `json:"title"`
+					Sender    string  `json:"senderEmail"`
 				} `json:"cards"`
 			} `json:"sprints"`
 		} `json:"board"`
@@ -109,11 +95,12 @@ func findCardInState(stateJSON []byte, displayID int, boardID string) (*CardLoca
 		for _, c := range sp.Cards {
 			if int(c.DisplayID) == displayID {
 				return &CardLocation{
-					BoardID:   boardID,
-					SprintID:  sp.ID,
-					CardID:    c.ID,
-					DisplayID: displayID,
-					Title:     c.Title,
+					BoardID:     boardID,
+					SprintID:    sp.ID,
+					CardID:      c.ID,
+					DisplayID:   displayID,
+					Title:       c.Title,
+					SenderEmail: c.Sender,
 				}, true
 			}
 		}

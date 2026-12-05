@@ -61,14 +61,14 @@ func TestKleinfunde680_IdempotencyKeyNachAblaufUndLoeschen(t *testing.T) {
 	jetzt := mittag
 	zurueck := api.SetzeOpsNowFuerTest(func() time.Time { return jetzt })
 	defer zurueck()
-	s1, b1 := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "tag-1")
+	s1, b1 := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "tag-1")
 	if s1 != http.StatusOK {
 		t.Fatalf("erste Anlage: %d %s", s1, b1)
 	}
 	e.aendereKarte(t, "Mit Schlüssel gelöscht", true)
 	// Fenster abgelaufen, derselbe Tag: nichts neu anlegen.
 	jetzt = mittag.Add(11 * time.Minute)
-	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "tag-1")
+	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "tag-1")
 	if s2 != http.StatusOK || json671(t, b2)["wiederholt"] != true {
 		t.Fatalf("Wiederholung nach dem Löschen: %d %s — erwartet wiederholt, nichts neu", s2, b2)
 	}
@@ -77,7 +77,7 @@ func TestKleinfunde680_IdempotencyKeyNachAblaufUndLoeschen(t *testing.T) {
 	}
 	// Folgetag: neuer Wunsch.
 	jetzt = mittag.Add(24 * time.Hour)
-	s3, b3 := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "tag-1")
+	s3, b3 := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "tag-1")
 	if s3 != http.StatusOK || json671(t, b3)["wiederholt"] != nil {
 		t.Fatalf("am Folgetag nach dem Löschen: %d %s — erwartet neue Karte", s3, b3)
 	}
@@ -92,11 +92,11 @@ func TestKleinfunde680_IdempotencyKeyArchiviertLegtNichtNeuAn(t *testing.T) {
 	e := newEnv671(t, true)
 	pfad := "/werkzeuge/boards/b1/karten"
 	body := `{"titel":"Archiviert mit Schlüssel"}`
-	if s, b := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "arch-1"); s != http.StatusOK {
+	if s, b := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "arch-1"); s != http.StatusOK {
 		t.Fatalf("erste Anlage: %d %s", s, b)
 	}
 	e.aendereKarte(t, "Archiviert mit Schlüssel", false)
-	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "arch-1")
+	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "arch-1")
 	if s2 != http.StatusOK || json671(t, b2)["wiederholt"] != true {
 		t.Fatalf("Wiederholung nach dem Archivieren: %d %s", s2, b2)
 	}
@@ -111,11 +111,11 @@ func TestKleinfunde680_IdempotencyKeyKommentarGeloeschtSchreibtNichtNeu(t *testi
 	e := newEnv671(t, true)
 	pfad := "/werkzeuge/boards/b1/karten/5/kommentare"
 	body := `{"text":"Einmal mit Schlüssel."}`
-	if s, b := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "kom-1"); s != http.StatusOK {
+	if s, b := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "kom-1"); s != http.StatusOK {
 		t.Fatalf("erster Aufruf: %d %s", s, b)
 	}
 	e.loescheKommentare(t, "Im Sprint")
-	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.de", "POST", pfad, body, "Idempotency-Key", "kom-1")
+	s2, b2 := e.rufeMitKopf(t, e.token, "anna@firma.example.org", "POST", pfad, body, "Idempotency-Key", "kom-1")
 	if s2 != http.StatusOK || json671(t, b2)["wiederholt"] != true {
 		t.Fatalf("Wiederholung: %d %s", s2, b2)
 	}
@@ -133,7 +133,7 @@ func TestKleinfunde680_KommentierenKarteInzwischenGeloescht(t *testing.T) {
 	e := newEnv671(t, true)
 	pfad := "/werkzeuge/boards/b1/karten/5/kommentare"
 	body := `{"text":"Karte verschwindet."}`
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", pfad, body); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", pfad, body); s != http.StatusOK {
 		t.Fatalf("erster Aufruf: %d %s", s, b)
 	}
 	e.loescheKommentare(t, "Im Sprint") // Ledger kennt die Op, der Kommentar fehlt
@@ -146,7 +146,7 @@ func TestKleinfunde680_KommentierenKarteInzwischenGeloescht(t *testing.T) {
 		return time.Now().UTC()
 	})
 	defer zurueck()
-	s2, b2 := e.rufe(t, e.token, "anna@firma.de", "POST", pfad, body)
+	s2, b2 := e.rufe(t, e.token, "anna@firma.example.org", "POST", pfad, body)
 	if !einmal {
 		t.Fatal("Naht lief nicht")
 	}
@@ -162,20 +162,20 @@ func TestKleinfunde680_KommentierenNachLoeschen(t *testing.T) {
 	e := newEnv671(t, true)
 	pfad := "/werkzeuge/boards/b1/karten/5/kommentare"
 	body := `{"text":"Bitte bis Freitag klären."}`
-	s1, b1 := e.rufe(t, e.token, "anna@firma.de", "POST", pfad, body)
+	s1, b1 := e.rufe(t, e.token, "anna@firma.example.org", "POST", pfad, body)
 	if s1 != http.StatusOK || json671(t, b1)["wiederholt"] != nil {
 		t.Fatalf("erster Aufruf: %d %s", s1, b1)
 	}
 	titel := "Im Sprint"
 	e.loescheKommentare(t, titel)
-	s2, b2 := e.rufe(t, e.token, "anna@firma.de", "POST", pfad, body)
+	s2, b2 := e.rufe(t, e.token, "anna@firma.example.org", "POST", pfad, body)
 	if s2 != http.StatusOK || json671(t, b2)["wiederholt"] != nil {
 		t.Fatalf("nach dem Löschen: %d %s — erwartet neuer Kommentar", s2, b2)
 	}
 	if n := e.zaehle(t, "b1", `Bitte bis Freitag klären.`); n != 1 {
 		t.Fatalf("%d Kommentare im Stand, erwartet 1", n)
 	}
-	s3, b3 := e.rufe(t, e.token, "anna@firma.de", "POST", pfad, body)
+	s3, b3 := e.rufe(t, e.token, "anna@firma.example.org", "POST", pfad, body)
 	if s3 != http.StatusOK || json671(t, b3)["wiederholt"] != true {
 		t.Fatalf("Wiederholung der Neuanlage: %d %s", s3, b3)
 	}

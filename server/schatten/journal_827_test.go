@@ -124,10 +124,10 @@ func TestJournal827_VerschobenUndReihenfolge(t *testing.T) {
 
 func TestJournal827_Kommentare(t *testing.T) {
 	v := kopie827(sk("a", "KA", `"comments":[{"id":"k1","author":"Anna","text":"alt","created":"c","herkunft":"aussen"}]`), "", "", "")
-	n := kopie827(sk("a", "KA", `"comments":[{"id":"k1","author":"Anna","text":"neu","created":"c","herkunft":"aussen"},{"id":"k2","author":"Bert","authorEmail":"b@x.de","text":"hallo","created":"d"}]`), "", "", "")
+	n := kopie827(sk("a", "KA", `"comments":[{"id":"k1","author":"Anna","text":"neu","created":"c","herkunft":"aussen"},{"id":"k2","author":"Bert","authorEmail":"b@x.example.org","text":"hallo","created":"d"}]`), "", "", "")
 	e, _ := journal827(t, v, n, nil)
 	if len(e) != 2 || e[0].Art != JArtKommentarEdit || e[0].Stelle != "kommentar:k1" || string(e[0].Nachher) != `"neu"` ||
-		e[1].Art != JArtKommentarAdd || strings.Contains(string(e[1].Nachher), "b@x.de") {
+		e[1].Art != JArtKommentarAdd || strings.Contains(string(e[1].Nachher), "b@x.example.org") {
 		t.Fatalf("%+v", e)
 	}
 }

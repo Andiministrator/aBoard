@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Andiministrator/aBoard/server/api"
@@ -27,7 +28,8 @@ func TestFrameAncestors_Frontend_Auslieferung(t *testing.T) {
 	for _, pfad := range []string{"/", "/irgendein/deep-link"} {
 		rec := httptest.NewRecorder()
 		web.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, pfad, nil))
-		if got := rec.Header().Get("Content-Security-Policy"); got != "frame-ancestors 'self'" {
+		// F-3134 (#1230): die Oberfläche trägt die volle CSP, frame-ancestors steckt darin.
+		if got := rec.Header().Get("Content-Security-Policy"); !strings.Contains(got, "frame-ancestors 'self'") {
 			t.Fatalf("CSP auf %s = %q, erwartet frame-ancestors 'self'", pfad, got)
 		}
 	}
@@ -69,8 +71,8 @@ func TestValidateOWUIURL(t *testing.T) {
 		}
 	}
 	schlecht := []string{
-		"ftp://example.de", "javascript:alert(1)", "https://", "https://u:p@example.de",
-		"https://u@example.de", "https://example.de/?x=1", "https://example.de/#a",
+		"ftp://example.de", "javascript:alert(1)", "https://", "https://u:p@ex.example.org",
+		"https://u@ex.example.org", "https://example.de/?x=1", "https://example.de/#a",
 		"https://exa mple.de", "example.de", "https://example.de?",
 	}
 	for _, in := range schlecht {

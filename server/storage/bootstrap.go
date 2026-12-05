@@ -58,7 +58,7 @@ func (r *BootstrapRepo) BootstrapNewUser(ctx context.Context, userID, boardID, e
 		return false, fmt.Errorf("bootstrap: userID/boardID/email dürfen nicht leer sein")
 	}
 	// F-1511 (ADR-0132 §2): "@<domain>" ist ein Domain-Schlüssel, keine Person.
-	// Ohne diese Sperre schriebe der Erstkontakt ("@x.de", owner) — eine
+	// Ohne diese Sperre schriebe der Erstkontakt ("@x.example.org", owner) — eine
 	// Domain als Owner, die §3 ausschliesst.
 	if IstDomainSubjekt(email) {
 		return false, fmt.Errorf("bootstrap: %q ist keine Personen-Adresse", email)

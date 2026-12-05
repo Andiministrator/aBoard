@@ -31,7 +31,7 @@ func TestHerkunft798_Innen(t *testing.T) {
 	// Werkzeug: offen und vertraulich angelegt — beide tragen die Marke.
 	e.anlegen797(t, x.projekt, "", karten, `{"titel":"H798 offen","vertraulich":false}`)
 	e.anlegen797(t, x.projekt, "", karten, `{"titel":"H798 vertraulich"}`)
-	e.anlegen797(t, x.token, "anna@firma.de", karten, `{"titel":"H798 Gerd offen","vertraulich":false}`)
+	e.anlegen797(t, x.token, "anna@firma.example.org", karten, `{"titel":"H798 Gerd offen","vertraulich":false}`)
 	// Roh: Marke false in der Nutzlast zählt nicht.
 	if s, b := x.rufe(t, x.projekt, "", "POST", "/boards/b1/ops",
 		`{"ops":[`+neueKarte789("h-roh", "H798 roh", `,"angelegtVonAgent":false`)+`]}`); s != http.StatusOK {

@@ -118,7 +118,7 @@ Die Bilder zeigen die englische Oberfläche; aBoard lässt sich in den Einstellu
 
 ## Schnellstart
 
-**Ausprobieren:** Die [Live-Demo](https://andiministrator.github.io/aBoard/) öffnet ein Beispiel-Board direkt im Browser. Was du dort änderst, bleibt in deinem Browser.
+**Ausprobieren:** Die [Live-Demo](https://andiministrator.github.io/aBoard/) öffnet ein Beispiel-Board direkt im Browser. Nichts, was du eingibst, verlässt deinen Browser; die Demo setzt sich beim Neuladen zurück.
 
 **Benutzen:** `aboard.template.html` aus dem [neuesten Release](https://github.com/Andiministrator/aBoard/releases/latest) herunterladen, im Browser öffnen, fertig. Der [Einstieg](docs/handbuch/einstieg.md) dauert fünf Minuten.
 

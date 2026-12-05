@@ -14,6 +14,7 @@ import { Modal }              from './modal.js';
    das Slim-Template aus (dort verschwand modal-shell.js bisher per DCE mit
    jedem gegateten Konsumenten). */
 import { createModal }        from './modal-shell.js';
+import { leseThemeDatei, themeMeldung, aktivesTheme, wendeThemeAn } from './theme-datei.js';
 /* Karte #450/#443: Board-Anhänge laufen über das Storage-Plugin, nicht mehr
    direkt über `attachments.js` — dieselbe Umgehung, die im Karten-Modal den
    REST-Weg umging, stand hier für den Board-Hintergrund. `verkleinereBild` ist
@@ -33,7 +34,7 @@ import { createModal }        from './modal-shell.js';
      und steuert `verkleinereBild`. Ein Avatar wird mit 40 px Kante gezeigt;
      über REST lädt ihn jeder Betrachter, also wird weiter verkleinert,
      obwohl nichts mehr im State liegt. */
-import { verkleinereBild } from './attachments.js';
+import { verkleinereBild, uploadFehlerText } from './attachments.js';
 import { StoragePlugin, createFsaAttachmentBackend } from './storage-plugin.js';
 
 function anhangBackend() {
@@ -166,6 +167,31 @@ export const ConfigDialog = (() => {
     return e;
   }
 
+  /* Karte #1217: Statuszeile der Theme-Datei */
+  function themeFileStatus() {
+    const a = aktivesTheme(Config.get('themeFile'));
+    if (!a) return I18n.t('config.theme-file.none');
+    return I18n.t(a.quelle === 'person' ? 'config.theme-file.active' : 'config.theme-file.project');
+  }
+
+  /* Karte #1217: Datei prüfen und — nur wenn alles gültig ist — übernehmen.
+     Schrift und Ecken der Datei werden zu den Einzel-Einstellungen (danach
+     frei änderbar); die Farben gelten, solange die Datei geladen ist.
+     @returns Text für die Statuszeile */
+  async function uebernimmThemeDatei(file) {
+    const r = await leseThemeDatei(file);
+    if (!r.ok) return themeMeldung(r);
+    for (const k of ['font', 'corners']) {
+      if (!r.theme[k]) continue;
+      Config.set(k, r.theme[k]);
+      if (snapshot) snapshot[k] = r.theme[k];
+      const sel = overlay?.querySelector(`#cfg-${k}`);
+      if (sel) sel.value = r.theme[k];
+    }
+    Config.set('themeFile', r.theme);
+    return [themeFileStatus(), themeMeldung(r)].filter(Boolean).join(' — ');
+  }
+
   /* Liest alle aktuellen Select-Werte aus dem Dialog */
   function readSelects() {
     const serverInterval = parseInt(overlay.querySelector('#cfg-server-interval')?.value ?? '', 10);
@@ -186,15 +212,6 @@ export const ConfigDialog = (() => {
       serverPollEnabled:  overlay.querySelector('#cfg-server-poll-enabled')?.checked ?? undefined,
       serverPollInterval: (!isNaN(serverInterval) && serverInterval >= 5 && serverInterval <= 60)
         ? serverInterval : undefined,
-      /* Karte #290 (Chat-Tail, claude-code-only). Hinter IS_PROJECTOR_BUILD
-         gegated, damit der slim Public-Distributable per DCE entfällt. */
-      ...(IS_PROJECTOR_BUILD ? {
-        chatTailEnabled: overlay.querySelector('#cfg-chat-tail-enabled')?.checked,
-        chatTailLines:   (() => {
-          const v = parseInt(overlay.querySelector('#cfg-chat-tail-lines')?.value ?? '', 10);
-          return (!isNaN(v) && v >= 1 && v <= 100) ? v : undefined;
-        })(),
-      } : {}),
     };
   }
 
@@ -219,6 +236,8 @@ export const ConfigDialog = (() => {
     if (values.density)  root.setAttribute('data-density', values.density);
     for (const k of DARSTELLUNG) if (values[k]) root.setAttribute('data-' + k, values[k]);
     if (values.language) root.setAttribute('lang', values.language === 'de' ? 'de' : 'en');
+    /* Karte #1217: Theme-Datei-Farben folgen dem Hell/Dunkel der Vorschau */
+    if (values.theme) wendeThemeAn(Config.get('themeFile'), values.theme);
   }
 
   function refreshBgPreview() {
@@ -247,7 +266,7 @@ export const ConfigDialog = (() => {
           try { URL.revokeObjectURL(_bgThumbObjUrl); } catch {}
         }
         _bgThumbObjUrl = url.startsWith('blob:') ? url : null;
-        thumb.style.backgroundImage = `url(${url})`;
+        thumb.style.backgroundImage = `url("${url}")`;
         thumb.classList.add('config-bg-thumb--set');
         if (rmBtn) rmBtn.style.display = '';
       }).catch(() => {});
@@ -389,7 +408,7 @@ export const ConfigDialog = (() => {
          Netzabbruch. Ohne Meldung stand der Nutzer vor einem unveränderten
          Dialog und wusste nicht, ob etwas passiert ist. */
       try { await _setBg(board, kleiner); }
-      catch { alert(I18n.t('attachment.write-failed')); }
+      catch (e) { alert(uploadFehlerText(e)); }
     };
     inp.click();
   }
@@ -451,8 +470,8 @@ export const ConfigDialog = (() => {
         identity.imageAttachmentId = att.id;
         State.set({ ...State.get() });
         if (_renderIdentitiesList) _renderIdentitiesList();
-      } catch {
-        alert(I18n.t('attachment.write-failed'));
+      } catch (e) {
+        alert(uploadFehlerText(e));
       }
     };
     inp.click();
@@ -542,12 +561,50 @@ export const ConfigDialog = (() => {
       const sel = el('select', { cls: 'config-select', id: `cfg-${configKey}` });
       lbl.setAttribute('for', `cfg-${configKey}`);
       options.forEach(([value, labelK]) => {
-        sel.appendChild(el('option', { value, text: I18n.t(labelK) }));
+        sel.append(el('option', { value, text: I18n.t(labelK) }));
       });
       sel.addEventListener('change', () => previewValues(readSelects()));
-      row.appendChild(lbl);
-      row.appendChild(sel);
-      dialogBody.appendChild(row);
+      row.append(lbl);
+      row.append(sel);
+      dialogBody.append(row);
+    }
+
+    /* Karte #1217 (ADR-0153 Nachtrag): Theme-Datei laden/zurücksetzen. Wirkt
+       sofort (wie die Freigabe), unabhängig von Speichern/Abbrechen. Meldungen
+       nur per textContent. */
+    function addThemeFileRow() {
+      const row = el('div', { cls: 'config-row' });
+      /* Klassen aus dem Hintergrundbild-Feld wiederverwendet — kein eigenes CSS */
+      const status = el('p', { cls: 'config-bg-hint', id: 'cfg-theme-file-status', 'aria-live': 'polite' });
+      const knoepfe = el('div', { cls: 'config-bg-buttons' });
+      const laden = el('button', { cls: 'btn btn-sm', type: 'button', id: 'cfg-theme-file-load', text: I18n.t('config.theme-file.load') });
+      const weg = el('button', { cls: 'btn btn-sm', type: 'button', id: 'cfg-theme-file-reset', text: I18n.t('config.theme-file.reset') });
+      laden.addEventListener('click', () => {
+        const inp = document.createElement('input');
+        inp.type = 'file';
+        inp.accept = '.json,application/json';
+        inp.onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (f) status.textContent = await uebernimmThemeDatei(f);
+        };
+        inp.click();
+      });
+      weg.addEventListener('click', () => {
+        Config.set('themeFile', null);
+        status.textContent = themeFileStatus();
+      });
+      /* F-3148 b: Projekt-Theme auf diesem Gerät ignorieren (wirkt sofort) */
+      const projLbl = el('label', { cls: 'config-bg-hint' });
+      const projChk = el('input', { type: 'checkbox', id: 'cfg-project-theme' });
+      projChk.checked = Config.get('projektTheme') !== false;
+      projChk.addEventListener('change', () => {
+        Config.set('projektTheme', projChk.checked);
+        status.textContent = themeFileStatus();
+      });
+      projLbl.append(projChk, ' ' + I18n.t('config.project-theme'));
+      knoepfe.append(laden, weg);
+      row.append(el('span', { cls: 'config-label', text: I18n.t('config.theme-file') }), knoepfe);
+      dialogBody.append(row, projLbl, status);
     }
 
     /* ADR-0065: Sektionen nur rendern wenn sie zur Partition gehören */
@@ -560,7 +617,7 @@ export const ConfigDialog = (() => {
       const boardId = State.get()?.board?.id;
       if (boardId) {
         const freigabe = ShareSection.build(boardId);
-        dialogBody.appendChild(freigabe.el);
+        dialogBody.append(freigabe.el);
         _shareAktualisieren = () => freigabe.aktualisieren(State.get()?.board?.id ?? boardId);
       }
     }
@@ -578,10 +635,10 @@ export const ConfigDialog = (() => {
       identitiesSection.setAttribute('aria-labelledby', 'cfg-identities-heading');
       const identitiesHeading = el('div', { cls: 'config-separator', id: 'cfg-identities-heading',
                                               text: I18n.t('identity.section-title') });
-      identitiesSection.appendChild(identitiesHeading);
+      identitiesSection.append(identitiesHeading);
       identitiesList = el('div', { cls: 'config-identities-list', id: 'cfg-identities-list' });
-      identitiesSection.appendChild(identitiesList);
-      dialogBody.appendChild(identitiesSection);
+      identitiesSection.append(identitiesList);
+      dialogBody.append(identitiesSection);
     }
 
     /* ── Theme + Sprache (Partition: user) */
@@ -600,6 +657,7 @@ export const ConfigDialog = (() => {
       addRow('config.corners', 'corners', [['square', 'config.corners.square'], ['round', 'config.corners.round']]);
       addRow('config.font', 'font', ['system', 'serif', 'mono'].map(v => [v, 'config.font.' + v]));
       addRow('config.accent', 'accent', ['teal', 'blue', 'green', 'violet', 'graphite'].map(v => [v, 'config.accent.' + v]));
+      addThemeFileRow();
       addRow('config.sortierung', 'sortierung', [
         ['manuell',       'config.sortierung.manuell'],
         ['dringlichkeit', 'config.sortierung.dringlichkeit'],
@@ -618,7 +676,7 @@ export const ConfigDialog = (() => {
     if (IS_SERVER_BUILD && LLMSection && has('llm')
         && isSectionRelevant('llm', Config.get('boardMode'))) {
       const ki = LLMSection.build();
-      dialogBody.appendChild(ki.el);
+      dialogBody.append(ki.el);
       _llmAktualisieren = ki.aktualisieren;
     }
 
@@ -636,7 +694,7 @@ export const ConfigDialog = (() => {
     if (has('mode')) {
       modeContainer = el('div', { cls: 'config-mode-container' });
       const projectSep = el('div', { cls: 'config-separator', text: I18n.t('config.project-section') });
-      modeContainer.appendChild(projectSep);
+      modeContainer.append(projectSep);
 
       const modeRow = el('div', { cls: 'config-row' });
       const modeLbl = el('label', { cls: 'config-label', text: I18n.t('config.board-mode'), for: 'cfg-boardMode' });
@@ -653,12 +711,12 @@ export const ConfigDialog = (() => {
           opt.disabled = true;
           opt.title = I18n.t('config.profile-server-hint');
         }
-        modeSel.appendChild(opt);
+        modeSel.append(opt);
       });
-      modeRow.appendChild(modeLbl);
-      modeRow.appendChild(modeSel);
-      modeContainer.appendChild(modeRow);
-      dialogBody.appendChild(modeContainer);
+      modeRow.append(modeLbl);
+      modeRow.append(modeSel);
+      modeContainer.append(modeRow);
+      dialogBody.append(modeContainer);
     }
 
     /* ── Projektordner-Bereich (Partition: project) ─────────────── */
@@ -670,9 +728,9 @@ export const ConfigDialog = (() => {
       statusRow = el('div', { cls: 'config-row' });
       const statusLbl = el('span', { cls: 'config-label', text: I18n.t('config.project-status') });
       statusVal = el('span', { cls: 'config-project-status', id: 'cfg-project-status' });
-      statusRow.appendChild(statusLbl);
-      statusRow.appendChild(statusVal);
-      projectArea.appendChild(statusRow);
+      statusRow.append(statusLbl);
+      statusRow.append(statusVal);
+      projectArea.append(statusRow);
 
       /* Ordner-Button */
       const dirRow = el('div', { cls: 'config-row' });
@@ -681,9 +739,9 @@ export const ConfigDialog = (() => {
         closeOverlay(partition);
         EventBus.emit('sync:pick-directory');
       });
-      dirRow.appendChild(el('span', { cls: 'config-label', text: I18n.t('config.project-dir') }));
-      dirRow.appendChild(dirBtn);
-      projectArea.appendChild(dirRow);
+      dirRow.append(el('span', { cls: 'config-label', text: I18n.t('config.project-dir') }));
+      dirRow.append(dirBtn);
+      projectArea.append(dirRow);
 
       /* Deaktivieren-Button */
       disableRow = el('div', { cls: 'config-row' });
@@ -692,41 +750,11 @@ export const ConfigDialog = (() => {
         closeOverlay(partition);
         EventBus.emit('sync:disable');
       });
-      disableRow.appendChild(el('div'));
-      disableRow.appendChild(disableBtn);
-      projectArea.appendChild(disableRow);
+      disableRow.append(el('div'));
+      disableRow.append(disableBtn);
+      projectArea.append(disableRow);
 
-      dialogBody.appendChild(projectArea);
-    }
-
-    /* ── Chat-Tail (Karte #290) — nur claude-code-Projektor-Build ──
-       Die Sektion zeigt einen Toggle und ein Lines-Feld. Beim Speichern
-       übernimmt save() den Wert in Config UND ruft Sync.setChatTailEnabled
-       auf, das den Hook-Marker via FSA schreibt/löscht. Im slim-Build
-       (IS_PROJECTOR_BUILD=false) eliminiert esbuild diesen Block per DCE. */
-    let chatTailArea = null;
-    if (IS_PROJECTOR_BUILD && has('chat-tail')) {
-      chatTailArea = el('div', { cls: 'config-chat-tail-area' });
-      chatTailArea.appendChild(el('div', { cls: 'config-separator', text: I18n.t('chat-tail.section') }));
-
-      const enRow = el('div', { cls: 'config-row' });
-      const enLbl = el('label', { cls: 'config-label', text: I18n.t('chat-tail.enabled'), for: 'cfg-chat-tail-enabled' });
-      const enChk = el('input', { type: 'checkbox', id: 'cfg-chat-tail-enabled' });
-      enRow.appendChild(enLbl);
-      enRow.appendChild(enChk);
-      chatTailArea.appendChild(enRow);
-
-      const linesRow = el('div', { cls: 'config-row' });
-      const linesLbl = el('label', { cls: 'config-label', text: I18n.t('chat-tail.lines'), for: 'cfg-chat-tail-lines' });
-      const linesInp = el('input', { type: 'number', cls: 'config-select', id: 'cfg-chat-tail-lines', min: '1', max: '100', step: '1' });
-      linesRow.appendChild(linesLbl);
-      linesRow.appendChild(linesInp);
-      chatTailArea.appendChild(linesRow);
-
-      const hint = el('p', { cls: 'config-bg-hint', text: I18n.t('chat-tail.hint') });
-      chatTailArea.appendChild(hint);
-
-      dialogBody.appendChild(chatTailArea);
+      dialogBody.append(projectArea);
     }
 
     /* ── Server-Bereich (Partition: server) ────────────────────── */
@@ -740,34 +768,34 @@ export const ConfigDialog = (() => {
       /* Erweitert-Sektion (zugeklappt, kein open-Attribut) — Karte #223 */
       const advDetails = el('details', { cls: 'config-advanced' });
       const advSummary = el('summary', { cls: 'config-advanced__summary', text: I18n.t('config.advanced-section') });
-      advDetails.appendChild(advSummary);
+      advDetails.append(advSummary);
 
       /* Server-URL */
       const urlRow = el('div', { cls: 'config-row' });
       const urlLbl = el('label', { cls: 'config-label', text: I18n.t('server.url'), for: 'cfg-server-url' });
       const urlInp = el('input', { type: 'text', cls: 'config-select', id: 'cfg-server-url' });
       urlInp.placeholder = I18n.t('server.url-placeholder');
-      urlRow.appendChild(urlLbl);
-      urlRow.appendChild(urlInp);
-      advDetails.appendChild(urlRow);
+      urlRow.append(urlLbl);
+      urlRow.append(urlInp);
+      advDetails.append(urlRow);
 
       /* Polling ein/aus */
       const pollEnabledRow = el('div', { cls: 'config-row' });
       const pollEnabledLbl = el('label', { cls: 'config-label', text: I18n.t('server.poll-enabled'), for: 'cfg-server-poll-enabled' });
       const pollEnabledChk = el('input', { type: 'checkbox', id: 'cfg-server-poll-enabled' });
-      pollEnabledRow.appendChild(pollEnabledLbl);
-      pollEnabledRow.appendChild(pollEnabledChk);
-      advDetails.appendChild(pollEnabledRow);
+      pollEnabledRow.append(pollEnabledLbl);
+      pollEnabledRow.append(pollEnabledChk);
+      advDetails.append(pollEnabledRow);
 
       /* Polling-Intervall */
       const intervalRow = el('div', { cls: 'config-row' });
       const intervalLbl = el('label', { cls: 'config-label', text: I18n.t('server.poll-interval'), for: 'cfg-server-interval' });
       const intervalInp = el('input', { type: 'number', cls: 'config-select', id: 'cfg-server-interval', min: '5', max: '60', step: '1' });
-      intervalRow.appendChild(intervalLbl);
-      intervalRow.appendChild(intervalInp);
-      advDetails.appendChild(intervalRow);
+      intervalRow.append(intervalLbl);
+      intervalRow.append(intervalInp);
+      advDetails.append(intervalRow);
 
-      serverArea.appendChild(advDetails);
+      serverArea.append(advDetails);
       /* #261: serverArea (= „Erweitert"-Sektion) wird NICHT hier eingehängt,
          sondern bewusst NACH der Templates-Sektion (vor der Gefahrenzone).
          Element-IDs sind position-unabhängig (querySelector im Overlay),
@@ -779,7 +807,7 @@ export const ConfigDialog = (() => {
     if (has('attachments')) {
       attachArea = el('div', { cls: 'config-attachments-area' });
       const attachSep  = el('div', { cls: 'config-separator', text: I18n.t('config.attachments-section') });
-      attachArea.appendChild(attachSep);
+      attachArea.append(attachSep);
 
       function addMBRow(labelKey, id, configKey, maxBytes) {
         const row = el('div', { cls: 'config-row' });
@@ -791,9 +819,9 @@ export const ConfigDialog = (() => {
            kappt), nicht die eigentliche Durchsetzung. */
         if (maxBytes) inp.setAttribute('max', String(maxBytes / (1024 * 1024)));
         inp.dataset.configKey = configKey;
-        row.appendChild(lbl);
-        row.appendChild(inp);
-        attachArea.appendChild(row);
+        row.append(lbl);
+        row.append(inp);
+        attachArea.append(row);
       }
       addMBRow('config.attachment-max',  'cfg-attachmentMax',  'attachmentMaxBytes');
       addMBRow('config.attachment-warn', 'cfg-attachmentWarn', 'attachmentBoardWarnBytes');
@@ -804,10 +832,10 @@ export const ConfigDialog = (() => {
          ("kodiert"/"encoded"), hier steht der Grund + Faktor dazu. Wieder-
          verwendete Hint-Klasse aus dem Hintergrundbild-Feld (rein optisch:
          kleine, gedämpfte Hinweiszeile — kein eigenes CSS nötig). */
-      attachArea.appendChild(el('p', {
+      attachArea.append(el('p', {
         cls: 'config-bg-hint', text: I18n.t('config.attachment-encoded-hint'),
       }));
-      dialogBody.appendChild(attachArea);
+      dialogBody.append(attachArea);
     }
 
     /* ADR-0069: Attachment-Sichtbarkeit wird jetzt in refreshProjectArea() via
@@ -816,7 +844,7 @@ export const ConfigDialog = (() => {
 
     /* ── Board-Hintergrundbild (Partition: background) ──────────── */
     if (has('background')) {
-      dialogBody.appendChild(el('div', { cls: 'config-separator', text: I18n.t('config.background-section') }));
+      dialogBody.append(el('div', { cls: 'config-separator', text: I18n.t('config.background-section') }));
 
       const bgRow = el('div', { cls: 'config-row' });
       const bgThumb = el('div', { cls: 'config-bg-thumb', id: 'cfg-bg-thumb' });
@@ -827,9 +855,9 @@ export const ConfigDialog = (() => {
       bgPickBtn.addEventListener('click',   () => pickBoardBackground());
       bgRemoveBtn.addEventListener('click', () => removeBoardBackground());
       const bgBtns = el('div', { cls: 'config-bg-buttons' });
-      bgBtns.appendChild(bgPickBtn); bgBtns.appendChild(bgRemoveBtn);
-      bgRow.appendChild(bgThumb); bgRow.appendChild(bgBtns);
-      dialogBody.appendChild(bgRow);
+      bgBtns.append(bgPickBtn); bgBtns.append(bgRemoveBtn);
+      bgRow.append(bgThumb); bgRow.append(bgBtns);
+      dialogBody.append(bgRow);
       /* #727: Darstellung des Hintergrundbilds */
       const darRow = el('div', { cls: 'config-row', id: 'cfg-bg-dar-row' });
       const darLabel = el('label', { text: I18n.t('config.background-darstellung') });
@@ -837,7 +865,7 @@ export const ConfigDialog = (() => {
       darSel.id = 'cfg-bg-darstellung';
       darLabel.htmlFor = darSel.id;
       [['getoent', 'config.background-dar-getoent'], ['voll', 'config.background-dar-voll'], ['abgedunkelt', 'config.background-dar-dunkel']].forEach(([v, k]) => {
-        const o = document.createElement('option'); o.value = v; o.textContent = I18n.t(k); darSel.appendChild(o);
+        const o = document.createElement('option'); o.value = v; o.textContent = I18n.t(k); darSel.append(o);
       });
       darSel.addEventListener('change', () => {
         const b = State.get()?.board;
@@ -846,26 +874,26 @@ export const ConfigDialog = (() => {
         State.set(State.get());
         EventBus.emit('board:background-changed');
       });
-      darRow.appendChild(darLabel); darRow.appendChild(darSel);
-      dialogBody.appendChild(darRow);
-      dialogBody.appendChild(bgHint);
+      darRow.append(darLabel); darRow.append(darSel);
+      dialogBody.append(darRow);
+      dialogBody.append(bgHint);
     }
 
     /* ── Templates (Partition: templates) ── ADR-0040, Karte #65 ── */
     let templatesList = null;
     if (has('templates')) {
       const templatesSep = el('div', { cls: 'config-separator', text: I18n.t('template.section-title') });
-      dialogBody.appendChild(templatesSep);
+      dialogBody.append(templatesSep);
 
       templatesList = el('div', { cls: 'config-templates-list', id: 'cfg-templates-list' });
-      dialogBody.appendChild(templatesList);
+      dialogBody.append(templatesList);
 
       _renderTemplatesList = function renderTemplatesListImpl() {
         while (templatesList.lastChild) templatesList.removeChild(templatesList.lastChild);
         const templates = State.get()?.board?.templates ?? [];
         if (templates.length === 0) {
           const empty = el('p', { cls: 'config-templates-empty', text: I18n.t('template.empty') });
-          templatesList.appendChild(empty);
+          templatesList.append(empty);
           return;
         }
         templates.forEach(tpl => {
@@ -898,9 +926,9 @@ export const ConfigDialog = (() => {
             if (_renderTemplatesList) _renderTemplatesList();
           });
 
-          row.appendChild(titleBtn);
-          row.appendChild(delBtn);
-          templatesList.appendChild(row);
+          row.append(titleBtn);
+          row.append(delBtn);
+          templatesList.append(row);
         });
       };
     }
@@ -914,7 +942,7 @@ export const ConfigDialog = (() => {
       if (!board || !previewSlot) return;
       while (previewSlot.firstChild) previewSlot.removeChild(previewSlot.firstChild);
       const avatar = buildAvatar(idn, 'md', { board, trackUrl: _trackConfigUrl });
-      if (avatar) previewSlot.appendChild(avatar);
+      if (avatar) previewSlot.append(avatar);
     }
 
     _renderIdentitiesList = function renderIdentitiesListImpl() {
@@ -934,8 +962,8 @@ export const ConfigDialog = (() => {
         /* Avatar-Vorschau (32 px) */
         const previewSlot = el('div', { cls: 'config-identity-preview' });
         const avatar = buildAvatar(idn, 'md', { board, trackUrl: _trackConfigUrl });
-        if (avatar) previewSlot.appendChild(avatar);
-        row.appendChild(previewSlot);
+        if (avatar) previewSlot.append(avatar);
+        row.append(previewSlot);
 
         /* Felder-Block */
         const fields = el('div', { cls: 'config-identity-fields' });
@@ -943,7 +971,7 @@ export const ConfigDialog = (() => {
         /* Kind-Label (read-only) */
         const kindLbl = el('div', { cls: 'config-identity-kind',
                                      text: I18n.t(`identity.kind.${idn.kind}`) });
-        fields.appendChild(kindLbl);
+        fields.append(kindLbl);
 
         /* Label-Input (Anzeigename) — ADR-0080: im Server-Modus für user-default
            ausblenden, da der Anzeigename Forward-Auth-verwaltet und lokal
@@ -953,7 +981,7 @@ export const ConfigDialog = (() => {
         if (!hideLabel) {
           const labelRow = el('div', { cls: 'config-identity-field' });
           const labelInpId = `cfg-identity-label-${idx}`;
-          labelRow.appendChild(el('label', { cls: 'config-label', text: I18n.t('identity.label-input'),
+          labelRow.append(el('label', { cls: 'config-label', text: I18n.t('identity.label-input'),
                                               for: labelInpId }));
           const labelInp = el('input', { type: 'text', cls: 'config-select', id: labelInpId });
           labelInp.value = idn.label || '';
@@ -967,8 +995,8 @@ export const ConfigDialog = (() => {
             /* Karte #152: Avatar inline neu zeichnen statt _renderIdentitiesList — Fokus bleibt */
             refreshAvatarPreview(previewSlot, idn);
           });
-          labelRow.appendChild(labelInp);
-          fields.appendChild(labelRow);
+          labelRow.append(labelInp);
+          fields.append(labelRow);
         }
 
         /* E-Mail-Feld (ADR-0108, Karte #339) — die Brücke von dieser Identity
@@ -986,7 +1014,7 @@ export const ConfigDialog = (() => {
         if (IS_SERVER_BUILD && isServerModeUser) {
           const mailRow = el('div', { cls: 'config-identity-field' });
           const mailInpId = `cfg-identity-email-${idx}`;
-          mailRow.appendChild(el('label', { cls: 'config-label', text: I18n.t('identity.email-input'),
+          mailRow.append(el('label', { cls: 'config-label', text: I18n.t('identity.email-input'),
                                              for: mailInpId }));
           const mailInp = el('input', { type: 'email', cls: 'config-select', id: mailInpId });
           mailInp.value = idn.email || '';
@@ -996,16 +1024,16 @@ export const ConfigDialog = (() => {
             idn.email = mailInp.value.trim();
             State.set({ ...State.get() });
           });
-          mailRow.appendChild(mailInp);
-          mailRow.appendChild(el('div', { cls: 'config-bg-hint', id: `${mailInpId}-hint`,
+          mailRow.append(mailInp);
+          mailRow.append(el('div', { cls: 'config-bg-hint', id: `${mailInpId}-hint`,
                                            text: I18n.t('identity.email-hint') }));
-          fields.appendChild(mailRow);
+          fields.append(mailRow);
         }
 
         /* Farb-Picker */
         const colorRow = el('div', { cls: 'config-identity-field' });
         const colorInpId = `cfg-identity-color-${idx}`;
-        colorRow.appendChild(el('label', { cls: 'config-label', text: I18n.t('identity.color-picker'),
+        colorRow.append(el('label', { cls: 'config-label', text: I18n.t('identity.color-picker'),
                                             for: colorInpId }));
         const colorInp = el('input', { type: 'color', cls: 'col-color-input', id: colorInpId });
         /* HEX-Validierung: <input type="color"> akzeptiert nur #rrggbb */
@@ -1017,13 +1045,13 @@ export const ConfigDialog = (() => {
           /* Karte #152: Avatar inline neu zeichnen */
           refreshAvatarPreview(previewSlot, idn);
         });
-        colorRow.appendChild(colorInp);
-        fields.appendChild(colorRow);
+        colorRow.append(colorInp);
+        fields.append(colorRow);
 
         /* Icon-Input (max 2 Zeichen — Emoji oder Buchstabe) */
         const iconRow = el('div', { cls: 'config-identity-field' });
         const iconInpId = `cfg-identity-icon-${idx}`;
-        iconRow.appendChild(el('label', { cls: 'config-label', text: I18n.t('identity.icon-input'),
+        iconRow.append(el('label', { cls: 'config-label', text: I18n.t('identity.icon-input'),
                                             for: iconInpId }));
         const iconInp = el('input', { type: 'text', cls: 'config-select', id: iconInpId,
                                        maxlength: '2' });
@@ -1034,39 +1062,39 @@ export const ConfigDialog = (() => {
           /* Karte #152: Avatar inline neu zeichnen */
           refreshAvatarPreview(previewSlot, idn);
         });
-        iconRow.appendChild(iconInp);
-        fields.appendChild(iconRow);
+        iconRow.append(iconInp);
+        fields.append(iconRow);
 
-        row.appendChild(fields);
+        row.append(fields);
 
         /* Aktionen */
         const actions = el('div', { cls: 'config-identity-actions' });
         const uploadBtn = el('button', { cls: 'btn btn-sm', type: 'button',
                                           text: I18n.t('identity.image-upload') });
         uploadBtn.addEventListener('click', () => pickIdentityImage(idn));
-        actions.appendChild(uploadBtn);
+        actions.append(uploadBtn);
 
         if (idn.imageAttachmentId) {
           const removeBtn = el('button', { cls: 'btn btn-sm btn-danger', type: 'button',
                                             text: I18n.t('identity.image-remove') });
           removeBtn.addEventListener('click', () => removeIdentityImage(idn));
-          actions.appendChild(removeBtn);
+          actions.append(removeBtn);
         }
 
         const resetBtn = el('button', { cls: 'btn btn-sm', type: 'button',
                                          text: I18n.t('identity.reset') });
         resetBtn.addEventListener('click', () => resetIdentity(idn));
-        actions.appendChild(resetBtn);
+        actions.append(resetBtn);
 
-        row.appendChild(actions);
-        identitiesList.appendChild(row);
+        row.append(actions);
+        identitiesList.append(row);
       });
     };
 
     /* #261: „Erweitert"-Sektion (Server-URL/Polling) ans Ende — nach
        Templates, vor der Gefahrenzone (die im Server-Modus ohnehin
        versteckt ist → „Erweitert" ist dort effektiv die letzte Sektion). */
-    if (serverArea) dialogBody.appendChild(serverArea);
+    if (serverArea) dialogBody.append(serverArea);
 
     /* ── Backup & Wiederherstellung (Partition: backup) ────────── */
     /* Karte #335: Board-Eigentümer kann sein Board hier sichern und
@@ -1082,7 +1110,7 @@ export const ConfigDialog = (() => {
       const boardId = State.get()?.board?.id;
       if (boardId) {
         const backup = buildBackupSection(boardId);
-        dialogBody.appendChild(backup.el);
+        dialogBody.append(backup.el);
         _backupAktualisieren = backup.aktualisieren;
       }
     }
@@ -1095,7 +1123,7 @@ export const ConfigDialog = (() => {
     if (has('danger')) {
       dangerContainer = el('div', { cls: 'config-danger-container' });
       const dangerSep = el('div', { cls: 'config-separator', text: I18n.t('config.danger-section') });
-      dangerContainer.appendChild(dangerSep);
+      dangerContainer.append(dangerSep);
 
       const resetRow = el('div', { cls: 'config-row' });
       const resetBtn = el('button', { cls: 'btn btn-sm btn-danger', text: I18n.t('config.reset-board'), type: 'button' });
@@ -1106,10 +1134,10 @@ export const ConfigDialog = (() => {
         closeOverlay(partition);
         EventBus.emit('board:reset');
       });
-      resetRow.appendChild(el('div'));
-      resetRow.appendChild(resetBtn);
-      dangerContainer.appendChild(resetRow);
-      dialogBody.appendChild(dangerContainer);
+      resetRow.append(el('div'));
+      resetRow.append(resetBtn);
+      dangerContainer.append(resetRow);
+      dialogBody.append(dangerContainer);
     }
 
     /* Kein `dialog.appendChild(dialogBody)` mehr nötig — `modal.body` ist
@@ -1146,9 +1174,6 @@ export const ConfigDialog = (() => {
       if (serverArea) serverArea.style.display = isSectionRelevant('server', modeVal) ? '' : 'none';
       /* Attachment-Limits: sichtbar nur für Solo + Team */
       if (attachArea) attachArea.style.display = isSectionRelevant('attachments', modeVal) ? '' : 'none';
-    /* Karte #290: Chat-Tail-Sektion nur in claude-code (IS_PROJECTOR_BUILD
-       garantiert zugleich, dass chatTailArea im slim-Build nie existiert). */
-    if (chatTailArea) chatTailArea.style.display = isSectionRelevant('chat-tail', modeVal) ? '' : 'none';
       if (statusVal) {
         if (!isServer || !IS_SERVER_BUILD) {
           const name     = Sync.getDirectoryName();
@@ -1212,10 +1237,10 @@ export const ConfigDialog = (() => {
        nachgezogen, damit sie bei modeSel-Wechseln (z. B. Solo→Server→Solo) korrekt folgt. */
     kiKontextBtn.style.display = kiContextHidden(Profile.has('feature.restStorage')) ? 'none' : '';
     const right = el('div', { cls: 'modal-actions-right' });
-    right.appendChild(cancelBtn);
-    right.appendChild(saveBtn);
-    actions.appendChild(kiKontextBtn);
-    actions.appendChild(right);
+    right.append(cancelBtn);
+    right.append(saveBtn);
+    actions.append(kiKontextBtn);
+    actions.append(right);
 
     /* ESC/Klick-außerhalb/Tab-Trap laufen jetzt über die Shell
        (onKey→onRequestClose=cancelFn, siehe createModal oben) — kein
@@ -1246,20 +1271,17 @@ export const ConfigDialog = (() => {
     if (urlInp)         urlInp.value         = Config.get('serverUrl') ?? '';
     if (intervalInp)    intervalInp.value    = Config.get('serverPollInterval') ?? 10;
     if (pollEnabledChk) pollEnabledChk.checked = Config.get('serverPollEnabled') !== false;
-    /* Karte #290 (Chat-Tail): Werte aus Config übernehmen. IS_PROJECTOR_BUILD-
-       gegated → im slim per DCE entfernt. */
-    if (IS_PROJECTOR_BUILD) {
-      const ctEnChk = ov.querySelector('#cfg-chat-tail-enabled');
-      const ctLinesInp = ov.querySelector('#cfg-chat-tail-lines');
-      if (ctEnChk)    ctEnChk.checked  = !!Config.get('chatTailEnabled');
-      if (ctLinesInp) ctLinesInp.value = Config.get('chatTailLines') ?? 20;
-    }
     /* ADR-0033: Bytes → MB für die Anzeige */
     ov.querySelectorAll('input[data-config-key]').forEach(inp => {
       const key = inp.dataset.configKey;
       const bytes = Config.get(key);
       if (typeof bytes === 'number') inp.value = (bytes / (1024 * 1024)).toFixed(1);
     });
+    /* Karte #1217: Stand der Theme-Datei */
+    const tfStatus = ov.querySelector('#cfg-theme-file-status');
+    if (tfStatus) tfStatus.textContent = themeFileStatus();
+    const ptChk = ov.querySelector('#cfg-project-theme');
+    if (ptChk) ptChk.checked = Config.get('projektTheme') !== false;
     /* ADR-0040: Templates-Liste aktualisieren */
     if (_renderTemplatesList) _renderTemplatesList();
     /* Karte #123: Identitäten-Liste aktualisieren */
@@ -1282,7 +1304,7 @@ export const ConfigDialog = (() => {
     let modal = partition === 'user' ? modalUser : modalBoard;
     if (!modal) {
       modal = buildOverlay(partition);
-      document.body.appendChild(modal.overlay);
+      document.body.append(modal.overlay);
       if (partition === 'user') modalUser = modal;
       else modalBoard = modal;
     }
@@ -1338,15 +1360,6 @@ export const ConfigDialog = (() => {
     if (values.language && values.language !== snapshot.language) {
       I18n.setLang(values.language);
       EventBus.emit('config:language-changed');
-    }
-
-    /* Karte #290: Chat-Tail-Toggle/Lines wirken erst durch FSA-Marker-Write.
-       IS_PROJECTOR_BUILD-gegated → DCE im slim. */
-    if (IS_PROJECTOR_BUILD && values.chatTailEnabled !== undefined) {
-      Sync.setChatTailEnabled(
-        values.chatTailEnabled,
-        values.chatTailLines ?? Config.get('chatTailLines'),
-      ).catch(() => {});
     }
 
     closeOverlay(partition);

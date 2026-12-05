@@ -13,7 +13,7 @@ import (
 func TestVertraulichSperre778(t *testing.T) {
 	e := newEnv748(t)
 	assistent := e.agentToken(t)
-	anna := "anna@firma.de"
+	anna := "anna@firma.example.org"
 	opsStatus := func(srv string, wer, ops string) (int, string) {
 		t.Helper()
 		if srv == "agent" {

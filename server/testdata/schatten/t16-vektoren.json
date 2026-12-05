@@ -2910,7 +2910,7 @@
    "feld": "bearbeiter",
    "eingabe": {
     "bearbeiter": [
-     "anna@berg.de"
+     "anna@berg.example.org"
     ]
    },
    "erwartet": []
@@ -3665,7 +3665,7 @@
    "feld": "bearbeiter",
    "eingabe": {
     "bearbeiter": [
-     "anna@berg.de"
+     "anna@berg.example.org"
     ]
    },
    "ablehnung": "bearbeiter"

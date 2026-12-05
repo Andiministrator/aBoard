@@ -21,7 +21,7 @@ func TestLoeschCode757_BindungAnPerson(t *testing.T) {
 	geheimnis := []byte(strings.Repeat("g", 32))
 	jetzt := time.Now()
 	z := &loeschZiel{art: "karte", objektID: "k1", stand: standKennung(json.RawMessage(`{"id":"k1"}`))}
-	anna := &AgentPrincipal{TokenID: "t1", OnBehalfOf: "anna@firma.de", Delegiert: true}
+	anna := &AgentPrincipal{TokenID: "t1", OnBehalfOf: "anna@firma.example.org", Delegiert: true}
 	code, _, err := bildeLoeschCode(geheimnis, anna, "b1", z, jetzt)
 	if err != nil {
 		t.Fatal(err)
@@ -31,14 +31,14 @@ func TestLoeschCode757_BindungAnPerson(t *testing.T) {
 	}
 	// Groß-/Kleinschreibung der Adresse ist dieselbe Person.
 	annaGross := *anna
-	annaGross.OnBehalfOf = "Anna@Firma.de"
+	annaGross.OnBehalfOf = "Anna@firma.example.org"
 	if _, f := pruefeLoeschCode(geheimnis, code, &annaGross, "b1", z, jetzt); f != nil {
 		t.Errorf("gleiche Person, andere Schreibweise: %v", f.meldung)
 	}
 	for name, p := range map[string]*AgentPrincipal{
-		"fremde Person, gleiches Token": {TokenID: "t1", OnBehalfOf: "bert@firma.de", Delegiert: true},
+		"fremde Person, gleiches Token": {TokenID: "t1", OnBehalfOf: "bert@firma.example.org", Delegiert: true},
 		"Projekt-Token ohne Person":     {TokenID: "t1"},
-		"anderes Token":                 {TokenID: "t2", OnBehalfOf: "anna@firma.de", Delegiert: true},
+		"anderes Token":                 {TokenID: "t2", OnBehalfOf: "anna@firma.example.org", Delegiert: true},
 	} {
 		if _, f := pruefeLoeschCode(geheimnis, code, p, "b1", z, jetzt); f == nil || f.status != http.StatusForbidden {
 			t.Errorf("%s: %+v", name, f)
@@ -96,14 +96,14 @@ func TestWerkzeugDarf757_StrukturNurMitPerson(t *testing.T) {
 	} {
 		for name, p := range map[string]*AgentPrincipal{
 			"Projekt-Token":     {TokenID: "t", BoardID: "b1", Role: "editor", tokenRolle: "editor"},
-			"delegierend owner": {TokenID: "t", BoardID: "b1", Role: "editor", tokenRolle: "editor", OnBehalfOf: "anna@firma.de", Delegiert: true},
-			"Person viewer":     {TokenID: "t", BoardID: "b1", Role: "viewer", tokenRolle: "viewer", OnBehalfOf: "anna@firma.de"},
+			"delegierend owner": {TokenID: "t", BoardID: "b1", Role: "editor", tokenRolle: "editor", OnBehalfOf: "anna@firma.example.org", Delegiert: true},
+			"Person viewer":     {TokenID: "t", BoardID: "b1", Role: "viewer", tokenRolle: "viewer", OnBehalfOf: "anna@firma.example.org"},
 		} {
 			if werkzeugDarf(p, weg.methode, segs(weg.pfad)) {
 				t.Errorf("%s %s: %s darf", weg.methode, weg.pfad, name)
 			}
 		}
-		person := &AgentPrincipal{TokenID: "t", BoardID: "b1", Role: "editor", tokenRolle: "editor", OnBehalfOf: "anna@firma.de"}
+		person := &AgentPrincipal{TokenID: "t", BoardID: "b1", Role: "editor", tokenRolle: "editor", OnBehalfOf: "anna@firma.example.org"}
 		if !werkzeugDarf(person, weg.methode, segs(weg.pfad)) {
 			t.Errorf("%s %s: Personen-Token editor darf nicht", weg.methode, weg.pfad)
 		}

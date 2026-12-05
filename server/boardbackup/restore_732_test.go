@@ -17,7 +17,7 @@ import (
 func restoreAusBytes(t *testing.T, env *testEnv, r io.Reader) error {
 	t.Helper()
 	_, err := boardbackup.RestoreBackup(context.Background(), boardbackup.RestoreOptions{
-		ArchiveReader: r, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.de",
+		ArchiveReader: r, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.example.org",
 		Boards: env.boards, ACL: env.acl, AttachmentsBaseDir: env.attDir,
 	})
 	return err
@@ -90,7 +90,7 @@ func TestRestore732_VerschluesselterRahmenfehlerBleibtEigenerSentinel(t *testing
 	raw, _ := os.ReadFile(makeBackupVerschluesselt(t, env, "b1", c))
 	_, err := boardbackup.RestoreBackup(context.Background(), boardbackup.RestoreOptions{
 		ArchiveReader: bytes.NewReader(raw[:len(raw)-40]), Mode: boardbackup.RestoreAsNew,
-		RestoreUserEmail: "u@x.de", Boards: env.boards, ACL: env.acl,
+		RestoreUserEmail: "u@x.example.org", Boards: env.boards, ACL: env.acl,
 		AttachmentsBaseDir: env.attDir, Crypter: c,
 	})
 	if !errors.Is(err, boardbackup.ErrEncryptedCorrupt) {
@@ -113,7 +113,7 @@ func TestRestore732_VerschluesselterQuellfehlerIstKeinSchaden(t *testing.T) {
 	boese := errors.New("input/output error")
 	restore := func(r io.Reader) error {
 		_, err := boardbackup.RestoreBackup(context.Background(), boardbackup.RestoreOptions{
-			ArchiveReader: r, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.de",
+			ArchiveReader: r, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.example.org",
 			Boards: env.boards, ACL: env.acl, AttachmentsBaseDir: env.attDir, Crypter: c,
 		})
 		return err

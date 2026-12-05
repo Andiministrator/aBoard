@@ -162,7 +162,7 @@ func TestAgent753_DiscoverUndListe(t *testing.T) {
 func TestAgent753_RollenMatrixUeberMCP(t *testing.T) {
 	e := newEnv671(t, true)
 	ctx := t.Context()
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	anlegen := func(a storage.AgentTokenAnlage) string {
@@ -186,9 +186,9 @@ func TestAgent753_RollenMatrixUeberMCP(t *testing.T) {
 		"person-editor/fremd":           {personEditor, "", "b3", "anna-b1"},
 		"person-viewer/eigen":           {personViewer, "", "b1", "anna-b1-lesen"},
 		"person-owner/eigen":            {personOwner, "", "b2", "anna-b2"},
-		"delegiert-editor/eigen":        {e.token, "anna@firma.de", "b1", "open-webui"},
-		"delegiert-editor/fremd":        {e.token, "anna@firma.de", "b3", "open-webui"},
-		"delegiert-viewer/eigen":        {e.token, "cora@extern.de", "b1", "open-webui"},
+		"delegiert-editor/eigen":        {e.token, "anna@firma.example.org", "b1", "open-webui"},
+		"delegiert-editor/fremd":        {e.token, "anna@firma.example.org", "b3", "open-webui"},
+		"delegiert-viewer/eigen":        {e.token, "cora@extern.example.org", "b1", "open-webui"},
 		"vorschlag/eigen":               {e.vorschlg, "", "b1", "recherche"},
 		"mehrere-editor/liste":          {mehrEditor, "", "b1", "anna-mehrere-0"},
 		"mehrere-editor/nicht-in-liste": {mehrEditor, "", "b2", "anna-mehrere-0"},
@@ -282,18 +282,18 @@ func TestAgent753_RollenMatrixUeberMCP(t *testing.T) {
 // Akteur wie einer über OpenAPI.
 func TestAgent753_GleicheWirkungWieOpenAPI(t *testing.T) {
 	e := newEnv671(t, true)
-	_, oa := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1", "")
-	_, m := e.mcpWerkzeug(t, e.token, "anna@firma.de", "board_lesen", `{"boardId":"b1"}`)
+	_, oa := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1", "")
+	_, m := e.mcpWerkzeug(t, e.token, "anna@firma.example.org", "board_lesen", `{"boardId":"b1"}`)
 	fehler, _, strukt := ergebnis753(t, m)
 	var erwartet any
 	_ = json.Unmarshal(oa, &erwartet)
 	if fehler || !reflect.DeepEqual(strukt, erwartet) {
 		t.Fatalf("board_lesen über MCP ≠ OpenAPI:\n%v\n%v", strukt, erwartet)
 	}
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/1/kommentare", `{"text":"über OpenAPI"}`); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/1/kommentare", `{"text":"über OpenAPI"}`); s != http.StatusOK {
 		t.Fatalf("OpenAPI kommentieren: %d %s", s, b)
 	}
-	if _, m := e.mcpWerkzeug(t, e.token, "anna@firma.de", "kommentieren", `{"boardId":"b1","karte":"1","text":"über MCP"}`); func() bool { f, _, _ := ergebnis753(t, m); return f }() {
+	if _, m := e.mcpWerkzeug(t, e.token, "anna@firma.example.org", "kommentieren", `{"boardId":"b1","karte":"1","text":"über MCP"}`); func() bool { f, _, _ := ergebnis753(t, m); return f }() {
 		t.Fatalf("MCP kommentieren: %v", m)
 	}
 	var stand struct {
@@ -374,7 +374,7 @@ func TestAgent753_Negativ(t *testing.T) {
 		t.Errorf("delegierend ohne JWT: %v", m)
 	}
 	// Service-Board nie.
-	_, m = e.mcpWerkzeug(t, e.token, "anna@firma.de", "board_lesen", `{"boardId":"`+storage.ServiceBoardID+`"}`)
+	_, m = e.mcpWerkzeug(t, e.token, "anna@firma.example.org", "board_lesen", `{"boardId":"`+storage.ServiceBoardID+`"}`)
 	if f, _, _ := ergebnis753(t, m); !f {
 		t.Errorf("Service-Board: %v", m)
 	}
@@ -450,7 +450,7 @@ func TestAgent753_ListenBremseJePerson(t *testing.T) {
 	liste := `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{` + meta753() + `}}`
 	gebremst := false
 	for i := 0; i < 130; i++ {
-		if s, _ := e.mcpRufe(t, e.token, "anna@firma.de", liste, nil); s == http.StatusTooManyRequests {
+		if s, _ := e.mcpRufe(t, e.token, "anna@firma.example.org", liste, nil); s == http.StatusTooManyRequests {
 			gebremst = true
 			break
 		}
@@ -458,7 +458,7 @@ func TestAgent753_ListenBremseJePerson(t *testing.T) {
 	if !gebremst {
 		t.Fatal("anna wurde nie gebremst — Messung trennt nicht")
 	}
-	if s, m := e.mcpRufe(t, e.token, "cora@extern.de", liste, nil); s != http.StatusOK {
+	if s, m := e.mcpRufe(t, e.token, "cora@extern.example.org", liste, nil); s != http.StatusOK {
 		t.Fatalf("cora nach annas Kontingent: %d %v — die Bremse zählt nicht je Person", s, m)
 	}
 }

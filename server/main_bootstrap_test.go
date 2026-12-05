@@ -22,10 +22,10 @@ func TestMeldeBootstrapStand(t *testing.T) {
 	}
 	defer db.Close()
 	t.Setenv(storage.BootstrapOwnerEnv, "")
-	if _, err := storage.NewBootstrapRepo(db).BootstrapNewUser(ctx, "u1", "b1", "a@x.de", "A"); err != nil {
+	if _, err := storage.NewBootstrapRepo(db).BootstrapNewUser(ctx, "u1", "b1", "a@x.example.org", "A"); err != nil {
 		t.Fatal(err)
 	}
-	// a@x.de ist ohne Variable erste Person → Admin; zurücksetzen, um das
+	// a@x.example.org ist ohne Variable erste Person → Admin; zurücksetzen, um das
 	// Nachholen zu prüfen.
 	if _, err := db.Exec(`UPDATE users SET is_admin = 0`); err != nil {
 		t.Fatal(err)
@@ -44,9 +44,9 @@ func TestMeldeBootstrapStand(t *testing.T) {
 
 	// Einzelbetrieb: kein Hinweis, obwohl „alt“ keinen Owner hat.
 	t.Setenv("ABOARD_TRUST_FORWARD_AUTH", "")
-	t.Setenv(storage.BootstrapOwnerEnv, "a@x.de")
+	t.Setenv(storage.BootstrapOwnerEnv, "a@x.example.org")
 	meldeBootstrapStand(ctx, db)
-	u, _ := storage.NewUserRepo(db).GetByEmail(ctx, "a@x.de")
+	u, _ := storage.NewUserRepo(db).GetByEmail(ctx, "a@x.example.org")
 	if !u.IsAdmin {
 		t.Fatal("meldeBootstrapStand muss den Admin nachholen")
 	}

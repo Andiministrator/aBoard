@@ -27,19 +27,19 @@ func setzeKommentareFuerVerwerfen(t *testing.T, kommentare string) *storage.Boar
 
 func TestDiscardLLMReply_NurEigeneKIAntwort(t *testing.T) {
 	kommentare := `[` +
-		`{"id":"mensch","author":"Anna","authorEmail":"anna@x.de","text":"von Anna"},` +
-		`{"id":"ki-anna","author":"🤖 a/m (im Auftrag von anna@x.de)","authorEmail":"anna@x.de","text":"KI"},` +
-		`{"id":"ki-alt","author":"🤖 a/m (im Auftrag von anna@x.de)","text":"alte KI"}]`
+		`{"id":"mensch","author":"Anna","authorEmail":"anna@x.example.org","text":"von Anna"},` +
+		`{"id":"ki-anna","author":"🤖 a/m (im Auftrag von anna@x.example.org)","authorEmail":"anna@x.example.org","text":"KI"},` +
+		`{"id":"ki-alt","author":"🤖 a/m (im Auftrag von anna@x.example.org)","text":"alte KI"}]`
 	for _, f := range []struct {
 		name, comment, wer string
 		erlaubt            bool
 	}{
-		{"Menschen-Kommentar, eigene E-Mail", "mensch", "anna@x.de", false},
-		{"Menschen-Kommentar, fremd", "mensch", "bert@x.de", false},
-		{"eigene KI-Antwort", "ki-anna", "anna@x.de", true},
-		{"fremde KI-Antwort", "ki-anna", "bert@x.de", false},
-		{"alte KI-Antwort über das Label", "ki-alt", "anna@x.de", true},
-		{"alte KI-Antwort, fremd", "ki-alt", "bert@x.de", false},
+		{"Menschen-Kommentar, eigene E-Mail", "mensch", "anna@x.example.org", false},
+		{"Menschen-Kommentar, fremd", "mensch", "bert@x.example.org", false},
+		{"eigene KI-Antwort", "ki-anna", "anna@x.example.org", true},
+		{"fremde KI-Antwort", "ki-anna", "bert@x.example.org", false},
+		{"alte KI-Antwort über das Label", "ki-alt", "anna@x.example.org", true},
+		{"alte KI-Antwort, fremd", "ki-alt", "bert@x.example.org", false},
 	} {
 		t.Run(f.name, func(t *testing.T) {
 			r := setzeKommentareFuerVerwerfen(t, kommentare)

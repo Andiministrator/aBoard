@@ -58,12 +58,12 @@ func newEnv748(t *testing.T) *env748 {
 	if _, err := boards.Insert(ctx, "b1", "Kunden", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range [][]any{{"u-anna", "anna@firma.de", 0}, {"u-admin", "admin@firma.de", 1}} {
+	for _, u := range [][]any{{"u-anna", "anna@firma.example.org", 0}, {"u-admin", "admin@firma.example.org", 1}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for email, rolle := range map[string]string{"anna@firma.de": "editor", "admin@firma.de": "owner"} {
+	for email, rolle := range map[string]string{"anna@firma.example.org": "editor", "admin@firma.example.org": "owner"} {
 		if err := acl.Set(ctx, "b1", email, rolle); err != nil {
 			t.Fatal(err)
 		}
@@ -130,8 +130,8 @@ func (e *env748) anfrage(t *testing.T, srv *httptest.Server, methode, pfad, wer,
 
 func (e *env748) agentToken(t *testing.T) string {
 	t.Helper()
-	s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de",
-		`{"name":"assistent","board":"b1","role":"editor","user":"anna@firma.de"}`)
+	s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org",
+		`{"name":"assistent","board":"b1","role":"editor","user":"anna@firma.example.org"}`)
 	if s != http.StatusCreated {
 		t.Fatalf("Agenten-Token: %d %s", s, b)
 	}
@@ -208,7 +208,7 @@ func TestKalender748_MarkeAnKarten(t *testing.T) {
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"dueDate","value":"2026-10-21"}}`)
 	pruefe("Agent ändert dueDate", true)
 	// Mensch ändert etwas anderes → Marke bleibt.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Angebot"}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Angebot"}}`)
 	pruefe("Mensch ändert Titel", true)
 	// Mensch schickt die ganze Karte ohne Marke (Volltext-Weg des Browsers):
 	// kein 422 wegen Entkernung, Marke bleibt, weil die Frist gleich ist.
@@ -216,17 +216,17 @@ func TestKalender748_MarkeAnKarten(t *testing.T) {
 	delete(k, "fristVonAgent")
 	k["description"] = "neu"
 	roh, _ := json.Marshal(k)
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.upsert","payload":{"card":`+string(roh)+`}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.upsert","payload":{"card":`+string(roh)+`}}`)
 	pruefe("Mensch-Upsert ohne Marke, Frist gleich", true)
 	// Der Agent kann die Marke nicht selbst wegnehmen — in keiner Schreibweise.
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"fristVonAgent","value":false}}`)
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"FRISTVONAGENT","value":false}}`)
 	pruefe("Agent setzt Marke selbst", true)
 	// Mensch ändert die Uhrzeit → Marke weg.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"dueTime","value":"14:00"}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"dueTime","value":"14:00"}}`)
 	pruefe("Mensch ändert dueTime", false)
 	// Ein Mensch kann sie nicht setzen (die Marke sagt etwas über Agenten).
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"fristVonAgent","value":true}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"fristVonAgent","value":true}}`)
 	pruefe("Mensch setzt Marke", false)
 
 	// Neue Karte vom Agenten mit Frist → Marke; ohne Frist → keine.
@@ -265,7 +265,7 @@ func TestKalender748_MarkeAnTerminen(t *testing.T) {
 		return tm["vonAgent"]
 	}
 	// Mensch legt an, auch mit gefälschter Marke → keine Marke.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"termin.upsert","payload":{"termin":{"id":"t1","titel":"Kunde Meier","datum":"2026-10-24","vonAgent":true}}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"termin.upsert","payload":{"termin":{"id":"t1","titel":"Kunde Meier","datum":"2026-10-24","vonAgent":true}}}`)
 	if m := marke("t1"); m != nil {
 		t.Fatalf("Menschen-Termin: Marke %v", m)
 	}
@@ -278,7 +278,7 @@ func TestKalender748_MarkeAnTerminen(t *testing.T) {
 		t.Fatalf("Herkunft eines Menschen-Termins darf sich nicht ändern: %v", tm)
 	}
 	// Mensch ändert zurück → Marke weg.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"termin.upsert","payload":{"termin":{"id":"t1","titel":"Kunde Meier","datum":"2026-10-25","vonAgent":true}}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"termin.upsert","payload":{"termin":{"id":"t1","titel":"Kunde Meier","datum":"2026-10-25","vonAgent":true}}}`)
 	if m := marke("t1"); m != nil {
 		t.Fatalf("nach Menschen-Änderung: Marke %v", m)
 	}
@@ -300,7 +300,7 @@ func TestKalender748_AbweichendeBestandsmarke(t *testing.T) {
 		k := e.karte(t, "k2")
 		k["description"] = "geändert"
 		ganz, _ := json.Marshal(k)
-		e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.upsert","payload":{"card":`+string(ganz)+`}}`)
+		e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.upsert","payload":{"card":`+string(ganz)+`}}`)
 		// Marke gilt nur als true in genau dieser Schreibweise; alles andere
 		// (auch FristVonAgent:true, nur per PUT eines Menschen erzeugbar)
 		// normalisiert der Fold zu „keine Marke“.

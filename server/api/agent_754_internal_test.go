@@ -33,9 +33,9 @@ func mehrBoardEnv754(t *testing.T) (*storage.AgentTokenRepo, func(string, ...any
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`)
-	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.de', 'editor', '2026-01-01')`)
-	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b2', 'anna@firma.de', 'editor', '2026-01-01')`)
+	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`)
+	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.example.org', 'editor', '2026-01-01')`)
+	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b2', 'anna@firma.example.org', 'editor', '2026-01-01')`)
 	repo := storage.NewAgentTokenRepo(db)
 	klar, _, err := repo.Anlegen(ctx, storage.AgentTokenAnlage{Name: "anna-mehrere", UserID: "u1", Role: storage.AgentRolleEditor,
 		CreatedBy: "cli", BoardIDs: []string{"b1"}})
@@ -61,7 +61,7 @@ func TestAgent754_MiddlewareJeBoard(t *testing.T) {
 
 	// Board der Liste: Principal mit Board und Rolle aus der ACL.
 	s, p := rufe754(z, klar, "GET", "/werkzeuge/boards/b1")
-	if s != http.StatusOK || p == nil || p.BoardID != "b1" || p.Role != storage.AgentRolleEditor || !p.MehrBoard || p.OnBehalfOf != "anna@firma.de" {
+	if s != http.StatusOK || p == nil || p.BoardID != "b1" || p.Role != storage.AgentRolleEditor || !p.MehrBoard || p.OnBehalfOf != "anna@firma.example.org" {
 		t.Fatalf("b1: %d %+v", s, p)
 	}
 	// Nicht in der Liste (Person ist dort editor), unbekannt: 403.
@@ -88,7 +88,7 @@ func TestAgent754_MiddlewareJeBoard(t *testing.T) {
 		}
 	}
 	// Je Aufruf gegen die ACL: Entzug wirkt beim nächsten Aufruf.
-	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.de'`)
+	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.example.org'`)
 	if s, _ := rufe754(z, klar, "GET", "/werkzeuge/boards/b1"); s != http.StatusForbidden {
 		t.Errorf("b1 nach Entzug: %d, erwartet 403", s)
 	}
@@ -110,7 +110,7 @@ func TestAgent754_MiddlewareJeBoard(t *testing.T) {
 // durchlassen — sonst fiele es auf die Token-Rolle zurück.
 func TestAgent754_PrueferOhneListeAusfallZu(t *testing.T) {
 	stub := neuerStub()
-	stub.tokens["abt_mehr"] = &storage.AgentToken{ID: "t2", Name: "m", Role: "editor", UserID: "u1", UserEmail: "a@b.de", Mehrere: true}
+	stub.tokens["abt_mehr"] = &storage.AgentToken{ID: "t2", Name: "m", Role: "editor", UserID: "u1", UserEmail: "a@b.example.org", Mehrere: true}
 	stub.aktiv["t2"] = true
 	z := NewAgentZugang(stub)
 	for _, pfad := range []string{"/werkzeuge/boards/b1", "/werkzeuge/boards", "/boards/b1"} {
@@ -148,7 +148,7 @@ func TestAgent754_WacheBeiEntzug(t *testing.T) {
 		t.Fatal("Verbindung ohne Entzug geschlossen")
 	case <-time.After(60 * time.Millisecond):
 	}
-	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.de'`)
+	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.example.org'`)
 	select {
 	case <-ende:
 	case <-time.After(2 * time.Second):
@@ -160,7 +160,7 @@ func TestAgent754_WacheBeiEntzug(t *testing.T) {
 // Mehr-Board-Token auch dann, wenn der Principal schon ein Board trägt —
 // unabhängig davon, dass mehrBoardPrincipalFuer sie vorher ablehnt.
 func TestAgent754_AgentDarfRoheWegeZu(t *testing.T) {
-	p := &AgentPrincipal{Name: "m", BoardID: "b1", Role: storage.AgentRolleEditor, MehrBoard: true, OnBehalfOf: "a@b.de"}
+	p := &AgentPrincipal{Name: "m", BoardID: "b1", Role: storage.AgentRolleEditor, MehrBoard: true, OnBehalfOf: "a@b.example.org"}
 	for _, w := range [][2]string{{"GET", "/boards/b1"}, {"POST", "/boards/b1/ops"}, {"GET", "/boards/b1/events"}, {"GET", "/boards/b1/attachments/k/a"}} {
 		if agentDarf(p, httptest.NewRequest(w[0], "http://agent"+w[1], nil)) {
 			t.Errorf("%s %s erlaubt", w[0], w[1])

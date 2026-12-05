@@ -550,6 +550,11 @@ func (a *BoardBackupAPI) restore(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "target_board_id required for overwrite")
 			return
 		}
+		// F-3126: target_board_id wird zum Löschpfad der Anhänge.
+		if !storage.GueltigeBoardID(targetBoardID) {
+			writeError(w, http.StatusBadRequest, "invalid target_board_id")
+			return
+		}
 		if _, ok := a.requireBoardAccess(w, r, targetBoardID); !ok {
 			return
 		}
@@ -740,7 +745,7 @@ func (a *BoardBackupAPI) restore(w http.ResponseWriter, r *http.Request) {
 // nicht in einen ENOENT läuft.
 func EnsureBackupDir(cfg *storage.ConfigRepo, ctx context.Context) error {
 	c := boardbackup.LoadConfig(ctx, cfg)
-	return os.MkdirAll(c.Dir, 0o755)
+	return os.MkdirAll(c.Dir, 0o750)
 }
 
 // requireStrictAdmin: nur ein bekannter Server-Admin (#735). Anders als

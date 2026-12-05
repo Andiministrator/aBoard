@@ -18,23 +18,23 @@ import (
 
 // ── F-260: Email-Normalisierung über die volle HTTP-Kette ─────────────────
 
-// TestF260_CaseInsensitive_BoardZugriff — ACL `owner@x.de`, Identitäts-Email
-// `  Owner@X.de ` (Authelia-Casing-Varianz) → Zugriff MUSS gewährt werden.
+// TestF260_CaseInsensitive_BoardZugriff — ACL `owner@x.example.org`, Identitäts-Email
+// `  Owner@x.example.org ` (Authelia-Casing-Varianz) → Zugriff MUSS gewährt werden.
 // Vor dem Fix: 403 (Owner-Lockout).
 func TestF260_CaseInsensitive_BoardZugriff(t *testing.T) {
 	env := newACLTestEnv(t, true)
 	defer env.close()
 	env.seedBoard(t, "A")
 	ctx := context.Background()
-	if err := env.acl.Set(ctx, "A", "owner@x.de", storage.RoleOwner); err != nil {
+	if err := env.acl.Set(ctx, "A", "owner@x.example.org", storage.RoleOwner); err != nil {
 		t.Fatalf("acl.Set: %v", err)
 	}
 
 	// GET /boards mit ungetrimmter/Upper-Email → 200 + Board sichtbar.
-	resp := env.do(t, http.MethodGet, "/boards", "  Owner@X.de ", nil)
+	resp := env.do(t, http.MethodGet, "/boards", "  Owner@x.example.org ", nil)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("GET /boards als ' Owner@X.de ' = %d, erwartet 200 (F-260 Owner-Lockout)", resp.StatusCode)
+		t.Fatalf("GET /boards als ' Owner@x.example.org ' = %d, erwartet 200 (F-260 Owner-Lockout)", resp.StatusCode)
 	}
 	var list []map[string]any
 	_ = json.Unmarshal(mustReadAll(t, resp.Body), &list)
@@ -52,10 +52,10 @@ func TestF260_CaseInsensitive_BoardZugriff(t *testing.T) {
 	}
 
 	// GET /boards/A als owner mit Casing-Varianz → 200.
-	r2 := env.do(t, http.MethodGet, "/boards/A", "OWNER@X.DE", nil)
+	r2 := env.do(t, http.MethodGet, "/boards/A", "OWNER@x.example.org", nil)
 	defer r2.Body.Close()
 	if r2.StatusCode != http.StatusOK {
-		t.Fatalf("GET /boards/A als OWNER@X.DE = %d, erwartet 200", r2.StatusCode)
+		t.Fatalf("GET /boards/A als OWNER@x.example.org = %d, erwartet 200", r2.StatusCode)
 	}
 }
 
@@ -175,7 +175,7 @@ func TestF262_Secret_FalschOderFehlend_401(t *testing.T) {
 			cap := &captureHandler{}
 			wrapped := api.WithForwardAuthIfEnabled(cap)
 			req := httptest.NewRequest(http.MethodGet, "/boards", nil)
-			req.Header.Set("Remote-Email", "spoof@firma.de")
+			req.Header.Set("Remote-Email", "spoof@firma.example.org")
 			if fall.secret != "" {
 				req.Header.Set("X-Aboard-Forward-Auth-Secret", fall.secret)
 			}
@@ -194,13 +194,13 @@ func TestF262_Secret_FalschOderFehlend_401(t *testing.T) {
 	cap := &captureHandler{}
 	wrapped := api.WithForwardAuthIfEnabled(cap)
 	req3 := httptest.NewRequest(http.MethodGet, "/boards", nil)
-	req3.Header.Set("Remote-Email", "real@firma.de")
+	req3.Header.Set("Remote-Email", "real@firma.example.org")
 	req3.Header.Set("X-Aboard-Forward-Auth-Secret", "geheim123")
 	rr3 := httptest.NewRecorder()
 	wrapped.ServeHTTP(rr3, req3)
 	id := api.IdentityFromContext(cap.lastReq.Context())
-	if id == nil || id.Email != "real@firma.de" {
-		t.Fatalf("Identität bei korrektem Secret = %+v, erwartet real@firma.de (F-262)", id)
+	if id == nil || id.Email != "real@firma.example.org" {
+		t.Fatalf("Identität bei korrektem Secret = %+v, erwartet real@firma.example.org (F-262)", id)
 	}
 }
 

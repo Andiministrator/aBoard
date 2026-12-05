@@ -32,7 +32,7 @@ func koerper799(name, anbieter, beleg string) string {
 
 func TestHerkunft799_UnsichtbareZeichenAbgelehnt(t *testing.T) {
 	e := newEnv608(t)
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
 	for _, seite := range []string{api.BoardpaarSeiteAussen, api.BoardpaarSeiteInnen} {
@@ -43,8 +43,8 @@ func TestHerkunft799_UnsichtbareZeichenAbgelehnt(t *testing.T) {
 				n++
 				name := fmt.Sprintf("u%d-", n)
 				for weg, nutzer := range map[string]struct{ pfad, wer string }{
-					"admin":  {"/admin/agent-tokens", "admin@firma.de"},
-					"selbst": {"/users/me/agent-tokens", "anna@firma.de"},
+					"admin":  {"/admin/agent-tokens", "admin@firma.example.org"},
+					"selbst": {"/users/me/agent-tokens", "anna@firma.example.org"},
 				} {
 					s, b := e.anfrage(t, e.mensch, "POST", nutzer.pfad, nutzer.wer, koerper799(name+weg, paar[0], paar[1]))
 					if s != http.StatusBadRequest {
@@ -55,7 +55,7 @@ func TestHerkunft799_UnsichtbareZeichenAbgelehnt(t *testing.T) {
 		}
 	}
 	// Nichts angelegt.
-	s, b := e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.de", "")
+	s, b := e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.example.org", "")
 	var liste []storage.AgentToken
 	if s != http.StatusOK || json.Unmarshal(b, &liste) != nil || len(liste) != 0 {
 		t.Errorf("abgelehnte Versuche haben Tokens angelegt: %d %s", s, b)
@@ -66,7 +66,7 @@ func TestHerkunft799_UnsichtbareZeichenAbgelehnt(t *testing.T) {
 // erlassen (fail-closed): 503, nichts angelegt.
 func TestHerkunft799_SeiteNichtLesbar503(t *testing.T) {
 	e := newEnv608(t)
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
 	// Gültige Angaben: nur die unlesbare Seite darf ablehnen.
@@ -74,8 +74,8 @@ func TestHerkunft799_SeiteNichtLesbar503(t *testing.T) {
 		t.Fatal(err)
 	}
 	for weg, nutzer := range map[string]struct{ pfad, wer string }{
-		"admin":  {"/admin/agent-tokens", "admin@firma.de"},
-		"selbst": {"/users/me/agent-tokens", "anna@firma.de"},
+		"admin":  {"/admin/agent-tokens", "admin@firma.example.org"},
+		"selbst": {"/users/me/agent-tokens", "anna@firma.example.org"},
 	} {
 		s, b := e.anfrage(t, e.mensch, "POST", nutzer.pfad, nutzer.wer, koerper799("x-"+weg, "Anthropic", "beleg.md"))
 		if s != http.StatusServiceUnavailable {

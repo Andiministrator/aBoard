@@ -31,7 +31,7 @@ func setzeSeite799(t *testing.T, e *env608, seite string) {
 func TestHerkunft799_AdminApi(t *testing.T) {
 	e := newEnv608(t)
 	admin := func(body string) (int, string) {
-		s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", body)
+		s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", body)
 		return s, string(b)
 	}
 	// aus (Standard): ohne Angaben angelegt.
@@ -53,11 +53,11 @@ func TestHerkunft799_AdminApi(t *testing.T) {
 		"beleg zu lang":      `{"name":"x6","board":"b1","role":"editor","anbieter":"A","beleg":"` + strings.Repeat("b", 301) + `"}`,
 		"steuerzeichen":      `{"name":"x7","board":"b1","role":"editor","anbieter":"A\u0007","beleg":"b"}`,
 		"umbruch im beleg":   `{"name":"x8","board":"b1","role":"editor","anbieter":"A","beleg":"b\nc"}`,
-		"mit person":         `{"name":"x9","board":"b1","role":"editor","user":"anna@firma.de"}`,
-		"mehrere boards":     `{"name":"x10","role":"editor","user":"anna@firma.de","alle_boards":true}`,
+		"mit person":         `{"name":"x9","board":"b1","role":"editor","user":"anna@firma.example.org"}`,
+		"mehrere boards":     `{"name":"x10","role":"editor","user":"anna@firma.example.org","alle_boards":true}`,
 		"rolle vorschlag":    `{"name":"x11","board":"b1","role":"vorschlag"}`,
 		"rolle intern":       `{"name":"x12","board":"b1","role":"intern"}`,
-		"liste mehrerer ids": `{"name":"x13","role":"viewer","user":"anna@firma.de","boards":["b1"]}`,
+		"liste mehrerer ids": `{"name":"x13","role":"viewer","user":"anna@firma.example.org","boards":["b1"]}`,
 	} {
 		s, b := admin(body)
 		if s != http.StatusBadRequest {
@@ -75,13 +75,13 @@ func TestHerkunft799_AdminApi(t *testing.T) {
 	if s != http.StatusCreated {
 		t.Fatalf("mit Angaben: %d %s", s, b)
 	}
-	if s, b := admin(`{"name":"person-mit","board":"b1","role":"editor","user":"anna@firma.de","anbieter":"A","beleg":"B"}`); s != http.StatusCreated {
+	if s, b := admin(`{"name":"person-mit","board":"b1","role":"editor","user":"anna@firma.example.org","anbieter":"A","beleg":"B"}`); s != http.StatusCreated {
 		t.Fatalf("mit Person: %d %s", s, b)
 	}
-	if s, b := admin(`{"name":"mehrere-mit","role":"editor","user":"anna@firma.de","alle_boards":true,"anbieter":"A","beleg":"B"}`); s != http.StatusCreated {
+	if s, b := admin(`{"name":"mehrere-mit","role":"editor","user":"anna@firma.example.org","alle_boards":true,"anbieter":"A","beleg":"B"}`); s != http.StatusCreated {
 		t.Fatalf("mehrere Boards: %d %s", s, b)
 	}
-	s, b2 := e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.de", "")
+	s, b2 := e.anfrage(t, e.mensch, "GET", "/admin/agent-tokens", "admin@firma.example.org", "")
 	var liste []storage.AgentToken
 	if s != http.StatusOK || json.Unmarshal(b2, &liste) != nil {
 		t.Fatalf("Liste: %d %s", s, b2)
@@ -105,11 +105,11 @@ func TestHerkunft799_AdminApi(t *testing.T) {
 
 func TestHerkunft799_Selbstbedienung(t *testing.T) {
 	e := newEnv608(t)
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
 	anna := func(body string) (int, string) {
-		s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", body)
+		s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", body)
 		return s, string(b)
 	}
 	if s, b := anna(`{"board":"b1","name":"s-aus"}`); s != http.StatusCreated {
@@ -137,7 +137,7 @@ func TestHerkunft799_Selbstbedienung(t *testing.T) {
 	if s, b := anna(`{"board":"b1","name":"s6","anbieter":"` + strings.Repeat("ä", 80) + `","beleg":"` + strings.Repeat("b", 300) + `"}`); s != http.StatusCreated {
 		t.Fatalf("Grenzwerte: %d %s", s, b)
 	}
-	s, b := e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.de", "")
+	s, b := e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.example.org", "")
 	if s != http.StatusOK || !strings.Contains(string(b), `"anbieter":"`+strings.Repeat("ä", 80)+`"`) {
 		t.Fatalf("Liste: %d %s", s, b)
 	}

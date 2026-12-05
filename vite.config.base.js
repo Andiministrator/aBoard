@@ -117,7 +117,7 @@ export function emptyAppDataPlugin(name, inhalt = '{}') {
          wird. Die Funktionsform kennt keine `$`-Sonderbedeutung. */
       return html.replace(
         /(<script type="application\/json" id="app-data">)[\s\S]*?(<\/script>)/,
-        (_treffer, oeffnend, schliessend) => `${oeffnend}\n${inhalt}\n${schliessend}`,
+        (_treffer, oeffnend, schliessend) => `${oeffnend}\n${inhalt.replace(/</g, '\\u003c')}\n${schliessend}`,
       )
     },
   }

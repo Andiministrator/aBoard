@@ -17,13 +17,13 @@ func TestAgent863_PflichtTextBrauchtInhaltszeichen(t *testing.T) {
 		"karte anlegen: titel": {"/werkzeuge/boards/b1/karten", "titel"},
 		"kommentieren: text":   {"/werkzeuge/boards/b1/karten/5/kommentare", "text"},
 	} {
-		s, b := e.rufe(t, e.token, "anna@firma.de", "POST", c.pfad, `{"`+c.feld+`":"`+akzent+`"}`)
+		s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", c.pfad, `{"`+c.feld+`":"`+akzent+`"}`)
 		if s != http.StatusBadRequest || !strings.Contains(string(b), "braucht mindestens") {
 			t.Errorf("%s: nur Kombinationszeichen: %d %s", name, s, b)
 		}
 	}
 	// Gegenprobe: ein normaler Titel mit Kombinationszeichen geht weiter.
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"Cafe`+akzent+` planen"}`); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"Cafe`+akzent+` planen"}`); s != http.StatusOK {
 		t.Errorf("normaler Titel abgelehnt: %d %s", s, b)
 	}
 }

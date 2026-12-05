@@ -244,7 +244,7 @@ func TestUserRepo_SetAdminFlagSelfSafe_BlocksLastAdminRevoke(t *testing.T) {
 	}
 	defer db.Close()
 	if _, err := db.Exec(
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.de','A','t',1)`); err != nil {
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.example.org','A','t',1)`); err != nil {
 		t.Fatal(err)
 	}
 	users := NewUserRepo(db)
@@ -252,7 +252,7 @@ func TestUserRepo_SetAdminFlagSelfSafe_BlocksLastAdminRevoke(t *testing.T) {
 		t.Errorf("erwartet ErrLastAdminLockout, got %v", err)
 	}
 	// Status unverändert.
-	u, _ := users.GetByEmail(ctx, "a@x.de")
+	u, _ := users.GetByEmail(ctx, "a@x.example.org")
 	if !u.IsAdmin {
 		t.Error("u1 sollte noch Admin sein")
 	}
@@ -263,8 +263,8 @@ func TestUserRepo_SetAdminFlagSelfSafe_OKWennAndererBleibt(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "aboard.db")
 	db, _ := Open(ctx, Config{DBPath: dbPath})
 	defer db.Close()
-	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.de','A','t',1)`)
-	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','b@x.de','B','t',1)`)
+	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.example.org','A','t',1)`)
+	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','b@x.example.org','B','t',1)`)
 	users := NewUserRepo(db)
 	if err := users.SetAdminFlagSelfSafe(ctx, "u1", false); err != nil {
 		t.Fatalf("Revoke mit 2 Admins: %v", err)
@@ -280,8 +280,8 @@ func TestUserRepo_SetAdminFlagSelfSafe_GrantOK(t *testing.T) {
 	dbPath := filepath.Join(t.TempDir(), "aboard.db")
 	db, _ := Open(ctx, Config{DBPath: dbPath})
 	defer db.Close()
-	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.de','A','t',1)`)
-	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','b@x.de','B','t',0)`)
+	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','a@x.example.org','A','t',1)`)
+	_, _ = db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','b@x.example.org','B','t',0)`)
 	users := NewUserRepo(db)
 	if err := users.SetAdminFlagSelfSafe(ctx, "u2", true); err != nil {
 		t.Fatalf("Grant: %v", err)

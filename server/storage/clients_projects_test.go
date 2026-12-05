@@ -40,7 +40,7 @@ func TestClient_CreateAndGet(t *testing.T) {
 	defer done()
 	ctx := context.Background()
 
-	c, err := clients.Create(ctx, "c1", "Acme GmbH", "Beschreibung", "kontakt@acme.de")
+	c, err := clients.Create(ctx, "c1", "Acme GmbH", "Beschreibung", "kontakt@acme.example.org")
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestClient_CreateAndGet(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByID: %v", err)
 	}
-	if got.Name != "Acme GmbH" || got.Contact != "kontakt@acme.de" {
+	if got.Name != "Acme GmbH" || got.Contact != "kontakt@acme.example.org" {
 		t.Errorf("get=%+v", got)
 	}
 }
@@ -122,13 +122,13 @@ func TestClient_UpdateAendertNameUndKontakt(t *testing.T) {
 	clients, _, done := openRepos(t)
 	defer done()
 	ctx := context.Background()
-	_, _ = clients.Create(ctx, "c1", "Alt", "altdesc", "alt@x.de")
+	_, _ = clients.Create(ctx, "c1", "Alt", "altdesc", "alt@x.example.org")
 
-	got, err := clients.Update(ctx, "c1", "Neu", "neudesc", "neu@x.de")
+	got, err := clients.Update(ctx, "c1", "Neu", "neudesc", "neu@x.example.org")
 	if err != nil {
 		t.Fatalf("Update: %v", err)
 	}
-	if got.Name != "Neu" || got.Contact != "neu@x.de" {
+	if got.Name != "Neu" || got.Contact != "neu@x.example.org" {
 		t.Errorf("update=%+v", got)
 	}
 }

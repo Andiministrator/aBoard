@@ -85,7 +85,7 @@ func newWissenEnv(t *testing.T) *wissenEnv {
 	for _, u := range []struct {
 		id, email string
 		admin     int
-	}{{"u-admin", "admin@x.de", 1}, {"u-anna", "anna@x.de", 0}} {
+	}{{"u-admin", "admin@x.example.org", 1}, {"u-anna", "anna@x.example.org", 0}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, ?, ?, ?)`,
 			u.id, u.email, "N", "2026-01-01", u.admin); err != nil {
 			t.Fatal(err)
@@ -140,7 +140,7 @@ func (e *wissenEnv) anfrage(t *testing.T, methode, pfad, email string, body any)
 func TestWissen_AusHeisst404(t *testing.T) {
 	e := newWissenEnv(t)
 	for _, p := range []string{"/wissen/index", "/wissen/seite?pfad=aboard/start.md", "/wissen/suche?q=start"} {
-		if code, _ := e.get(t, p, "admin@x.de"); code != http.StatusNotFound {
+		if code, _ := e.get(t, p, "admin@x.example.org"); code != http.StatusNotFound {
 			t.Errorf("%s bei aus: %d", p, code)
 		}
 	}
@@ -148,10 +148,10 @@ func TestWissen_AusHeisst404(t *testing.T) {
 	// in die Tabelle gekommen): bleibt aus.
 	e.setze(t, wissen.KeyEnabled, "true")
 	e.setze(t, wissen.KeyDir, "/etc")
-	if code, _ := e.get(t, "/wissen/index", "admin@x.de"); code != http.StatusNotFound {
+	if code, _ := e.get(t, "/wissen/index", "admin@x.example.org"); code != http.StatusNotFound {
 		t.Errorf("ungültiges dir: %d", code)
 	}
-	if code, m := e.get(t, "/me", "admin@x.de"); code != 200 || m["wissen"] != nil {
+	if code, m := e.get(t, "/me", "admin@x.example.org"); code != 200 || m["wissen"] != nil {
 		t.Errorf("/me bei ungültigem dir: %d %v", code, m)
 	}
 }
@@ -162,7 +162,7 @@ func TestWissen_IndexSeiteSuche(t *testing.T) {
 	e.setze(t, wissen.KeyName, "Team-Wissen")
 	e.setze(t, wissen.KeyBearbeitenURL, "https://forge.example/team/team-wissen/_edit/main/{pfad}")
 
-	code, m := e.get(t, "/wissen/index", "anna@x.de")
+	code, m := e.get(t, "/wissen/index", "anna@x.example.org")
 	if code != 200 || m["name"] != "Team-Wissen" || m["bearbeiten_url"] != true {
 		t.Fatalf("index: %d %v", code, m)
 	}
@@ -176,35 +176,35 @@ func TestWissen_IndexSeiteSuche(t *testing.T) {
 
 	// Pfad mit Leerzeichen und &, genau einmal kodiert
 	q := url.Values{"pfad": {"Datenschutz & Consent/cookies.md"}}
-	code, m = e.get(t, "/wissen/seite?"+q.Encode(), "anna@x.de")
+	code, m = e.get(t, "/wissen/seite?"+q.Encode(), "anna@x.example.org")
 	if code != 200 || !strings.Contains(m["inhalt"].(string), "Consent-Banner") ||
 		m["bearbeiten"] != "https://forge.example/team/team-wissen/_edit/main/Datenschutz%20%26%20Consent/cookies.md" {
 		t.Fatalf("seite: %d %v", code, m)
 	}
 	// Doppelt kodiert ist ein anderer Name — nicht gefunden.
-	if code, _ = e.get(t, "/wissen/seite?pfad=Datenschutz%2520%2526%2520Consent/cookies.md", "anna@x.de"); code != 404 {
+	if code, _ = e.get(t, "/wissen/seite?pfad=Datenschutz%2520%2526%2520Consent/cookies.md", "anna@x.example.org"); code != 404 {
 		t.Errorf("doppelt kodiert: %d", code)
 	}
 	for _, p := range []string{"x.md", ".git/config", "../wissen/aboard/start.md", "aboard/../.git/config"} {
-		if code, m = e.get(t, "/wissen/seite?"+url.Values{"pfad": {p}}.Encode(), "anna@x.de"); code != 404 {
+		if code, m = e.get(t, "/wissen/seite?"+url.Values{"pfad": {p}}.Encode(), "anna@x.example.org"); code != 404 {
 			t.Errorf("seite %q: %d %v", p, code, m)
 		}
 	}
-	if code, _ = e.get(t, "/wissen/seite", "anna@x.de"); code != 400 {
+	if code, _ = e.get(t, "/wissen/seite", "anna@x.example.org"); code != 400 {
 		t.Errorf("ohne pfad: %d", code)
 	}
 
-	code, m = e.get(t, "/wissen/suche?q=consent", "anna@x.de")
+	code, m = e.get(t, "/wissen/suche?q=consent", "anna@x.example.org")
 	treffer, _ := m["treffer"].([]any)
 	if code != 200 || len(treffer) != 1 {
 		t.Fatalf("suche: %d %v", code, m)
 	}
-	if code, _ = e.get(t, "/wissen/suche?q=geheim", "anna@x.de"); code != 200 {
+	if code, _ = e.get(t, "/wissen/suche?q=geheim", "anna@x.example.org"); code != 200 {
 		t.Fatalf("suche geheim: %d", code)
-	} else if _, m = e.get(t, "/wissen/suche?q=geheim", "anna@x.de"); len(m["treffer"].([]any)) != 0 {
+	} else if _, m = e.get(t, "/wissen/suche?q=geheim", "anna@x.example.org"); len(m["treffer"].([]any)) != 0 {
 		t.Fatalf(".git durchsucht: %v", m)
 	}
-	if code, _ = e.get(t, "/wissen/suche?q=x", "anna@x.de"); code != 400 {
+	if code, _ = e.get(t, "/wissen/suche?q=x", "anna@x.example.org"); code != 400 {
 		t.Errorf("zu kurze Anfrage: %d", code)
 	}
 }
@@ -213,31 +213,31 @@ func TestWissen_Zugang(t *testing.T) {
 	e := newWissenEnv(t)
 	e.einschalten(t)
 	// Nicht provisioniert (kein users-Eintrag): kein Wissen.
-	if code, _ := e.get(t, "/wissen/index", "fremd@y.de"); code != http.StatusForbidden {
+	if code, _ := e.get(t, "/wissen/index", "fremd@y.example.org"); code != http.StatusForbidden {
 		t.Errorf("nicht provisioniert: %d", code)
 	}
 	// Ohne Identität: schon die Forward-Auth weist ab.
 	if code, _ := e.get(t, "/wissen/index", ""); code != http.StatusUnauthorized {
 		t.Errorf("ohne Identität: %d", code)
 	}
-	if _, m := e.get(t, "/me", "anna@x.de"); m["wissen"] != "Wissen" {
+	if _, m := e.get(t, "/me", "anna@x.example.org"); m["wissen"] != "Wissen" {
 		t.Errorf("/me anna bei alle: %v", m)
 	}
 
 	e.setze(t, wissen.KeySichtbar, wissen.SichtbarAdmins)
-	if code, _ := e.get(t, "/wissen/index", "anna@x.de"); code != http.StatusForbidden {
+	if code, _ := e.get(t, "/wissen/index", "anna@x.example.org"); code != http.StatusForbidden {
 		t.Errorf("admins-only, anna: %d", code)
 	}
-	if code, _ := e.get(t, "/wissen/seite?pfad=aboard/start.md", "anna@x.de"); code != http.StatusForbidden {
+	if code, _ := e.get(t, "/wissen/seite?pfad=aboard/start.md", "anna@x.example.org"); code != http.StatusForbidden {
 		t.Errorf("admins-only, anna seite: %d", code)
 	}
-	if code, _ := e.get(t, "/wissen/index", "admin@x.de"); code != 200 {
+	if code, _ := e.get(t, "/wissen/index", "admin@x.example.org"); code != 200 {
 		t.Errorf("admins-only, admin: %d", code)
 	}
-	if _, m := e.get(t, "/me", "anna@x.de"); m["wissen"] != nil {
+	if _, m := e.get(t, "/me", "anna@x.example.org"); m["wissen"] != nil {
 		t.Errorf("/me anna bei admins: %v", m)
 	}
-	if _, m := e.get(t, "/me", "admin@x.de"); m["wissen"] != "Wissen" {
+	if _, m := e.get(t, "/me", "admin@x.example.org"); m["wissen"] != "Wissen" {
 		t.Errorf("/me admin bei admins: %v", m)
 	}
 }
@@ -246,15 +246,15 @@ func TestWissen_SuchBremse(t *testing.T) {
 	e := newWissenEnv(t)
 	e.einschalten(t)
 	for i := 0; i < wissenSuchenJeMinute; i++ {
-		if code, _ := e.get(t, "/wissen/suche?q=start", "anna@x.de"); code != 200 {
+		if code, _ := e.get(t, "/wissen/suche?q=start", "anna@x.example.org"); code != 200 {
 			t.Fatalf("Suche %d: %d", i, code)
 		}
 	}
-	if code, _ := e.get(t, "/wissen/suche?q=start", "anna@x.de"); code != http.StatusTooManyRequests {
+	if code, _ := e.get(t, "/wissen/suche?q=start", "anna@x.example.org"); code != http.StatusTooManyRequests {
 		t.Fatalf("über der Grenze: %d", code)
 	}
 	// Je Person: admin ist davon unberührt.
-	if code, _ := e.get(t, "/wissen/suche?q=start", "admin@x.de"); code != 200 {
+	if code, _ := e.get(t, "/wissen/suche?q=start", "admin@x.example.org"); code != 200 {
 		t.Fatalf("andere Person gebremst: %d", code)
 	}
 }
@@ -275,13 +275,13 @@ func TestWissen_SpeichernWirdGeprueft(t *testing.T) {
 		{"wissen.unbekannt", "x", 400},
 	}
 	for _, f := range faelle {
-		code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+f.key, "admin@x.de", map[string]any{"value": f.value})
+		code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+f.key, "admin@x.example.org", map[string]any{"value": f.value})
 		if code != f.code {
 			t.Errorf("PUT %s=%q: %d %v — erwartet %d", f.key, f.value, code, m, f.code)
 		}
 	}
 	// Kritiker #739 K-1: Ordner muss existieren; einschalten nur mit gültigem Ordner.
-	if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyDir, "admin@x.de",
+	if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyDir, "admin@x.example.org",
 		map[string]any{"value": filepath.Join(e.basis, "gibtsnicht")}); code != 400 {
 		t.Errorf("fehlender Ordner: %d %v", code, m)
 	}
@@ -289,13 +289,13 @@ func TestWissen_SpeichernWirdGeprueft(t *testing.T) {
 	if v, err := e.cfg.Get(context.Background(), wissen.KeyDir); err != nil || v.Value != e.dir {
 		t.Errorf("dir gespeichert: %v %v", v, err)
 	}
-	code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyName, "admin@x.de",
+	code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyName, "admin@x.example.org",
 		map[string]any{"value": "x", "is_secret": true})
 	if code != 400 {
 		t.Errorf("Geheimwert unter wissen.: %d", code)
 	}
 	// Prüfen-Knopf: läuft auch bei aus und nennt Seiten und Stand.
-	code, m := e.anfrage(t, http.MethodPost, "/admin/config/wissen/test", "admin@x.de", nil)
+	code, m := e.anfrage(t, http.MethodPost, "/admin/config/wissen/test", "admin@x.example.org", nil)
 	res, _ := m["result"].(map[string]any)
 	if code != 200 || res["seiten"] != float64(2) {
 		t.Fatalf("test-hook: %d %v", code, m)
@@ -325,7 +325,7 @@ func TestWissen_AgentDarfNicht(t *testing.T) {
 func TestWissen_EinschaltenNurMitOrdner(t *testing.T) {
 	e := newWissenEnv(t)
 	put := func(key, value string) int {
-		code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+key, "admin@x.de", map[string]any{"value": value})
+		code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+key, "admin@x.example.org", map[string]any{"value": value})
 		return code
 	}
 	if code := put(wissen.KeyEnabled, "true"); code != 400 {
@@ -340,7 +340,7 @@ func TestWissen_EinschaltenNurMitOrdner(t *testing.T) {
 	if code := put(wissen.KeyEnabled, "true"); code != 200 {
 		t.Fatalf("mit Ordner: %d", code)
 	}
-	if code, _ := e.get(t, "/wissen/index", "anna@x.de"); code != 200 {
+	if code, _ := e.get(t, "/wissen/index", "anna@x.example.org"); code != 200 {
 		t.Fatalf("danach wirksam: %d", code)
 	}
 }
@@ -349,7 +349,7 @@ func TestWissen_EinschaltenNurMitOrdner(t *testing.T) {
 func TestWissen_OrdnerAusgetauscht(t *testing.T) {
 	e := newWissenEnv(t)
 	e.einschalten(t)
-	if _, m := e.get(t, "/wissen/index", "anna@x.de"); len(m["seiten"].([]any)) != 2 {
+	if _, m := e.get(t, "/wissen/index", "anna@x.example.org"); len(m["seiten"].([]any)) != 2 {
 		t.Fatalf("vorher: %v", m)
 	}
 	if err := os.Rename(e.dir, e.dir+"-alt"); err != nil {
@@ -361,7 +361,7 @@ func TestWissen_OrdnerAusgetauscht(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(e.dir, "neu.md"), []byte("# Neu"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, m := e.get(t, "/wissen/index", "anna@x.de")
+	_, m := e.get(t, "/wissen/index", "anna@x.example.org")
 	seiten, _ := m["seiten"].([]any)
 	if len(seiten) != 1 {
 		t.Fatalf("alter Ordner gelesen: %v", m)
@@ -372,11 +372,11 @@ func TestWissen_LeseBremse(t *testing.T) {
 	e := newWissenEnv(t)
 	e.einschalten(t)
 	for i := 0; i < wissenLesenJeMinute; i++ {
-		if code, _ := e.get(t, "/wissen/seite?pfad=aboard/start.md", "anna@x.de"); code != 200 {
+		if code, _ := e.get(t, "/wissen/seite?pfad=aboard/start.md", "anna@x.example.org"); code != 200 {
 			t.Fatalf("Abruf %d: %d", i, code)
 		}
 	}
-	if code, _ := e.get(t, "/wissen/index", "anna@x.de"); code != http.StatusTooManyRequests {
+	if code, _ := e.get(t, "/wissen/index", "anna@x.example.org"); code != http.StatusTooManyRequests {
 		t.Fatalf("über der Grenze: %d", code)
 	}
 }
@@ -386,7 +386,7 @@ func TestWissen_LeseBremse(t *testing.T) {
 func TestWissen_AusschaltenBeiFehlendemOrdner(t *testing.T) {
 	e := newWissenEnv(t)
 	put := func(key, value string) int {
-		code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+key, "admin@x.de", map[string]any{"value": value})
+		code, _ := e.anfrage(t, http.MethodPut, "/admin/config/"+key, "admin@x.example.org", map[string]any{"value": value})
 		return code
 	}
 	if put(wissen.KeyDir, e.dir) != 200 || put(wissen.KeyEnabled, "true") != 200 {
@@ -408,7 +408,7 @@ func TestWissen_AusschaltenBeiFehlendemOrdner(t *testing.T) {
 	if code := put(wissen.KeyDir, ""); code != 400 {
 		t.Fatalf("Ordner geleert, obwohl an: %d", code)
 	}
-	if code, _ := e.anfrage(t, http.MethodDelete, "/admin/config/"+wissen.KeyDir, "admin@x.de", nil); code != 400 {
+	if code, _ := e.anfrage(t, http.MethodDelete, "/admin/config/"+wissen.KeyDir, "admin@x.example.org", nil); code != 400 {
 		t.Fatalf("Ordner gelöscht, obwohl an: %d", code)
 	}
 	if code := put(wissen.KeyEnabled, "false"); code != 200 {
@@ -430,15 +430,15 @@ func TestWissen_LogEinmalUndNachGenesungWieder(t *testing.T) {
 	zaehle := func() int { return strings.Count(buf.String(), "wissen.* ungültig") }
 	e.setze(t, wissen.KeyEnabled, "true")
 	e.setze(t, wissen.KeyDir, "/etc")
-	e.get(t, "/wissen/index", "anna@x.de")
-	e.get(t, "/wissen/index", "anna@x.de")
+	e.get(t, "/wissen/index", "anna@x.example.org")
+	e.get(t, "/wissen/index", "anna@x.example.org")
 	if n := zaehle(); n != 1 {
 		t.Fatalf("%d Logzeilen, erwartet 1", n)
 	}
 	e.setze(t, wissen.KeyDir, e.dir)
-	e.get(t, "/wissen/index", "anna@x.de")
+	e.get(t, "/wissen/index", "anna@x.example.org")
 	e.setze(t, wissen.KeyDir, "/etc")
-	e.get(t, "/wissen/index", "anna@x.de")
+	e.get(t, "/wissen/index", "anna@x.example.org")
 	if n := zaehle(); n != 2 {
 		t.Fatalf("%d Logzeilen nach Genesung, erwartet 2", n)
 	}
@@ -450,7 +450,7 @@ func TestWissen_LoeschenAndererSchluessel(t *testing.T) {
 	e.setze(t, "wissen.altlast", "x")
 	e.setze(t, wissen.KeyName, "N")
 	for _, k := range []string{"wissen.altlast", wissen.KeyName, wissen.KeyEnabled} {
-		if code, m := e.anfrage(t, http.MethodDelete, "/admin/config/"+k, "admin@x.de", nil); code != 200 {
+		if code, m := e.anfrage(t, http.MethodDelete, "/admin/config/"+k, "admin@x.example.org", nil); code != 200 {
 			t.Errorf("DELETE %s: %d %v", k, code, m)
 		}
 	}
@@ -484,20 +484,20 @@ func TestWissen_Gruppe(t *testing.T) {
 	e.setze(t, wissen.KeySichtbar, "gruppe:wissen")
 
 	for _, pfad := range []string{"/wissen/index", "/wissen/seite?pfad=aboard/start.md", "/wissen/suche?q=start"} {
-		if code, _ := e.getMitGruppen(t, pfad, "anna@x.de", "team,wissen-alt"); code != http.StatusForbidden {
+		if code, _ := e.getMitGruppen(t, pfad, "anna@x.example.org", "team,wissen-alt"); code != http.StatusForbidden {
 			t.Errorf("anna ohne Gruppe %s: %d", pfad, code)
 		}
-		if code, _ := e.getMitGruppen(t, pfad, "anna@x.de", "team, wissen"); code != 200 {
+		if code, _ := e.getMitGruppen(t, pfad, "anna@x.example.org", "team, wissen"); code != 200 {
 			t.Errorf("anna mit Gruppe %s: %d", pfad, code)
 		}
 	}
-	if _, m := e.getMitGruppen(t, "/me", "anna@x.de", "team"); m["wissen"] != nil {
+	if _, m := e.getMitGruppen(t, "/me", "anna@x.example.org", "team"); m["wissen"] != nil {
 		t.Errorf("/me anna ohne Gruppe: %v", m)
 	}
-	if _, m := e.getMitGruppen(t, "/me", "anna@x.de", "wissen"); m["wissen"] != "Wissen" {
+	if _, m := e.getMitGruppen(t, "/me", "anna@x.example.org", "wissen"); m["wissen"] != "Wissen" {
 		t.Errorf("/me anna mit Gruppe: %v", m)
 	}
-	if code, _ := e.getMitGruppen(t, "/wissen/index", "admin@x.de", ""); code != 200 {
+	if code, _ := e.getMitGruppen(t, "/wissen/index", "admin@x.example.org", ""); code != 200 {
 		t.Errorf("Admin ohne Gruppe: %d", code)
 	}
 }
@@ -517,19 +517,19 @@ func TestWissen_ServerOrdnerGesperrt(t *testing.T) {
 		case "sicherung":
 			e.setze(t, "backup_board.dir", e.dir)
 		}
-		if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyDir, "admin@x.de", map[string]any{"value": e.dir}); code != 400 {
+		if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyDir, "admin@x.example.org", map[string]any{"value": e.dir}); code != 400 {
 			t.Errorf("%s: Speichern %d %v", fall, code, m)
 		}
 		// Am Speichern vorbei eingetragen: Prüfen-Knopf lehnt ab, Lesen ist 404.
 		e.setze(t, wissen.KeyDir, e.dir)
-		if code, _ := e.anfrage(t, http.MethodPost, "/admin/config/wissen/test", "admin@x.de", nil); code == 200 {
+		if code, _ := e.anfrage(t, http.MethodPost, "/admin/config/wissen/test", "admin@x.example.org", nil); code == 200 {
 			t.Errorf("%s: Prüfen-Knopf %d", fall, code)
 		}
-		if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyEnabled, "admin@x.de", map[string]any{"value": "true"}); code != 400 {
+		if code, m := e.anfrage(t, http.MethodPut, "/admin/config/"+wissen.KeyEnabled, "admin@x.example.org", map[string]any{"value": "true"}); code != 400 {
 			t.Errorf("%s: Einschalten %d %v", fall, code, m)
 		}
 		e.setze(t, wissen.KeyEnabled, "true")
-		if code, _ := e.get(t, "/wissen/index", "anna@x.de"); code != http.StatusNotFound {
+		if code, _ := e.get(t, "/wissen/index", "anna@x.example.org"); code != http.StatusNotFound {
 			t.Errorf("%s: Lesen %d", fall, code)
 		}
 		e.wissen.Vergiss()
@@ -549,8 +549,8 @@ func TestHandleSucheAbbruch(t *testing.T) {
 	defer abbrechen()
 	e.wissen.suchBremse.now = func() time.Time { abbrechen(); return time.Now() }
 	r := httptest.NewRequest(http.MethodGet, "/wissen/suche?q=start", nil).WithContext(ctx)
-	r.Header.Set("Remote-Email", "anna@x.de")
-	r.Header.Set("Remote-User", "anna@x.de")
+	r.Header.Set("Remote-Email", "anna@x.example.org")
+	r.Header.Set("Remote-User", "anna@x.example.org")
 	rec := httptest.NewRecorder()
 	e.srv.Config.Handler.ServeHTTP(rec, r)
 	if rec.Code != http.StatusOK || rec.Body.Len() != 0 {

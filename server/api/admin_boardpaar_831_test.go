@@ -38,7 +38,7 @@ func newKopieLoeschEnv(t *testing.T) *kopieLoeschEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	for _, u := range [][]any{{"u-owner", "owner@firma.de", 0}, {"u-admin", "admin@firma.de", 1}} {
+	for _, u := range [][]any{{"u-owner", "owner@firma.example.org", 0}, {"u-admin", "admin@firma.example.org", 1}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
@@ -109,7 +109,7 @@ func TestKopieLoeschen831_AdminOhneOwnerRolle(t *testing.T) {
 	pfad := "/admin/boardpaar/kopien/" + kopie831ID
 
 	// Kein Admin → 403, Board bleibt.
-	if s, _, raw := e.do(t, http.MethodDelete, pfad, "owner@firma.de", nil); s != http.StatusForbidden {
+	if s, _, raw := e.do(t, http.MethodDelete, pfad, "owner@firma.example.org", nil); s != http.StatusForbidden {
 		t.Errorf("Nicht-Admin: %d %s", s, raw)
 	}
 	if zaehle(t, e.db, "boards", "id") != 1 {
@@ -117,12 +117,12 @@ func TestKopieLoeschen831_AdminOhneOwnerRolle(t *testing.T) {
 	}
 
 	// Liste nennt die gekoppelte Kopie nicht unter kopien_entkoppelt.
-	_, liste, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil)
+	_, liste, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil)
 	if f, ok := liste["kopien_entkoppelt"].([]any); !ok || len(f) != 0 {
 		t.Errorf("kopien_entkoppelt vor dem Entkoppeln: %v", liste["kopien_entkoppelt"])
 	}
 
-	s, m, raw := e.do(t, http.MethodDelete, pfad, "admin@firma.de", nil)
+	s, m, raw := e.do(t, http.MethodDelete, pfad, "admin@firma.example.org", nil)
 	if s != http.StatusOK || m["entkoppelt"] != false {
 		t.Fatalf("Admin: %d %s", s, raw)
 	}
@@ -138,7 +138,7 @@ func TestKopieLoeschen831_AdminOhneOwnerRolle(t *testing.T) {
 		t.Errorf("Nach-Lösch-Schritt: %v", e.geloescht)
 	}
 	// Zweimal: 404.
-	if s, _, raw := e.do(t, http.MethodDelete, pfad, "admin@firma.de", nil); s != http.StatusNotFound {
+	if s, _, raw := e.do(t, http.MethodDelete, pfad, "admin@firma.example.org", nil); s != http.StatusNotFound {
 		t.Errorf("zweimal: %d %s", s, raw)
 	}
 
@@ -169,12 +169,12 @@ func TestKopieLoeschen831_EntkoppelteKopie(t *testing.T) {
 	if err := e.paar.AussenEntkoppeln(ctx, kopie831ID); err != nil {
 		t.Fatal(err)
 	}
-	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil)
+	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil)
 	f, _ := liste["kopien_entkoppelt"].([]any)
 	if len(f) != 1 || f[0].(map[string]any)["board_id"] != kopie831ID || f[0].(map[string]any)["titel"] != "Kopie" {
 		t.Fatalf("kopien_entkoppelt: %s", raw)
 	}
-	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.de", nil)
+	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.example.org", nil)
 	if s != http.StatusOK || m["entkoppelt"] != true {
 		t.Fatalf("entkoppelte Kopie: %d %s", s, raw)
 	}
@@ -187,7 +187,7 @@ func TestKopieLoeschen831_EntkoppelteKopie(t *testing.T) {
 func TestKopieLoeschen831_NurKopienNurAussen(t *testing.T) {
 	e := newKopieLoeschEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	// Stufe-1-Board (kopie = 0), normales Board, Service-Board: 409.
 	if _, err := e.paar.AussenKoppeln(ctx, "b1", "https://innen.example/#board=x", "t"); err != nil {
 		t.Fatal(err)
@@ -250,11 +250,11 @@ func TestKopieLoeschen831_MarkenOhneHerkunft(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT state_json FROM boards WHERE id = 'b2'`).Scan(&state); err != nil || !strings.Contains(state, `"spiegel"`) {
 		t.Fatalf("Vorbedingung: Marken nicht angekommen (%v): %s", err, state)
 	}
-	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil)
+	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil)
 	if f, ok := liste["kopien_entkoppelt"].([]any); !ok || len(f) != 0 {
 		t.Errorf("kopien_entkoppelt nennt ein Board mit selbst gesetzten Marken: %s", raw)
 	}
-	if s, _, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/b2", "admin@firma.de", nil); s != http.StatusConflict {
+	if s, _, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/b2", "admin@firma.example.org", nil); s != http.StatusConflict {
 		t.Errorf("Notweg auf Board mit Marken ohne Herkunft: %d %s, erwartet 409", s, raw)
 	}
 	if zaehle := func() int {
@@ -277,7 +277,7 @@ func TestKopieLoeschen831_KoppelnVonHandMitHerkunft(t *testing.T) {
 	if err := e.paar.AussenEntkoppeln(ctx, kopie831ID); err != nil {
 		t.Fatal(err)
 	}
-	s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.de",
+	s, _, raw := e.do(t, http.MethodPost, "/admin/boardpaar/aussen", "admin@firma.example.org",
 		map[string]string{"board_id": kopie831ID, "innen_link_basis": kopie831Basis})
 	if s != http.StatusConflict {
 		t.Errorf("entkoppelte Kopie von Hand gekoppelt: %d %s, erwartet 409", s, raw)

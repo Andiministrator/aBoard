@@ -201,14 +201,14 @@ func BackupBoard(ctx context.Context, opts Options) (*Result, error) {
 	// kopiert (das geht, weil tar-Streams konkatenierbar sind, solange wir
 	// nicht zwei tw.Close()-EOF-Marker schreiben — der zweite tw schließt
 	// am Ende den Stream).
-	if err := os.MkdirAll(filepath.Dir(opts.Out), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(opts.Out), 0o750); err != nil {
 		return nil, fmt.Errorf("boardbackup: Zielverzeichnis: %w", err)
 	}
 	outPath := opts.Out
 	if opts.Crypter != nil {
 		outPath += EncSuffix
 	}
-	outFile, err := os.Create(outPath)
+	outFile, err := os.OpenFile(outPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o640)
 	if err != nil {
 		return nil, fmt.Errorf("boardbackup: out create: %w", err)
 	}
@@ -333,6 +333,9 @@ func writeContentEntries(tw *tar.Writer, b *storage.Board, attBaseDir, boardID s
 	// attachments/ — falls vorhanden, Struktur board/<cardId>/<attId>__<filename>.
 	attCount := 0
 	if attBaseDir != "" {
+		if !storage.GueltigeBoardID(boardID) { // F-3126
+			return attCount, fmt.Errorf("boardbackup: %w: %q", storage.ErrUngueltigeBoardID, boardID)
+		}
 		boardAttDir := filepath.Join(attBaseDir, boardID)
 		if fi, err := os.Stat(boardAttDir); err == nil && fi.IsDir() {
 			if err := writeTarDir(tw, "attachments"); err != nil {

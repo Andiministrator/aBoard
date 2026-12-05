@@ -335,6 +335,18 @@ func (a *BoardsAPI) create(w http.ResponseWriter, r *http.Request) {
 	}
 	// F-1572: Finding-Karten eines neuen Boards müssen den Regeln der Ops
 	// entsprechen (keine doppelte nr, Wortschatz, finding-Objekt).
+	// F-3126: Die ID wird zum Dateipfad (Anhänge, Sicherungen, Rückspielung).
+	// „service“ ist dem Service-Board vorbehalten (Seed legt es selbst an);
+	// sonst könnte ein Nutzer es bei abgeschaltetem Service-Board vorab
+	// belegen und bliebe dessen Owner.
+	if !storage.GueltigeBoardID(env.Board.ID) {
+		writeError(w, http.StatusBadRequest, "invalid board.id (allowed: 1-128 of A-Z a-z 0-9 - _)")
+		return
+	}
+	if env.Board.ID == storage.ServiceBoardID {
+		writeError(w, http.StatusBadRequest, "board.id is reserved")
+		return
+	}
 	if v := storage.NeueFindingVerstoesse(nil, raw); len(v) > 0 {
 		writeError(w, http.StatusUnprocessableEntity, storage.FindingVerstossMeldung(v))
 		return

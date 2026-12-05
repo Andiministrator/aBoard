@@ -26,8 +26,8 @@ describeServer('AdminClient — Nutzer-Endpunkte (#575)', () => {
 
   it('deleteUser mit Übertragung sendet {uebertragen}', async () => {
     const f = fetchStub(200, { ok: true });
-    await AdminClient.deleteUser('u1', { b1: 'x@y.de' });
-    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ uebertragen: { b1: 'x@y.de' } });
+    await AdminClient.deleteUser('u1', { b1: 'x@y.example.org' });
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ uebertragen: { b1: 'x@y.example.org' } });
   });
 
   it('409 mit boards wird mit Body durchgereicht, nicht geworfen', async () => {

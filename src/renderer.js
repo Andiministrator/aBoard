@@ -45,6 +45,10 @@ import { diffDays, todayISO } from './calendar/date-helpers.js';
 import { dringlichkeit, heuteOrtszeit } from './dringlichkeit.js'; /* Karte #1004 */
 import { ansagen } from './ansage.js'; /* F-2876: frisch erzeugte Banner über die dauerhafte Live-Region ansagen */
 
+/* #1244: Schleier über dem Cover-Bild einer Karte. Oben und unten dunkler, weil dort Titel
+   und Fußzeile stehen — ein gleichmäßiges 55-%-Grau ließ unruhige Fotos durchscheinen. */
+const COVER_SCHLEIER = 'linear-gradient(rgba(0,0,0,0.74), rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.78))';
+
 /* ADR-0072: Projektor-Build-Flag (Muster wie IS_SERVER_BUILD/ADR-0064).
    false → slim Public-Distributable: das Kompaktierungs-Banner (ADR-0071
    Achse 2D) entfällt per DCE; damit wird die letzte inbox.js-Importkante
@@ -223,8 +227,8 @@ export const Renderer = (() => {
     const title = el('div', 'card-title');
     const titleText = el('span', 'card-title-text');
     titleText.textContent = metaTitel(card);
-    title.appendChild(titleText);
-    cardEl.appendChild(title);
+    title.append(titleText);
+    cardEl.append(title);
 
     /* Nur Kommentar-Count-Badge als Footer (wenn Kommentare vorhanden) */
     const commentCount = Array.isArray(card.comments) ? card.comments.length : 0;
@@ -232,8 +236,8 @@ export const Renderer = (() => {
       const footer = el('div', 'card-footer');
       const cmtBadge = el('span', 'card-comment-badge');
       cmtBadge.textContent = `💬 ${commentCount}`;
-      footer.appendChild(cmtBadge);
-      cardEl.appendChild(footer);
+      footer.append(cmtBadge);
+      cardEl.append(footer);
     }
 
     /* Klick öffnet Modal (nur Beschreibung + Kommentare editierbar) */
@@ -325,7 +329,7 @@ export const Renderer = (() => {
         const thumbUrl = thumbnailUrl(coverAtt);
         if (thumbUrl) {
           cardEl.style.backgroundImage =
-            `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url("${thumbUrl}")`;
+            `${COVER_SCHLEIER}, url("${thumbUrl}")`;
         }
         const coverGen = _renderGeneration;
         /* KEIN `return` an dieser Stelle: Der Cover-Block sitzt mitten im
@@ -360,7 +364,7 @@ export const Renderer = (() => {
           _trackRendererUrl(url);
           const safeUrl = url.replace(/"/g, '%22');
           cardEl.style.backgroundImage =
-            `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url("${safeUrl}")`;
+            `${COVER_SCHLEIER}, url("${safeUrl}")`;
         }).catch(() => {});
       }
     }
@@ -369,26 +373,26 @@ export const Renderer = (() => {
     const titleText = el('span', 'card-title-text');
     /* Such-Highlighting im Titel: DOM-Aufbau via createElement (ADR-0009) */
     if (Search.isActive() && Search.matches(card)) {
-      titleText.appendChild(Search.buildHighlightedText(card.title));
+      titleText.append(Search.buildHighlightedText(card.title));
     } else {
       titleText.textContent = card.title;
     }
-    title.appendChild(titleText);
+    title.append(titleText);
     if (card.displayId != null) {
       const idBadge = document.createElement('a');
       idBadge.className = 'card-display-id';
       idBadge.textContent = `#${card.displayId}`;
       idBadge.href = `#card-${card.displayId}`;
       idBadge.addEventListener('click', e => e.stopPropagation());
-      title.appendChild(idBadge);
+      title.append(idBadge);
     }
     /* ADR-0133 §1: Finding-Abzeichen „F-<nr> P<n>" */
     if (card.kind === 'finding' && card.finding) {
       const fBadge = el('span', 'card-finding-id');
       fBadge.textContent = `F-${card.finding.nr ?? '?'} ${card.finding.prioritaet ?? ''}`.trim();
-      title.appendChild(fBadge);
+      title.append(fBadge);
     }
-    cardEl.appendChild(title);
+    cardEl.append(title);
 
     if (card.labels?.length) {
       const labels = el('div', 'card-labels');
@@ -396,9 +400,9 @@ export const Renderer = (() => {
         const span = el('span', 'label');
         span.textContent = lbl;
         faerbeLabel(span, lbl);
-        labels.appendChild(span);
+        labels.append(span);
       });
-      cardEl.appendChild(labels);
+      cardEl.append(labels);
     }
 
     /* ADR-0032 Karte #54: board für den blocked-by-Verweis weiter unten. */
@@ -489,13 +493,13 @@ export const Renderer = (() => {
         b.style.cssText = SPIEGEL_ABZEICHEN_STIL;
         b.textContent = I18n.t('card.spiegel');
         b.title = I18n.t(rueckwegAn() ? 'card.spiegel.hint.rueckweg' : 'card.spiegel.hint');
-        footer.appendChild(b);
+        footer.append(b);
         if (spiegelAnhaenge > 0) {
           const a = el('span', 'card-flag-badge card-spiegel-anhaenge');
           a.style.cssText = b.style.cssText;
           a.textContent = I18n.t('card.spiegel.anhaenge', spiegelAnhaenge);
           a.title = I18n.t('card.spiegel.anhaenge.hint', spiegelAnhaenge);
-          footer.appendChild(a);
+          footer.append(a);
         }
       }
 
@@ -504,7 +508,7 @@ export const Renderer = (() => {
         b.textContent = '🔒';
         b.title = I18n.t('card.confidential.hint');
         b.setAttribute('aria-label', I18n.t('card.confidential'));
-        footer.appendChild(b);
+        footer.append(b);
       }
 
       /* Karte #972: Priorität als Symbol, Klartext in title/aria-label */
@@ -513,13 +517,13 @@ export const Renderer = (() => {
         const b = el('span', `card-prio-badge card-prio-badge--${hoch ? 'high' : 'low'}`);
         b.textContent = hoch ? '↑' : '↓';
         benenne(b, `${I18n.t('card.priority')}: ${I18n.t(hoch ? 'card.prio.high' : 'card.prio.low')}`);
-        footer.appendChild(b);
+        footer.append(b);
       }
 
       if (stats) {
         const cl = el('span', 'card-checklist-summary');
         cl.textContent = `${stats.done}/${stats.total}`;
-        footer.appendChild(cl);
+        footer.append(cl);
       }
 
       if (IS_PROJECTOR_BUILD || IS_SERVER_BUILD) {
@@ -534,18 +538,18 @@ export const Renderer = (() => {
           const zeit = new Date(card.claim.until).toLocaleString();
           b.textContent = aktiv ? I18n.t('claim.badge', wer) : I18n.t('claim.badge.verwaist');
           b.title = aktiv ? I18n.t('claim.titel', wer, zeit) : I18n.t('claim.titel.verwaist', wer, zeit);
-          footer.appendChild(b);
+          footer.append(b);
         }
       }
       if (card.critical) {
         const b = el('span', 'card-flag-badge card-flag-badge--critical');
         b.textContent = I18n.t('card.critical');
-        footer.appendChild(b);
+        footer.append(b);
       }
       if (card.blocked) {
         const b = el('span', 'card-flag-badge card-flag-badge--blocked');
         b.textContent = I18n.t('card.blocked');
-        footer.appendChild(b);
+        footer.append(b);
       }
       /* ADR-0032 Karte #54: computed linkBlocked-Badge — unabhängig vom manuellen blocked-Flag */
       if (isLinkBlockedComputed) {
@@ -555,7 +559,7 @@ export const Renderer = (() => {
         const lb = el('span', 'card-link-blocked-badge');
         lb.textContent = I18n.t('link.blocked-badge');
         lb.title = I18n.t('link.blocked-tooltip', ids);
-        footer.appendChild(lb);
+        footer.append(lb);
       }
       if (card.owner) {
         const isClaudeOwner = card.owner.toLowerCase().startsWith('claude');
@@ -566,12 +570,12 @@ export const Renderer = (() => {
         const identity = board ? resolveIdentity(card.owner, board) : null;
         if (identity) {
           const avatar = buildAvatar(identity, 'sm', { board, trackUrl: _trackRendererUrl });
-          if (avatar) { badge.appendChild(avatar); badge.classList.add('card-owner-badge--avatar'); }
+          if (avatar) { badge.append(avatar); badge.classList.add('card-owner-badge--avatar'); }
         }
         const labelEl = el('span', 'card-owner-badge-label');
         labelEl.textContent = card.owner;
-        badge.appendChild(labelEl);
-        footer.appendChild(badge);
+        badge.append(labelEl);
+        footer.append(badge);
       }
       /* #302: Assignees-Cluster — kleine Avatare nach dem Owner-Badge.
          Max 3 sichtbar, Rest als „+N"-Overflow-Badge. */
@@ -584,7 +588,7 @@ export const Renderer = (() => {
           const ident = board ? resolveIdentity(name, board) : null;
           if (ident) {
             const a = buildAvatar(ident, 'xs', { board, trackUrl: _trackRendererUrl });
-            if (a) { a.classList.add('card-assignee-avatar'); cluster.appendChild(a); }
+            if (a) { a.classList.add('card-assignee-avatar'); cluster.append(a); }
           } else {
             /* F-338: title allein ist fuer Screenreader nicht verlaesslich —
                echte buildAvatar-Avatare (identity.js) setzen role="img" +
@@ -596,21 +600,21 @@ export const Renderer = (() => {
             fallback.setAttribute('role', 'img');
             fallback.setAttribute('aria-label', anzeigeName);
             fallback.title = anzeigeName;
-            cluster.appendChild(fallback);
+            cluster.append(fallback);
           }
         });
         if (card.assignees.length > MAX) {
           const more = el('span', 'card-assignee-overflow');
           more.textContent = '+' + (card.assignees.length - MAX);
-          cluster.appendChild(more);
+          cluster.append(more);
         }
-        footer.appendChild(cluster);
+        footer.append(cluster);
       }
       if (card.qa) {
         const qa = el('span', 'card-qa-badge');
         qa.textContent = '✓ QA';
         qa.title = I18n.t('card.qa');
-        footer.appendChild(qa);
+        footer.append(qa);
       }
       if (card.complexity) {
         const cx = el('span', `card-complexity-badge card-complexity-badge--${card.complexity}`);
@@ -619,27 +623,27 @@ export const Renderer = (() => {
         const stufe = { einfach: 1, mittel: 2, hoch: 3 }[card.complexity];
         cx.textContent = stufe ? '●●●○○○'.substr(3 - stufe, 3) : label;
         benenne(cx, `${I18n.t('card.complexity')}: ${label}`);
-        footer.appendChild(cx);
+        footer.append(cx);
       }
       if (card.effort != null) {
         const ef = el('span', 'card-effort-badge');
         ef.textContent = `${card.effort}h`;
         ef.title = I18n.t('card.effort');
-        footer.appendChild(ef);
+        footer.append(ef);
       }
       /* ADR-0032: Karten-Verweise als Footer-Badge */
       if (linkCount > 0) {
         const lb = el('span', 'card-link-badge');
         lb.textContent = `⛓ ${linkCount}`;
         lb.title = I18n.t('tab.links');
-        footer.appendChild(lb);
+        footer.append(lb);
       }
       /* n = -1: Beschreibung vorhanden, ohne Zahl */
       for (const [sym, n, key] of zaehler) {
         const zb = el('span', 'card-count-badge');
         zb.textContent = n < 0 ? sym : `${sym} ${n}`;
         benenne(zb, n < 0 ? I18n.t(key) : `${I18n.t(key)}: ${n}`);
-        footer.appendChild(zb);
+        footer.append(zb);
       }
       /* ADR-0034: Fälligkeitsdatum-Badge */
       if (dateBadgeClass != null) {
@@ -647,7 +651,7 @@ export const Renderer = (() => {
         db.textContent = dateBadgeText;
         /* F-2679: Name beginnt mit dem sichtbaren Text (WCAG 2.5.3 Label in Name) */
         benenne(db, `${dateBadgeText} — ${dateBadgeTitle}`);
-        footer.appendChild(db);
+        footer.append(db);
       }
       /* ADR-0041: Recurrence-Badge — nur auf Template-Karten (mit recurrence-Feld).
          F-167: reines Emoji ohne Textalternative ist für Screenreader stumm —
@@ -659,10 +663,10 @@ export const Renderer = (() => {
         rb.textContent = '🔁';
         rb.title = recurrenceLabel;
         rb.setAttribute('aria-label', recurrenceLabel);
-        footer.appendChild(rb);
+        footer.append(rb);
       }
 
-      cardEl.appendChild(footer);
+      cardEl.append(footer);
     }
 
     /* Karte #63: Bulk-Selektion — Ctrl/Cmd-Klick toggelt, Shift-Klick Range, normaler Klick öffnet Modal */
@@ -708,7 +712,7 @@ export const Renderer = (() => {
     input.type = 'text';
     input.className = 'card-add-input';
     input.placeholder = I18n.t('card.add-placeholder');
-    wrap.appendChild(input);
+    wrap.append(input);
 
     const actions = el('div', 'card-add-actions');
     const confirmBtn = el('button', 'btn btn-primary btn-sm');
@@ -721,14 +725,14 @@ export const Renderer = (() => {
     /* F-1548: Aus dem Vorlagen-Dropdown als „Finding“ gewählt — dann legt
        auch Enter ein Finding an, und der Karten-Knopf entfällt (derselbe
        `card:quick-add`-Weg wie der Finding-Knopf, kein zweiter). */
-    if (!alsFinding) actions.appendChild(confirmBtn);
-    actions.appendChild(findingBtn);
-    actions.appendChild(cancelBtn);
-    wrap.appendChild(actions);
+    if (!alsFinding) actions.append(confirmBtn);
+    actions.append(findingBtn);
+    actions.append(cancelBtn);
+    wrap.append(actions);
 
     function restore() {
       clear(footer);
-      footer.appendChild(addBtn);
+      footer.append(addBtn);
     }
 
     function commit(finding = alsFinding) {
@@ -765,7 +769,7 @@ export const Renderer = (() => {
       dropdown.remove();
       clear(footer);
       const form = renderCardAddForm(sprintId, colId, footer, addBtn, template, alsFinding);
-      footer.appendChild(form);
+      footer.append(form);
       form.querySelector('input').focus();
       if (template) {
         form.querySelector('.card-add-input').value = template.title;
@@ -777,14 +781,14 @@ export const Renderer = (() => {
     emptyItem.textContent = I18n.t('template.new-empty');
     emptyItem.type = 'button';
     emptyItem.addEventListener('click', () => choose(null));
-    dropdown.appendChild(emptyItem);
+    dropdown.append(emptyItem);
 
     /* F-1548 (ADR-0133 §1): Finding als eigener Eintrag neben „Leer“. */
     const findingItem = el('button', 'template-dropdown-item template-dropdown-finding');
     findingItem.textContent = '🔎 ' + I18n.t('finding.new');
     findingItem.type = 'button';
     findingItem.addEventListener('click', () => choose(null, true));
-    dropdown.appendChild(findingItem);
+    dropdown.append(findingItem);
 
     /* Optionen: Templates */
     templates.forEach(tpl => {
@@ -794,10 +798,10 @@ export const Renderer = (() => {
       item.textContent = (tpl.title || '').trim() || I18n.t('template.choose');
       item.type = 'button';
       item.addEventListener('click', () => choose(tpl));
-      dropdown.appendChild(item);
+      dropdown.append(item);
     });
 
-    footer.appendChild(dropdown);
+    footer.append(dropdown);
 
     /* Klick außerhalb → Dropdown schließen */
     function onOutside(e) {
@@ -920,7 +924,7 @@ export const Renderer = (() => {
       }
       persistCollapsedColumns();  /* Karte #151 */
     });
-    header.appendChild(toggleBtn);
+    header.append(toggleBtn);
 
     const titleEl = el('span', 'column-title');
     titleEl.textContent = colDef.title;
@@ -955,7 +959,7 @@ export const Renderer = (() => {
     const deleteGlyph = document.createElement('span');
     deleteGlyph.textContent = '🗑';
     deleteGlyph.setAttribute('aria-hidden', 'true');
-    deleteBtn.appendChild(deleteGlyph);
+    deleteBtn.append(deleteGlyph);
     deleteBtn.title = I18n.t('col.delete-title');
     deleteBtn.setAttribute('aria-label', I18n.t('col.delete-label', colDef.title));
 
@@ -967,7 +971,7 @@ export const Renderer = (() => {
     const clearGlyph = document.createElement('span');
     clearGlyph.textContent = '🧹';
     clearGlyph.setAttribute('aria-hidden', 'true');
-    clearBtn.appendChild(clearGlyph);
+    clearBtn.append(clearGlyph);
     clearBtn.title = I18n.t('col.clear-title');
     clearBtn.setAttribute('aria-label', I18n.t('col.clear-label', colDef.title));
     clearBtn.style.display = cards.length ? '' : 'none'; /* alle Karten zählen (inkl. Archiv) */
@@ -1009,7 +1013,7 @@ export const Renderer = (() => {
       const archGlyph = document.createElement('span');
       archGlyph.textContent = '📦';
       archGlyph.setAttribute('aria-hidden', 'true');
-      archiveDoneBtn.appendChild(archGlyph);
+      archiveDoneBtn.append(archGlyph);
       archiveDoneBtn.title = I18n.t('col.archive-done-title');
       archiveDoneBtn.setAttribute('aria-label', I18n.t('col.archive-done-label', colDef.title));
       archiveDoneBtn.addEventListener('click', e => {
@@ -1065,7 +1069,7 @@ export const Renderer = (() => {
         return btn;
       });
       swatchBtns.forEach(b => paletteEl.appendChild(b));
-      pop.appendChild(paletteEl);
+      pop.append(paletteEl);
 
       /* Freie Farb-Eingabe */
       const freeRow = el('div', 'col-color-free-row');
@@ -1083,9 +1087,9 @@ export const Renderer = (() => {
         EventBus.emit('col:color', { colId: colDef.id, color: colorInput.value });
         closeColorPopover();
       });
-      freeLabel.appendChild(colorInput);
-      freeRow.appendChild(freeLabel);
-      pop.appendChild(freeRow);
+      freeLabel.append(colorInput);
+      freeRow.append(freeLabel);
+      pop.append(freeRow);
 
       /* Reset-Button */
       const resetBtn = el('button', 'btn btn-sm col-color-reset');
@@ -1095,7 +1099,7 @@ export const Renderer = (() => {
         EventBus.emit('col:color', { colId: colDef.id, color: null });
         closeColorPopover();
       });
-      pop.appendChild(resetBtn);
+      pop.append(resetBtn);
 
       /* Tastatur-Navigation in Palette: ArrowLeft/Right, Escape */
       pop.addEventListener('keydown', e => {
@@ -1116,7 +1120,7 @@ export const Renderer = (() => {
       const rect = count.getBoundingClientRect();
       pop.style.top   = `${rect.bottom + 6}px`;
       pop.style.right = `${document.documentElement.clientWidth - rect.right}px`;
-      document.body.appendChild(pop);
+      document.body.append(pop);
       requestAnimationFrame(() => pop.classList.add('popover--open'));
       colorPopover = pop;
 
@@ -1143,28 +1147,28 @@ export const Renderer = (() => {
 
     /* Titel + Zähler gruppiert (flex:1) — Action-Buttons rechts davon */
     const titleGroup = el('div', 'col-title-group');
-    titleGroup.appendChild(titleEl);
-    titleGroup.appendChild(count);
+    titleGroup.append(titleEl);
+    titleGroup.append(count);
 
     const headerRight = el('div', 'col-header-right');
-    if (archiveToggleBtn) headerRight.appendChild(archiveToggleBtn);
+    if (archiveToggleBtn) headerRight.append(archiveToggleBtn);
     const strukturFrei = !(IS_SERVER_BUILD && spalteGespiegelt);
     const laneFrei     = !(IS_SERVER_BUILD && laneGespiegelt);
-    if (archiveDoneBtn && laneFrei) headerRight.appendChild(archiveDoneBtn);
+    if (archiveDoneBtn && laneFrei) headerRight.append(archiveDoneBtn);
     /* „Spalte leeren“ wirkt über alle Lanes — auf einer gespiegelten Spalte
        träfe es Spiegelkarten auch dann, wenn dieser Kopf in einer eigenen Lane steht. */
-    if (strukturFrei && laneFrei) headerRight.appendChild(clearBtn);
-    if (strukturFrei) headerRight.appendChild(deleteBtn);
+    if (strukturFrei && laneFrei) headerRight.append(clearBtn);
+    if (strukturFrei) headerRight.append(deleteBtn);
     if (!strukturFrei) {
       count.disabled = true;
       count.removeAttribute('title');
       count.removeAttribute('aria-label');
     }
 
-    header.appendChild(titleGroup);
-    header.appendChild(headerRight);
-    if (nachDringlichkeit) { const sr = el('span', 'visually-hidden'); sr.textContent = I18n.t('col.sort-dringlich'); header.appendChild(sr); } /* F-2862: Zustand für Screenreader */
-    colEl.appendChild(header);
+    header.append(titleGroup);
+    header.append(headerRight);
+    if (nachDringlichkeit) { const sr = el('span', 'visually-hidden'); sr.textContent = I18n.t('col.sort-dringlich'); header.append(sr); } /* F-2862: Zustand für Screenreader */
+    colEl.append(header);
 
     titleEl.addEventListener('click', () => {
       if (!strukturFrei) return;
@@ -1208,10 +1212,10 @@ export const Renderer = (() => {
        (Zähler, Ziehen, Modal, Mehrfachauswahl, j/k und FLIP sehen sie nicht). */
     if (IS_SERVER_BUILD && SchattenAussen.kopie()) {
       const sprint = (State.get()?.board?.sprints ?? []).find(s => s.id === sprintId);
-      for (const e of SchattenAussen.inSpalte(sprint, colDef)) cardsEl.appendChild(SchattenAussen.karte(e));
+      for (const e of SchattenAussen.inSpalte(sprint, colDef)) cardsEl.append(SchattenAussen.karte(e));
     }
     if (isCollapsed) cardsEl.style.display = 'none';
-    colEl.appendChild(cardsEl);
+    colEl.append(cardsEl);
 
     /* Footer */
     const footer = el('div', 'column-footer');
@@ -1226,7 +1230,7 @@ export const Renderer = (() => {
       } else {
         clear(footer);
         const form = renderCardAddForm(sprintId, colDef.id, footer, addBtn);
-        footer.appendChild(form);
+        footer.append(form);
         form.querySelector('input').focus();
       }
     });
@@ -1235,9 +1239,9 @@ export const Renderer = (() => {
        er nimmt den ersten Knopf einer eigenen Lane oder tut nichts. Karte #827
        E4: Bei Rückweg an gibt es den Knopf auch in gespiegelten Spalten einer
        gespiegelten Lane (die neue Karte wartet auf ihre Marke). */
-    if (laneFrei || (IS_SERVER_BUILD && rueckwegZiel)) footer.appendChild(addBtn);
+    if (laneFrei || (IS_SERVER_BUILD && rueckwegZiel)) footer.append(addBtn);
     if (isCollapsed) footer.style.display = 'none';
-    colEl.appendChild(footer);
+    colEl.append(footer);
 
     return colEl;
   }
@@ -1299,7 +1303,7 @@ export const Renderer = (() => {
         toggleBtn.setAttribute('aria-label', I18n.t('sprint.expand'));
       }
     });
-    header.appendChild(toggleBtn);
+    header.append(toggleBtn);
 
     const titleEl = el('span', 'sprint-title');
     titleEl.textContent = sprint.title;
@@ -1312,16 +1316,16 @@ export const Renderer = (() => {
       header.classList.add('sprint-header--spiegel');
       const laneHinweis = rueckwegAn() ? 'lane.spiegel.hint.rueckweg' : 'lane.spiegel.hint';
       titleEl.title = I18n.t(laneHinweis);
-      header.appendChild(titleEl);
+      header.append(titleEl);
       const b = el('span', 'card-flag-badge sprint-spiegel-badge');
       b.style.cssText = SPIEGEL_ABZEICHEN_STIL;
       b.textContent = I18n.t('card.spiegel');
       b.title = I18n.t(laneHinweis);
-      header.appendChild(b);
+      header.append(b);
       if (sprint.archived) {
         const pille = el('span', 'sprint-archived-pill');
         pille.textContent = I18n.t('sprint.archived-pill');
-        header.appendChild(pille);
+        header.append(pille);
       }
       return header;
     }
@@ -1335,9 +1339,9 @@ export const Renderer = (() => {
         icon.textContent = '📬';
         icon.setAttribute('role', 'img');
         icon.setAttribute('aria-label', I18n.t('service.board.icon-label'));
-        header.appendChild(icon);
+        header.append(icon);
         titleEl.title = sprint.title;
-        header.appendChild(titleEl);
+        header.append(titleEl);
         return header;
       }
       /* #326: Drag-Handle für Swimlane-Reordering — nur kind:sprint|lane, nie __backlog__
@@ -1367,7 +1371,7 @@ export const Renderer = (() => {
         e.preventDefault();
         verschiebeSwimlanePerTaste(sprint, e.key === 'ArrowUp' ? -1 : 1);
       });
-      header.appendChild(dragHandle);
+      header.append(dragHandle);
       /* Punkt 5 (Karte #126): title zeigt vollen Namen für Truncation-Tooltip.
        * Rename-Hinweis wandert in ein visuell verstecktes Span (aria-describedby). */
       titleEl.title = sprint.title;
@@ -1375,7 +1379,7 @@ export const Renderer = (() => {
       const renameHint = el('span', 'visually-hidden');
       renameHint.id = renameHintId;
       renameHint.textContent = I18n.t('col.rename-tip');
-      header.appendChild(renameHint);
+      header.append(renameHint);
       titleEl.setAttribute('aria-describedby', renameHintId);
       titleEl.setAttribute('tabindex', '0');
       titleEl.setAttribute('role', 'button');
@@ -1409,7 +1413,7 @@ export const Renderer = (() => {
       const sprintDelGlyph = document.createElement('span');
       sprintDelGlyph.textContent = '🗑';
       sprintDelGlyph.setAttribute('aria-hidden', 'true');
-      deleteBtn.appendChild(sprintDelGlyph);
+      deleteBtn.append(sprintDelGlyph);
       /* Karte #157: bei kind=lane eigene Strings — sonst steht „Sprint XYZ löschen" für Lanes.
          F-218 (Karte #162): defensiver — explizite Bedingung statt String-Default.
          Backlog-Swimlanes haben kein delete-Button (Header rendered nur den Titel),
@@ -1430,7 +1434,7 @@ export const Renderer = (() => {
           : I18n.t(`${delPrefix}.delete-confirm-empty`, sprint.title);
         if (confirm(msg)) EventBus.emit('sprint:delete', { sprintId: sprint.id });
       });
-      header.appendChild(titleEl);
+      header.append(titleEl);
 
       /* ADR-0046 / Karte #145: Sprint↔Lane-Toggle als Icon-Button (statt natives Select). */
       const kindBtn = el('button', 'btn-sprint-kind');
@@ -1471,7 +1475,7 @@ export const Renderer = (() => {
         }
         EventBus.emit('sprint:set-kind', { sprintId: sprint.id, kind: next });
       });
-      header.appendChild(kindBtn);
+      header.append(kindBtn);
 
       /* ADR-0117 §5 (Karte #346): Archiv-Umschalter. Der Ausschluss von
          __backlog__ und kind:'service' ergaebe sich hier zwar schon aus der
@@ -1485,7 +1489,7 @@ export const Renderer = (() => {
       const archivGlyph = document.createElement('span');
       archivGlyph.textContent = '📦';
       archivGlyph.setAttribute('aria-hidden', 'true');
-      archivBtn.appendChild(archivGlyph);
+      archivBtn.append(archivGlyph);
       const archivKey = istArchiviert ? 'sprint.unarchive' : 'sprint.archive';
       archivBtn.title = I18n.t(archivKey);
       archivBtn.setAttribute('aria-label', I18n.t(archivKey));
@@ -1513,20 +1517,20 @@ export const Renderer = (() => {
         }
         EventBus.emit('sprint:set-archived', { sprintId: sprint.id, archived: !istArchiviert });
       });
-      header.appendChild(archivBtn);
+      header.append(archivBtn);
 
       /* Pille: macht im eingeblendeten Zustand sichtbar, WARUM diese Swimlane
          eingeklappt ist — sonst sieht sie aus wie jede andere zugeklappte. */
       if (istArchiviert) {
         const pille = el('span', 'sprint-archived-pill');
         pille.textContent = I18n.t('sprint.archived-pill');
-        header.appendChild(pille);
+        header.append(pille);
       }
       }
 
-      header.appendChild(deleteBtn);
+      header.append(deleteBtn);
     } else {
-      header.appendChild(titleEl);
+      header.append(titleEl);
     }
 
     /* Velocity-Widget — nur für echte Sprints (ADR-0046: Lanes/Backlog ohne Velocity) */
@@ -1534,7 +1538,7 @@ export const Renderer = (() => {
       /* F-1085: board mitgeben, damit isDoneColumnId() die echten columnDefs sieht */
       const metrics = Metrics.computeSprintMetrics(sprint, board);
       const velocityEl = buildVelocityWidget(metrics);
-      if (velocityEl) header.appendChild(velocityEl);
+      if (velocityEl) header.append(velocityEl);
     }
 
     return header;
@@ -1558,22 +1562,22 @@ export const Renderer = (() => {
       I18n.t('metrics.cards', metrics.doneCount, metrics.cardCount));
 
     const iconEl = el('span', 'sprint-velocity-icon');
-    iconEl.appendChild(cardsIcon(12));
+    iconEl.append(cardsIcon(12));
     iconEl.setAttribute('aria-hidden', 'true');
 
     const numEl = el('span', 'sprint-velocity-num');
     numEl.textContent = `${metrics.doneCount}/${metrics.cardCount}`;
 
-    counter.appendChild(iconEl);
-    counter.appendChild(numEl);
-    wrap.appendChild(counter);
+    counter.append(iconEl);
+    counter.append(numEl);
+    wrap.append(counter);
 
     if (!metrics.hasEffortData) return wrap;
 
     /* Effort-Anzeige */
     const effortEl = el('span', 'sprint-velocity-effort');
     effortEl.textContent = I18n.t('metrics.effort-done', metrics.doneEffort, metrics.totalEffort);
-    wrap.appendChild(effortEl);
+    wrap.append(effortEl);
 
     return wrap;
   }
@@ -1594,7 +1598,7 @@ export const Renderer = (() => {
       ? (metrics.doneCount / metrics.cardCount) * 100
       : 0;
     fill.style.width = `${ratio.toFixed(2)}%`;
-    line.appendChild(fill);
+    line.append(fill);
     return line;
   }
 
@@ -1620,10 +1624,10 @@ export const Renderer = (() => {
     const noBtn = el('button', 'btn btn-sm');
     noBtn.type = 'button';
     noBtn.textContent = I18n.t('btn.cancel');
-    row.appendChild(okBtn);
-    row.appendChild(noBtn);
-    pop.appendChild(input);
-    pop.appendChild(row);
+    row.append(okBtn);
+    row.append(noBtn);
+    pop.append(input);
+    pop.append(row);
 
     /* Focus-Trap (F-50) */
     pop.addEventListener('keydown', e => {
@@ -1662,7 +1666,7 @@ export const Renderer = (() => {
     const rect = anchorBtn.getBoundingClientRect();
     pop.style.top   = `${rect.bottom + 6}px`;
     pop.style.right = `${document.documentElement.clientWidth - rect.right}px`;
-    document.body.appendChild(pop);
+    document.body.append(pop);
     /* Einblend-Animation: Klasse im nächsten Frame setzen */
     requestAnimationFrame(() => pop.classList.add('popover--open'));
     colPopover = pop;
@@ -1701,17 +1705,17 @@ export const Renderer = (() => {
       return btn;
     }
 
-    menu.appendChild(item(I18n.t('col.add'),         () => openColPopover(anchorBtn)));
-    menu.appendChild(item(I18n.t('btn.add-sprint'),  () => openSprintPopover(anchorBtn)));
+    menu.append(item(I18n.t('col.add'),         () => openColPopover(anchorBtn)));
+    menu.append(item(I18n.t('btn.add-sprint'),  () => openSprintPopover(anchorBtn)));
     /* Karte #176: Open/Export/Config liegen jetzt in der App-Sidebar
        (Logo-Klick öffnet sie). Mobile-Overflow zeigt die als Shortcut zur
        Sidebar — ein Klick weniger als Logo + Eintrag. */
-    menu.appendChild(item(I18n.t('sidebar.open'),    () => EventBus.emit('sidebar:open')));
+    menu.append(item(I18n.t('sidebar.open'),    () => EventBus.emit('sidebar:open')));
 
     /* Trennlinie + Filter-Toggle */
     const sep = el('div', 'overflow-menu-sep');
-    menu.appendChild(sep);
-    menu.appendChild(item(
+    menu.append(sep);
+    menu.append(item(
       I18n.t(mobileFilterVisible ? 'filter.hide' : 'filter.show'),
       () => {
         mobileFilterVisible = !mobileFilterVisible;
@@ -1720,7 +1724,7 @@ export const Renderer = (() => {
       }
     ));
 
-    document.body.appendChild(menu);
+    document.body.append(menu);
     overflowMenu = menu;
 
     const rect = anchorBtn.getBoundingClientRect();
@@ -1783,10 +1787,10 @@ export const Renderer = (() => {
     const optLane = document.createElement('option');
     optLane.value = 'lane';
     optLane.textContent = I18n.t('swimlane.add.lane');
-    kindSel.appendChild(optSprint);
-    kindSel.appendChild(optLane);
+    kindSel.append(optSprint);
+    kindSel.append(optLane);
     kindSel.addEventListener('change', () => { kindRef.value = kindSel.value; });
-    kindRow.appendChild(kindSel);
+    kindRow.append(kindSel);
     /* Vor der bestehenden OK/Abbrechen-Row einfügen */
     const actionRow = pop.querySelector('.col-add-popover-row');
     pop.insertBefore(kindRow, actionRow);
@@ -1794,7 +1798,7 @@ export const Renderer = (() => {
     const rect = anchorBtn.getBoundingClientRect();
     pop.style.top   = `${rect.bottom + 6}px`;
     pop.style.right = `${document.documentElement.clientWidth - rect.right}px`;
-    document.body.appendChild(pop);
+    document.body.append(pop);
     /* Einblend-Animation: Klasse im nächsten Frame setzen */
     requestAnimationFrame(() => pop.classList.add('popover--open'));
     sprintPopover = pop;
@@ -1855,12 +1859,12 @@ export const Renderer = (() => {
         EventBus.emit('sidebar:open');
       }
     });
-    header.appendChild(logo);
+    header.append(logo);
 
     /* Karte #704: Titel = Knopf mit Board-Umschalter (Klick), Stift zum
        Umbenennen daneben (board-menu.js). Das Inline-Umbenennen bleibt hier. */
     const title = BoardMenu.build(board, { onRename: startRename });
-    header.appendChild(title);
+    header.append(title);
     /* Karte #1195: Reiterleiste direkt unter dem Kopf (eigener Behälter, der Kopf wird geleert). */
     if (IS_SERVER_BUILD || IS_PROJECTOR_BUILD) {
       let halter = document.getElementById('board-reiter-halter');
@@ -1944,13 +1948,13 @@ export const Renderer = (() => {
       const allOpt = document.createElement('option');
       allOpt.value = '';
       allOpt.textContent = `${I18n.t(labelKey)}: ${I18n.t('filter.all')}`;
-      sel.appendChild(allOpt);
+      sel.append(allOpt);
       options.forEach(o => {
         const opt = document.createElement('option');
         opt.value = o;
         opt.textContent = o;
         if (o === current) opt.selected = true;
-        sel.appendChild(opt);
+        sel.append(opt);
       });
       sel.addEventListener('change', () => { onChange(sel.value); EventBus.emit('filter:changed'); });
       return sel;
@@ -1966,21 +1970,21 @@ export const Renderer = (() => {
       return btn;
     }
 
-    if (owners.size > 1) filterBar.appendChild(filterSelect('filter.owner', f.owner, [...owners].sort(), v => Filter.set({ owner: v })));
-    if (labels.size)     filterBar.appendChild(filterSelect('filter.label', f.label, [...labels].sort(), v => Filter.set({ label: v })));
+    if (owners.size > 1) filterBar.append(filterSelect('filter.owner', f.owner, [...owners].sort(), v => Filter.set({ owner: v })));
+    if (labels.size)     filterBar.append(filterSelect('filter.label', f.label, [...labels].sort(), v => Filter.set({ label: v })));
     /* ADR-0133 §1: Finding-Filter nur auf Boards mit Findings; Wortschatz aus finding.js */
     if (board.sprints.some(s => s.cards.some(c => c.kind === 'finding'))) {
       [['typ', FINDING_TYPEN], ['prioritaet', FINDING_PRIORITAETEN], ['status', FINDING_STATUS]].forEach(([k, liste]) =>
         filterBar.appendChild(filterSelect('finding.' + (k === 'prioritaet' ? 'prio' : k), f.finding[k] || '', liste,
           v => Filter.set({ finding: [k, v] }))));
     }
-    filterBar.appendChild(flagBtn('critical', '⚡', 'filter.critical'));
-    filterBar.appendChild(flagBtn('blocked',  '⊘',  'filter.blocked'));
+    filterBar.append(flagBtn('critical', '⚡', 'filter.critical'));
+    filterBar.append(flagBtn('blocked',  '⊘',  'filter.blocked'));
     if (IS_SERVER_BUILD) {
       /* Karte #798: Übersicht „von Agenten nach außen“ — nur, wenn es solche
          Karten gibt (die Marke setzt der Server nur innen) oder der Filter an ist. */
       const n = board.sprints.reduce((summe, s) => summe + s.cards.filter(c => !c.archived && vonAgentNachAussen(c)).length, 0);
-      if (n || f.flags.has('vonAgent')) filterBar.appendChild(flagBtn('vonAgent', '🤖 ' + n, 'filter.vonAgent', String(n)));
+      if (n || f.flags.has('vonAgent')) filterBar.append(flagBtn('vonAgent', '🤖 ' + n, 'filter.vonAgent', String(n)));
     }
 
     if (Filter.isActive()) {
@@ -1989,7 +1993,7 @@ export const Renderer = (() => {
       clearBtn.title = I18n.t('filter.clear');
       clearBtn.setAttribute('aria-label', I18n.t('filter.clear'));
       clearBtn.addEventListener('click', () => { Filter.clear(); EventBus.emit('filter:changed'); });
-      filterBar.appendChild(clearBtn);
+      filterBar.append(clearBtn);
     }
 
     /* ── Such-Leiste (Karte #56) ─────────────────────────────────── */
@@ -2013,7 +2017,7 @@ export const Renderer = (() => {
         searchInput.blur();
       }
     });
-    searchBar.appendChild(searchInput);
+    searchBar.append(searchInput);
 
     /* Karte #56-Followup: Fokus + Caret aus altem Such-Input wiederherstellen. */
     if (searchHadFocus) {
@@ -2032,16 +2036,16 @@ export const Renderer = (() => {
         Search.clear();
         EventBus.emit('search:changed');
       });
-      searchBar.appendChild(searchClearBtn);
+      searchBar.append(searchClearBtn);
     }
 
-    actions.appendChild(addColBtn);
-    actions.appendChild(addSprintBtn);
-    actions.appendChild(moreBtn);
-    actions.appendChild(saveBtn);
-    header.appendChild(filterBar);
-    header.appendChild(searchBar);
-    header.appendChild(actions);
+    actions.append(addColBtn);
+    actions.append(addSprintBtn);
+    actions.append(moreBtn);
+    actions.append(saveBtn);
+    header.append(filterBar);
+    header.append(searchBar);
+    header.append(actions);
 
     /* ── Header-Avatar (Karte #201, ADR-0059) ─────────────────────────
        Kompakter Initialen-Kreis (30px) rechts in der Kopfzeile.
@@ -2071,10 +2075,10 @@ export const Renderer = (() => {
           glyph.style.color = textColor;
           glyph.textContent = initial;
           glyph.setAttribute('aria-hidden', 'true');
-          avatarEl.appendChild(glyph);
+          avatarEl.append(glyph);
 
           /* Sicherheitscheck: Header noch im DOM (kein Re-Render dazwischen) */
-          if (header.isConnected) header.appendChild(avatarEl);
+          if (header.isConnected) header.append(avatarEl);
         }).catch(() => { /* Netzwerkfehler → kein Avatar, kein Crash */ });
       }
     }
@@ -2306,15 +2310,15 @@ export const Renderer = (() => {
       const text = el('span', 'awaiting-banner-text');
       const timeEl = el('span', 'awaiting-banner-time');
       timeEl.textContent = relativeTime(au.since);
-      text.appendChild(document.createTextNode(I18n.t('awaiting.prefix')));
+      text.append(document.createTextNode(I18n.t('awaiting.prefix')));
       const q = el('em', 'awaiting-banner-question');
       q.textContent = snippet;
-      text.appendChild(q);
-      text.appendChild(document.createTextNode(I18n.t('awaiting.suffix')));
-      text.appendChild(timeEl);
+      text.append(q);
+      text.append(document.createTextNode(I18n.t('awaiting.suffix')));
+      text.append(timeEl);
       const mehr = el('span', 'awaiting-banner-weitere');
       mehr.textContent = weitere ? I18n.t('awaiting.weitere', weitere) : '';
-      text.appendChild(mehr);
+      text.append(mehr);
 
       const clearBtn = el('button', 'awaiting-banner-btn');
       clearBtn.type = 'button';
@@ -2334,8 +2338,8 @@ export const Renderer = (() => {
         }
       });
 
-      banner.appendChild(text);
-      banner.appendChild(clearBtn);
+      banner.append(text);
+      banner.append(clearBtn);
 
       /* Banner zwischen Header und board-columns einfügen */
       const header = document.getElementById('board-header');
@@ -2438,15 +2442,15 @@ export const Renderer = (() => {
       }
     });
 
-    banner.appendChild(text);
+    banner.append(text);
     /* Karte #337: Bloat-Warnung beim erstmaligen Banner-Aufbau einhaengen. */
     if (showBloat) {
       const bloatEl = el('span', 'awaiting-banner-text compaction-bloat-text');
       bloatEl.style.cssText = 'display:block;margin-top:.25rem;font-weight:600;color:#c0392b;';
       bloatEl.textContent = I18n.t('compact.bloat', bloatDays);
-      banner.appendChild(bloatEl);
+      banner.append(bloatEl);
     }
-    banner.appendChild(btn);
+    banner.append(btn);
 
     const header = document.getElementById('board-header');
     if (header?.parentNode) {
@@ -2466,15 +2470,10 @@ export const Renderer = (() => {
      herausfällt (ADR-0088). CSS via JS-Inject (Muster #286/F-320), aus
      dem gleichen DCE-Grund. */
 
-  /* Karte #290 + #329: Chat-Tail-Footer + Activity-Tail-Tab. Modul-State. */
-  let _chatTailEntries        = [];
-  let _chatTailDrawerOpen     = false;
-  let _chatTailStylesInjected = false;
-  let _chatTailListenerBound  = false;
-  /* Aktiver Footer-Tab: 'chat' (nur claude-code) oder 'activity' (alle Modi,
-     IS_PROJECTOR_BUILD). Default 'activity', weil der Tab auch ohne Chat-Tail
-     sichtbar ist. */
-  let _footerActiveTab        = 'activity';
+  /* Karte #329: Aktivitäts-Verlauf-Footer. Modul-State. (Der frühere
+     Chat-Tail-Tab, Karten #290/#325, ist mit Karte #1231 entfernt.) */
+  let _activityFooterOpen           = false;
+  let _activityFooterStylesInjected = false;
 
   /* Sammelt alle Activity-Einträge board-weit, sortiert nach ts absteigend,
      liefert die jüngsten `limit` Stück mit Karten-Referenz. */
@@ -2510,8 +2509,8 @@ export const Renderer = (() => {
     const actor = document.createElement('span');
     actor.className = 'actor';
     actor.textContent = entry.actor || I18n.t('activity.actor-unknown');
-    line.appendChild(actor);
-    line.appendChild(document.createTextNode(' '));
+    line.append(actor);
+    line.append(document.createTextNode(' '));
 
     let verb;
     if (entry.action === 'owner-changed') {
@@ -2525,239 +2524,116 @@ export const Renderer = (() => {
     } else {
       verb = entry.action || '';
     }
-    line.appendChild(document.createTextNode(verb));
-    line.appendChild(refSpan);
+    line.append(document.createTextNode(verb));
+    line.append(refSpan);
 
     const when = document.createElement('span');
     when.className = 'when';
     when.textContent = entry.ts ? relativeTime(entry.ts) : '';
-    line.appendChild(when);
+    line.append(when);
     return line;
   }
 
-  /* ── Chat-Tail-Footer mit Activity-Tail-Tab (Karte #290 + #329) ───────
-     Footer am unteren Browserrand mit zwei Tabs:
-       - "💬 Chat" (claude-code-only, chatTailEnabled): Hook-getriebene Live-Linien
-       - "📋 Verlauf" (IS_PROJECTOR_BUILD, alle Modi, activityTailEnabled): board.activity
+  /* ── Aktivitäts-Verlauf-Footer (Karte #329) ───────────────────────────
+     Footer am unteren Browserrand, zeigt den board.activity-Tail
+     („📋 Verlauf“) in allen Modi, sofern activityTailEnabled an ist.
+     Slim-DCE: !IS_PROJECTOR_BUILD → Footer wird entfernt, der Rumpf
+     fällt per DCE weg. */
 
-     Sichtbarkeits-Logik:
-       - Im slim-Build (!IS_PROJECTOR_BUILD): Footer komplett entfernen (DCE).
-       - Ansonsten: Footer sichtbar wenn chatTailEnabled (claude-code) ODER
-         activityTailEnabled (jeder Modus). Tab-Auswahl merkt sich _footerActiveTab.
-
-     Slim-DCE: !IS_PROJECTOR_BUILD → komplette Entfernung inkl. Listener-Detach. */
-
-  function _ensureChatTailStyles() {
-    if (_chatTailStylesInjected) return;
-    _chatTailStylesInjected = true;
+  function _ensureActivityFooterStyles() {
+    if (_activityFooterStylesInjected) return;
+    _activityFooterStylesInjected = true;
     const s = document.createElement('style');
-    s.setAttribute('data-aboard', 'chat-tail');
-    s.textContent = '.chat-tail-footer{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.08);font-size:12px;color:var(--text);max-height:36vh;display:flex;flex-direction:column}.chat-tail-footer__head{display:flex;align-items:center;gap:6px;padding:4px 10px;cursor:pointer;user-select:none;border-bottom:1px solid transparent}.chat-tail-footer__head:hover{background:var(--btn-bg-hover)}.chat-tail-footer__head .chev{display:inline-block;transition:transform 120ms;color:var(--text-muted)}.chat-tail-footer--open .chat-tail-footer__head .chev{transform:rotate(90deg)}.chat-tail-footer--open .chat-tail-footer__head{border-bottom-color:var(--border)}.chat-tail-footer__tabs{display:flex;gap:4px;align-items:center}.chat-tail-footer__tab{background:none;border:none;padding:2px 8px;border-radius:var(--radius);cursor:pointer;font-size:11px;color:var(--text-muted);font-weight:600}.chat-tail-footer__tab:hover{background:var(--btn-bg-hover);color:var(--text)}.chat-tail-footer__tab--active{background:var(--btn-bg-hover);color:var(--text)}.chat-tail-footer__title{font-weight:600;color:var(--text-muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.chat-tail-footer__latest{flex:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.chat-tail-footer--open .chat-tail-footer__latest{display:none}.chat-tail-footer__body{display:none;overflow-y:auto;padding:4px 10px 6px;max-height:32vh}.chat-tail-footer--open .chat-tail-footer__body{display:block}.chat-tail-footer__entry{display:flex;gap:6px;align-items:baseline;padding:2px 0;border-bottom:1px dotted var(--border)}.chat-tail-footer__entry:last-child{border-bottom:none}.chat-tail-footer__kind{flex:0 0 auto;font-size:13px;line-height:1}.chat-tail-footer__when{flex:0 0 auto;color:var(--text-muted);font-size:11px;font-variant-numeric:tabular-nums;min-width:3em}.chat-tail-footer__snip{flex:1;white-space:pre-wrap;word-break:break-word}.chat-tail-footer__empty{color:var(--text-muted);font-style:italic;font-size:12px;padding:4px 0}.chat-tail-footer__act-entry{padding:2px 0;border-bottom:1px dotted var(--border);color:var(--text)}.chat-tail-footer__act-entry:last-child{border-bottom:none}.chat-tail-footer__act-entry .actor{font-weight:600}.chat-tail-footer__act-entry .when{color:var(--text-muted);font-size:11px;margin-left:6px}.chat-tail-footer__act-entry .card-ref{color:var(--text-muted);font-size:11px}';
-    document.head.appendChild(s);
+    s.setAttribute('data-aboard', 'activity-footer');
+    s.textContent = '.activity-footer{position:fixed;left:0;right:0;bottom:0;z-index:1500;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -2px 8px rgba(0,0,0,.08);font-size:12px;color:var(--text);max-height:36vh;display:flex;flex-direction:column}.activity-footer__head{display:flex;align-items:center;gap:6px;padding:4px 10px;cursor:pointer;user-select:none;border-bottom:1px solid transparent}.activity-footer__head:hover{background:var(--btn-bg-hover)}.activity-footer__head .chev{display:inline-block;transition:transform 120ms;color:var(--text-muted)}.activity-footer--open .activity-footer__head .chev{transform:rotate(90deg)}.activity-footer--open .activity-footer__head{border-bottom-color:var(--border)}.activity-footer__title{font-weight:600;color:var(--text-muted);font-size:11px}.activity-footer__latest{flex:1;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.activity-footer--open .activity-footer__latest{display:none}.activity-footer__body{display:none;overflow-y:auto;padding:4px 10px 6px;max-height:32vh}.activity-footer--open .activity-footer__body{display:block}.activity-footer__empty{color:var(--text-muted);font-style:italic;font-size:12px;padding:4px 0}.activity-footer__act-entry{padding:2px 0;border-bottom:1px dotted var(--border);color:var(--text)}.activity-footer__act-entry:last-child{border-bottom:none}.activity-footer__act-entry .actor{font-weight:600}.activity-footer__act-entry .when{color:var(--text-muted);font-size:11px;margin-left:6px}.activity-footer__act-entry .card-ref{color:var(--text-muted);font-size:11px}';
+    document.head.append(s);
   }
 
-  function _formatChatTailLatest(entry) {
-    if (!entry) return I18n.t('chat-tail.empty');
-    const sym = I18n.t('chat-tail.kind.' + entry.kind) || '·';
-    return sym + ' ' + (entry.snippet || '');
-  }
-
-  /* Rendert den Body des aktiven Tabs (chat oder activity) in den Footer. */
-  function _renderChatTailBody(footer, board) {
-    const body = footer.querySelector('.chat-tail-footer__body');
-    const latest = footer.querySelector('.chat-tail-footer__latest');
+  /* Rendert den Verlauf in den Footer-Body (board wird bei jedem
+     renderActivityFooter-Aufruf mitgegeben; Read-Only, kein Live-Listener). */
+  function _renderActivityFooterBody(footer, board) {
+    const body = footer.querySelector('.activity-footer__body');
+    const latest = footer.querySelector('.activity-footer__latest');
     if (!body) return;
     body.textContent = '';
-
-    if (_footerActiveTab === 'chat') {
-      /* Chat-Tab: Hook-getriebene Einträge aus _chatTailEntries */
-      if (latest) latest.textContent = _formatChatTailLatest(_chatTailEntries[_chatTailEntries.length - 1]);
-      if (_chatTailEntries.length === 0) {
-        const empty = el('div', 'chat-tail-footer__empty');
-        empty.textContent = I18n.t('chat-tail.empty');
-        body.appendChild(empty);
-        return;
-      }
-      _chatTailEntries.forEach(entry => {
-        const row = el('div', 'chat-tail-footer__entry');
-        const k = el('span', 'chat-tail-footer__kind');
-        k.textContent = I18n.t('chat-tail.kind.' + entry.kind) || '·';
-        const w = el('span', 'chat-tail-footer__when');
-        w.textContent = entry.ts ? relativeTime(entry.ts) : '';
-        const s = el('span', 'chat-tail-footer__snip');
-        s.textContent = entry.snippet || '';
-        row.appendChild(k);
-        row.appendChild(w);
-        row.appendChild(s);
-        body.appendChild(row);
-      });
-      /* Autoscroll auf den jüngsten Eintrag (unten) — analog zu Chat-UIs. */
-      body.scrollTop = body.scrollHeight;
-    } else {
-      /* Activity-Tab: board.activity-Tail (board wird bei jedem renderChatTailFooter-
-         Aufruf mitgegeben; Read-Only, kein Live-Listener nötig). */
-      if (latest) latest.textContent = I18n.t('activity.tail');
-      const limit = Number(Config.get('activityTailLines')) || 20;
-      const tail = _collectActivityTail(board, limit);
-      if (tail.length === 0) {
-        const empty = el('div', 'chat-tail-footer__empty');
-        empty.textContent = I18n.t('activity.empty');
-        body.appendChild(empty);
-        return;
-      }
-      tail.forEach(entry => {
-        const row = el('div', 'chat-tail-footer__act-entry');
-        row.appendChild(_formatActivityEntry(entry));
-        body.appendChild(row);
-      });
+    if (latest) latest.textContent = I18n.t('activity.tail');
+    const limit = Number(Config.get('activityTailLines')) || 20;
+    const tail = _collectActivityTail(board, limit);
+    if (tail.length === 0) {
+      const empty = el('div', 'activity-footer__empty');
+      empty.textContent = I18n.t('activity.empty');
+      body.append(empty);
+      return;
     }
+    tail.forEach(entry => {
+      const row = el('div', 'activity-footer__act-entry');
+      row.append(_formatActivityEntry(entry));
+      body.append(row);
+    });
   }
 
-  function renderChatTailFooter(board) {
+  function renderActivityFooter(board) {
     if (!IS_PROJECTOR_BUILD) {
-      /* Slim-Build: kompletten Footer entfernen + Listener vergessen. esbuild
-         eliminiert den ganzen Funktionsrumpf, der frühe Return-Pfad reicht. */
-      document.getElementById('chat-tail-footer')?.remove();
+      /* Slim-Build: Footer entfernen. esbuild eliminiert den restlichen
+         Funktionsrumpf, der frühe Return-Pfad reicht. */
+      document.getElementById('activity-footer')?.remove();
       return;
     }
 
-    const mode              = Config.get('boardMode');
-    const chatEnabled       = !!Config.get('chatTailEnabled') && mode === 'claude-code';
-    const activityEnabled   = !!Config.get('activityTailEnabled');
-
-    /* F-330 (Sprint-39-Kritiker, behoben Sprint 61/#445): Der Chat-Tail-
-       Listener ist Chat-spezifisch — sobald chatEnabled auf false wechselt
-       (Mode-Wechsel weg von claude-code, oder chatTailEnabled ausgeschaltet),
-       muss er gelöst werden. Vorher blieb er nach dem einmaligen Binden
-       (_chatTailListenerBound) für die gesamte Modul-Lebensdauer registriert
-       — null-safe (der Callback griff nur auf einen ggf. fehlenden
-       #chat-tail-footer zu, kein Crash), aber ein Listener ohne Zweck, UND
-       ein späteres Wieder-Einschalten band nie erneut (Once-Only-Falle).
-       Muss VOR den beiden Return-Pfaden unten stehen, sonst würde das
-       Lösen bei "Footer komplett weg" (nächster Block) übersprungen. */
-    if (!chatEnabled && _chatTailListenerBound && typeof Sync.setChatTailListener === 'function') {
-      Sync.setChatTailListener(null);
-      _chatTailListenerBound = false;
-    }
-
-    /* Footer nur sichtbar wenn mindestens ein Tab aktiv ist. */
-    if (!chatEnabled && !activityEnabled) {
-      document.getElementById('chat-tail-footer')?.remove();
+    if (!Config.get('activityTailEnabled')) {
+      document.getElementById('activity-footer')?.remove();
       return;
     }
 
-    /* Falls der aktuell aktive Tab nicht mehr verfügbar ist → auf den anderen
-       wechseln, der noch verfügbar ist. */
-    if (_footerActiveTab === 'chat' && !chatEnabled) _footerActiveTab = 'activity';
-    if (_footerActiveTab === 'activity' && !activityEnabled) _footerActiveTab = 'chat';
+    _ensureActivityFooterStyles();
 
-    _ensureChatTailStyles();
-
-    /* Chat-Tail-Listener einmalig binden — nur wenn Chat-Tab aktiv (chatEnabled).
-       Der Listener ist Chat-spezifisch und wird nicht für den Activity-Tab benötigt.
-       Wandert mit dem Modul-Singleton mit. Sync ist leerer DCE-Stub im slim. */
-    if (chatEnabled && !_chatTailListenerBound && typeof Sync.setChatTailListener === 'function') {
-      _chatTailListenerBound = true;
-      Sync.setChatTailListener(entries => {
-        _chatTailEntries = entries || [];
-        const f = document.getElementById('chat-tail-footer');
-        if (f) _renderChatTailBody(f, board);
-      });
-      if (typeof Sync.getChatTail === 'function') {
-        _chatTailEntries = Sync.getChatTail() || [];
-      }
-    }
-
-    let footer = document.getElementById('chat-tail-footer');
+    let footer = document.getElementById('activity-footer');
     if (!footer) {
       /* Neuer Footer: Drawer-State auf zu zurücksetzen — verhindert, dass
          ein alter Modul-Singleton-Wert einen frisch erstellten Footer
-         fälschlicherweise aufklappt (Relevanz: Tests + Re-Mount nach Mode-Wechsel). */
-      _chatTailDrawerOpen = false;
-      footer = el('div', 'chat-tail-footer');
-      footer.id = 'chat-tail-footer';
+         fälschlicherweise aufklappt (Relevanz: Tests + Re-Mount). */
+      _activityFooterOpen = false;
+      footer = el('div', 'activity-footer');
+      footer.id = 'activity-footer';
       footer.setAttribute('role', 'region');
       footer.setAttribute('aria-label', I18n.t('footer.title'));
 
       /* F-337 (Sprint-39-Kritiker): Head als role="button" + tabindex
          + aria-expanded, damit Screenreader/Keyboard-Nutzer den Drawer
          öffnen können. Enter/Space lösen den Toggle aus. */
-      const head = el('div', 'chat-tail-footer__head');
+      const head = el('div', 'activity-footer__head');
       head.setAttribute('role', 'button');
       head.setAttribute('tabindex', '0');
       head.setAttribute('aria-expanded', 'false');
       const chev = el('span', 'chev');
       chev.textContent = '▶';
       chev.setAttribute('aria-hidden', 'true');
+      head.append(chev);
 
-      /* Tab-Leiste in der Kopfzeile — nur sichtbar wenn beide Tabs verfügbar */
-      const tabs = el('div', 'chat-tail-footer__tabs');
-      tabs.setAttribute('data-board', 'footer-tabs');
-      head.appendChild(chev);
-      head.appendChild(tabs);
+      const title = el('span', 'activity-footer__title');
+      title.textContent = I18n.t('activity.tab');
+      head.append(title);
 
-      const latest = el('span', 'chat-tail-footer__latest');
-      head.appendChild(latest);
+      const latest = el('span', 'activity-footer__latest');
+      head.append(latest);
       const toggle = () => {
-        _chatTailDrawerOpen = !_chatTailDrawerOpen;
-        footer.classList.toggle('chat-tail-footer--open', _chatTailDrawerOpen);
-        head.setAttribute('aria-expanded', String(_chatTailDrawerOpen));
+        _activityFooterOpen = !_activityFooterOpen;
+        footer.classList.toggle('activity-footer--open', _activityFooterOpen);
+        head.setAttribute('aria-expanded', String(_activityFooterOpen));
       };
-      head.addEventListener('click', e => {
-        /* Tab-Klick soll den Drawer NICHT schließen — stoppen */
-        if (e.target.classList.contains('chat-tail-footer__tab')) return;
-        toggle();
-      });
+      head.addEventListener('click', toggle);
       head.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
       });
-      footer.appendChild(head);
+      footer.append(head);
 
-      const body = el('div', 'chat-tail-footer__body');
-      footer.appendChild(body);
-      document.body.appendChild(footer);
+      const body = el('div', 'activity-footer__body');
+      footer.append(body);
+      document.body.append(footer);
     }
 
-    /* Tab-Leiste aktualisieren */
-    const tabs = footer.querySelector('[data-board="footer-tabs"]');
-    if (tabs) {
-      tabs.textContent = '';
-      if (chatEnabled) {
-        const btn = el('button', 'chat-tail-footer__tab');
-        btn.type = 'button';
-        btn.textContent = I18n.t('chat-tail.tab');
-        btn.dataset.tab = 'chat';
-        if (_footerActiveTab === 'chat') btn.classList.add('chat-tail-footer__tab--active');
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          _footerActiveTab = 'chat';
-          footer.querySelectorAll('.chat-tail-footer__tab').forEach(
-            b => b.classList.toggle('chat-tail-footer__tab--active', b.dataset.tab === 'chat'),
-          );
-          _renderChatTailBody(footer, board);
-        });
-        tabs.appendChild(btn);
-      }
-      if (activityEnabled) {
-        const btn = el('button', 'chat-tail-footer__tab');
-        btn.type = 'button';
-        btn.textContent = I18n.t('activity.tab');
-        btn.dataset.tab = 'activity';
-        if (_footerActiveTab === 'activity') btn.classList.add('chat-tail-footer__tab--active');
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          _footerActiveTab = 'activity';
-          footer.querySelectorAll('.chat-tail-footer__tab').forEach(
-            b => b.classList.toggle('chat-tail-footer__tab--active', b.dataset.tab === 'activity'),
-          );
-          _renderChatTailBody(footer, board);
-        });
-        tabs.appendChild(btn);
-      }
-    }
-
-    footer.classList.toggle('chat-tail-footer--open', _chatTailDrawerOpen);
-    _renderChatTailBody(footer, board);
+    footer.classList.toggle('activity-footer--open', _activityFooterOpen);
+    _renderActivityFooterBody(footer, board);
   }
 
   /* ── Swimlane-Verschieben per Tastatur (F-388, Karte #344) ─────────── */
@@ -2778,7 +2654,7 @@ export const Renderer = (() => {
       liveEl.id = 'swimlane-move-live';
       liveEl.setAttribute('aria-live', 'polite');
       liveEl.setAttribute('aria-atomic', 'true');
-      document.body.appendChild(liveEl);
+      document.body.append(liveEl);
     }
     return liveEl;
   }
@@ -2790,7 +2666,7 @@ export const Renderer = (() => {
     if (!hint) {
       hint = el('span', 'visually-hidden');
       hint.id = 'swimlane-move-hint';
-      document.body.appendChild(hint);
+      document.body.append(hint);
     }
     hint.textContent = I18n.t('sprint.move-hint');
     return hint;
@@ -2987,8 +2863,8 @@ export const Renderer = (() => {
     /* Erst einhängen, dann die Einträge bauen: die Aufrufer holen sich den
        Auslöser-Button per `menu.previousElementSibling` — am losen Menü ist
        das null, die Bulk-Menüs blieben sonst leer (gefunden bei KO-5). */
-    wrap.appendChild(btn);
-    wrap.appendChild(menu);
+    wrap.append(btn);
+    wrap.append(menu);
     buildItems(menu, () => closeDropdown());
 
     let open = false;
@@ -3067,10 +2943,10 @@ export const Renderer = (() => {
     /* Zähler-Label */
     const countEl = el('span', 'bulk-action-count');
     countEl.id = 'bulk-action-count';
-    bar.appendChild(countEl);
+    bar.append(countEl);
 
     const sep1 = el('div', 'bulk-action-sep');
-    bar.appendChild(sep1);
+    bar.append(sep1);
 
     /* ── Verschieben-Dropdown ─── */
     const moveDropdown = buildBulkDropdown(I18n.t('bulk.move'), (menu, close) => {
@@ -3100,7 +2976,7 @@ export const Renderer = (() => {
               close();
               EventBus.emit('bulk:move', { toColId: col.id });
             });
-            menu.appendChild(item);
+            menu.append(item);
           });
 
           /* Sprints (Swimlane-Modus) — wenn mehr als 1 Sprint vorhanden */
@@ -3116,13 +2992,13 @@ export const Renderer = (() => {
                 close();
                 EventBus.emit('bulk:move', { toSprintId: sprint.id });
               });
-              menu.appendChild(item);
+              menu.append(item);
             });
           }
         });
       }
     });
-    bar.appendChild(moveDropdown);
+    bar.append(moveDropdown);
 
     /* ── Owner-Dropdown ─── */
     const ownerDropdown = buildBulkDropdown(I18n.t('bulk.owner'), (menu, close) => {
@@ -3172,7 +3048,7 @@ export const Renderer = (() => {
               close();
               EventBus.emit('bulk:set-owner', { owner: '' });
             });
-            menu.appendChild(noOwnerItem);
+            menu.append(noOwnerItem);
             [...owners].filter(o => o !== '').sort().forEach(o => menu.appendChild(ownerItem(o)));
             /* Gruppenkopf + i18n-Schlüssel nur im Server-Build (VO-9): hinter
                IS_SERVER_BUILD fällt der Zweig im Solo-Template per DCE heraus. */
@@ -3205,7 +3081,7 @@ export const Renderer = (() => {
         });
       }
     });
-    bar.appendChild(ownerDropdown);
+    bar.append(ownerDropdown);
 
     /* ── Label-hinzufügen-Dropdown ─── */
     const labelAddDropdown = buildBulkDropdown(I18n.t('bulk.label-add'), (menu, close) => {
@@ -3228,7 +3104,7 @@ export const Renderer = (() => {
               }
             }
           });
-          menu.appendChild(inp);
+          menu.append(inp);
 
           /* Vorhandene Labels als schnelle Auswahl */
           const state = State.get();
@@ -3241,14 +3117,14 @@ export const Renderer = (() => {
               close();
               EventBus.emit('bulk:label-add', { label: lbl });
             });
-            menu.appendChild(item);
+            menu.append(item);
           });
 
           requestAnimationFrame(() => { if (istOffen(menu)) inp.focus(); });
         });
       }
     }, true);
-    bar.appendChild(labelAddDropdown);
+    bar.append(labelAddDropdown);
 
     /* ── Label-entfernen-Dropdown ─── */
     const labelRemoveDropdown = buildBulkDropdown(I18n.t('bulk.label-remove'), (menu, close) => {
@@ -3276,16 +3152,16 @@ export const Renderer = (() => {
               close();
               EventBus.emit('bulk:label-remove', { label: lbl });
             });
-            menu.appendChild(item);
+            menu.append(item);
           });
         });
       }
     });
-    bar.appendChild(labelRemoveDropdown);
+    bar.append(labelRemoveDropdown);
 
     /* ── Separator ─── */
     const sep2 = el('div', 'bulk-action-sep');
-    bar.appendChild(sep2);
+    bar.append(sep2);
 
     /* ── Löschen-Button ─── */
     const deleteBtn = el('button', 'btn btn-sm');
@@ -3299,11 +3175,11 @@ export const Renderer = (() => {
         EventBus.emit('bulk:delete');
       }
     });
-    bar.appendChild(deleteBtn);
+    bar.append(deleteBtn);
 
     /* ── Trennlinie + Schließen-Button ─── */
     const sep3 = el('div', 'bulk-action-sep');
-    bar.appendChild(sep3);
+    bar.append(sep3);
 
     const clearBtn = el('button', 'btn btn-sm');
     clearBtn.type = 'button';
@@ -3311,7 +3187,7 @@ export const Renderer = (() => {
     clearBtn.title = I18n.t('bulk.clear-selection');
     clearBtn.setAttribute('aria-label', I18n.t('bulk.clear-selection'));
     clearBtn.addEventListener('click', () => BulkSelect.clearAll());
-    bar.appendChild(clearBtn);
+    bar.append(clearBtn);
 
     /* ARIA-Live-Region (visuell versteckt) */
     let liveEl = document.getElementById('bulk-select-live');
@@ -3320,10 +3196,10 @@ export const Renderer = (() => {
       liveEl.id = 'bulk-select-live';
       liveEl.setAttribute('aria-live', 'polite');
       liveEl.setAttribute('aria-atomic', 'true');
-      document.body.appendChild(liveEl);
+      document.body.append(liveEl);
     }
 
-    document.body.appendChild(bar);
+    document.body.append(bar);
     _bulkActionBar = bar;
 
     /* Update-Listener */
@@ -3405,7 +3281,7 @@ export const Renderer = (() => {
     renderHeader(state.board);
     renderAwaitingBanner(state.board);
     renderCompactionBanner();
-    renderChatTailFooter(state.board);
+    renderActivityFooter(state.board);
 
     const container = document.getElementById('board-columns');
     clear(container);
@@ -3428,7 +3304,7 @@ export const Renderer = (() => {
       const backlog = sprints[0] ?? { id: '__backlog__', cards: [] };
       columnDefs.forEach(colDef => {
         const cards = backlog.cards.filter(c => c.columnId === colDef.id);
-        container.appendChild(renderColumn(colDef, cards, backlog.id, heute));
+        container.append(renderColumn(colDef, cards, backlog.id, heute));
       });
     } else {
       /* Beim ersten Swimlane-Render: alle außer dem ersten Sprint einklappen */
@@ -3478,7 +3354,7 @@ export const Renderer = (() => {
         }
         const lane = el('div', 'swimlane');
         lane.dataset.sprintId = sprint.id;
-        lane.appendChild(renderSprintHeader(sprint, columnDefs, state.board));
+        lane.append(renderSprintHeader(sprint, columnDefs, state.board));
         /* Punkt 2 (Karte #126): Progress-Linie als Geschwister zum Header,
            NICHT innerhalb von .sprint-header — bleibt sichtbar wenn Sprint kollabiert ist.
            ADR-0046: Progress-Linie nur für echte Sprints — Lanes/Backlog haben keine Sprint-Fortschritts-Metrik. */
@@ -3487,7 +3363,7 @@ export const Renderer = (() => {
         if (swimlaneKind === 'sprint' && !(IS_SERVER_BUILD && markeWirkt(sprint))) {
           /* F-1085: board mitgeben, damit isDoneColumnId() die echten columnDefs sieht */
           const metrics = Metrics.computeSprintMetrics(sprint, state.board);
-          lane.appendChild(buildSprintProgressLine(metrics));
+          lane.append(buildSprintProgressLine(metrics));
         }
         const cols = el('div', 'swimlane-columns');
         if (collapsedSprints.has(sprint.id)) cols.style.display = 'none';
@@ -3499,10 +3375,10 @@ export const Renderer = (() => {
           if (swimlaneKind === 'sprint' && isBacklogColumn(colDef)) {
             cards = sortMetaCardsBacklog(cards);
           }
-          cols.appendChild(renderColumn(colDef, cards, sprint.id, heute));
+          cols.append(renderColumn(colDef, cards, sprint.id, heute));
         });
-        lane.appendChild(cols);
-        container.appendChild(lane);
+        lane.append(cols);
+        container.append(lane);
       });
     }
 

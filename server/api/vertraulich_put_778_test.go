@@ -16,8 +16,8 @@ import (
 func put778(t *testing.T, url, body string) (*http.Response, string) {
 	t.Helper()
 	get, _ := http.NewRequest("GET", url, nil)
-	get.Header.Set("Remote-Email", "anna@firma.de")
-	get.Header.Set("Remote-User", "anna@firma.de")
+	get.Header.Set("Remote-Email", "anna@firma.example.org")
+	get.Header.Set("Remote-User", "anna@firma.example.org")
 	resp, err := http.DefaultClient.Do(get)
 	if err != nil {
 		t.Fatal(err)
@@ -26,8 +26,8 @@ func put778(t *testing.T, url, body string) (*http.Response, string) {
 	io.Copy(io.Discard, resp.Body)
 	resp.Body.Close()
 	req, _ := http.NewRequest("PUT", url, strings.NewReader(body))
-	req.Header.Set("Remote-Email", "anna@firma.de")
-	req.Header.Set("Remote-User", "anna@firma.de")
+	req.Header.Set("Remote-Email", "anna@firma.example.org")
+	req.Header.Set("Remote-User", "anna@firma.example.org")
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("If-Match", etag)
 	resp, err = http.DefaultClient.Do(req)
@@ -84,7 +84,7 @@ func TestVertraulichPut778(t *testing.T) {
 
 	// (g) Ein Mensch schaltet per Op ab — das wirkt.
 	op := `{"ops":[{"type":"card.field","payload":{"cardId":"k1","field":"confidential","value":false}}]}`
-	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de", op); s != 200 {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org", op); s != 200 {
 		t.Fatalf("(g) Op: %d %s", s, b)
 	}
 	// Danach ein PUT mit false: kein Header für die Karte (nichts zu bewahren),

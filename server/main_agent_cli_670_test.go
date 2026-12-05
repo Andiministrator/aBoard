@@ -23,10 +23,10 @@ func TestAgentTokenCLI_670_Vorschlag(t *testing.T) {
 	if _, err := storage.NewBoardRepo(h).Insert(ctx, "b1", "B", "2", []byte(`{"version":"2","board":{"id":"b1"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`); err != nil {
+	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.de", "owner"); err != nil {
+	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.example.org", "owner"); err != nil {
 		t.Fatal(err)
 	}
 	_ = h.Close()
@@ -36,7 +36,7 @@ func TestAgentTokenCLI_670_Vorschlag(t *testing.T) {
 		return out.String(), err
 	}
 
-	for _, extra := range [][]string{{"--user", "anna@firma.de"}, {"--delegierend"}} {
+	for _, extra := range [][]string{{"--user", "anna@firma.example.org"}, {"--delegierend"}} {
 		args := append([]string{"create", "--board", "b1", "--role", "vorschlag", "--name", "recherche"}, extra...)
 		if _, err := lauf(args...); err == nil {
 			t.Fatalf("%v: angelegt, erwartet Ablehnung", extra)

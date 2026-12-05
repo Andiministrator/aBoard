@@ -349,7 +349,7 @@ func (l *Namensliste) neu(text, art string) {
 }
 
 // Person nimmt einen Namen auf (Mitglied, Identität, Autor, Owner, Assignee).
-// Steht eine E-Mail-Adresse darin („external:anna@x.de“, „Anna <anna@x.de>“),
+// Steht eine E-Mail-Adresse darin („external:anna@x.example.org“, „Anna <anna@x.example.org>“),
 // wird sie als EMAIL aufgenommen; Claude-Kennungen und „User“ fallen weg.
 func (l *Namensliste) Person(name string) {
 	name = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "external:"))
@@ -369,7 +369,7 @@ func (l *Namensliste) Person(name string) {
 	l.neu(name, ArtPerson)
 }
 
-// Email nimmt eine Adresse auf. Ein Domain-Eintrag der ACL („@firma.de“,
+// Email nimmt eine Adresse auf. Ein Domain-Eintrag der ACL („@firma.example.org“,
 // ADR-0132) wird als FIRMA aufgenommen — die Domain nennt das Unternehmen.
 func (l *Namensliste) Email(adresse string) {
 	adresse = strings.TrimSpace(adresse)
@@ -587,7 +587,7 @@ var (
 	// Gruppe 2: Port, Gruppe 3: Pfad. hostFinder entscheidet, was davon eine
 	// Adresse ist.
 	hostMuster = regexp.MustCompile(`(?i)[\p{L}\p{N}](?:[\p{L}\p{N}\-]*[\p{L}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{N}\-]*[\p{L}\p{N}])?)*\.(\p{L}{2,})(:[0-9]{1,5})?(/[^\s<>"'` + "`" + `]*)?`)
-	// emailVerschleiertMuster: „anna.mueller (at) firma.de“, „anna [at]
+	// emailVerschleiertMuster: „anna.mueller (at) firma.example.org“, „anna [at]
 	// firma [punkt] de“ (KS-4). Nur mit Klammern um „at“ — ein loses „at“
 	// ist ein englisches Wort.
 	emailVerschleiertMuster = regexp.MustCompile(`(?i)[\p{L}\p{N}._%+\-]+\s*[(\[{]\s*(?:at|ät|@)\s*[)\]}]\s*[\p{L}\p{N}\-]+(?:(?:\s*[(\[{]\s*(?:dot|punkt)\s*[)\]}]\s*|\.)[\p{L}\p{N}\-]+)+`)
@@ -714,7 +714,7 @@ func satzanfang(endung string) bool {
 // hinaus. Ausgenommen: Dateinamen (dateiEndungen, auch mit Zeilennummer
 // „app.js:10“), ein Satzanfang nach fehlendem Leerzeichen („gut.Es“),
 // Abkürzungen vor dem Punkt („Dr.med“). Ein bloßer Domainname, der selbst auf
-// der Namensliste steht (Domain-Eintrag der ACL „@firma.de“), bleibt für die
+// der Namensliste steht (Domain-Eintrag der ACL „@firma.example.org“), bleibt für die
 // Namensliste und wird dort FIRMA.
 func hostFinder(bekannt map[string]bool) finder {
 	return func(s string) [][2]int {
@@ -980,7 +980,7 @@ type kandidat struct {
 // allein greift.
 //
 // Reihenfolge der Muster: verschleierte E-Mail vor jeder Adresse (sonst
-// bliebe von „anna (at) firma.de“ der Teil „anna“ stehen), URL mit Schema vor
+// bliebe von „anna (at) example.org“ der Teil „anna“ stehen), URL mit Schema vor
 // Adresse ohne Schema vor E-Mail (eine URL kann eine Adresse enthalten), IBAN
 // vor Telefon (eine IBAN besteht aus Ziffern).
 //
@@ -1011,7 +1011,7 @@ func (p *Pseudonymisierer) FesteStufe(liste []Namenseintrag) {
 	})
 	p.ersetze(telefonFinder, ArtTelefon, QuelleFest, selbst)
 	// Modellkennungen vor den Namen schützen (F-1624) — nach den Mustern,
-	// damit eine E-Mail-Adresse „claude-opus@firma.de“ trotzdem ersetzt ist.
+	// damit eine E-Mail-Adresse „claude-opus@firma.example.org“ trotzdem ersetzt ist.
 	p.schuetze(regexFinder(modellKennungMuster, false))
 
 	var kandidaten []kandidat

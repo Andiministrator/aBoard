@@ -9,9 +9,9 @@ import (
 	"testing"
 )
 
-const r2KA = `{"id":"k1","author":"A","authorEmail":"a@x.de","text":"beleg","created":"2026-10-01"}`
-const r2KB = `{"id":"k2","author":"B","authorEmail":"b@x.de","text":"mein","created":"2026-10-01"}`
-const r2Verlauf = `[{"id":"e1","author":"A","action":"comment-deleted-by-owner","from":"x@x.de","timestamp":"2026-10-01T00:00:00Z"}]`
+const r2KA = `{"id":"k1","author":"A","authorEmail":"a@x.example.org","text":"beleg","created":"2026-10-01"}`
+const r2KB = `{"id":"k2","author":"B","authorEmail":"b@x.example.org","text":"mein","created":"2026-10-01"}`
+const r2Verlauf = `[{"id":"e1","author":"A","action":"comment-deleted-by-owner","from":"x@x.example.org","timestamp":"2026-10-01T00:00:00Z"}]`
 
 func r2Stand(sprints ...string) []byte {
 	return []byte(`{"version":"2","board":{"id":"b","title":"t","sprints":[` + strings.Join(sprints, ",") + `]}}`)
@@ -29,7 +29,7 @@ func r2Arten(v []kommentarVerstoss) string {
 	return strings.Join(a, ",")
 }
 
-var r2Editor = kommentarSchreiber{email: "b@x.de", darfFremde: false}
+var r2Editor = kommentarSchreiber{email: "b@x.example.org", darfFremde: false}
 
 func TestR2_KF1_DoppelteKartenIdIstVerstoss(t *testing.T) {
 	vor := r2Stand(`{"id":"s","cards":[` + r2Karte("c1", "1", r2KA+","+r2KB, r2Verlauf) + `]}`)
@@ -40,7 +40,7 @@ func TestR2_KF1_DoppelteKartenIdIstVerstoss(t *testing.T) {
 		t.Fatalf("Geisterkopie mit gleicher id nicht abgelehnt: %v", v)
 	}
 	// Auch Owner/Admin: eine neue Doppelung ist nie legitim (Verlaufsschutz gilt für alle).
-	v, _ = vergleicheKommentare(vor, nach, kommentarSchreiber{email: "o@x.de", darfFremde: true}, "b")
+	v, _ = vergleicheKommentare(vor, nach, kommentarSchreiber{email: "o@x.example.org", darfFremde: true}, "b")
 	if !strings.Contains(r2Arten(v), "karte-doppelt") {
 		t.Fatalf("Owner: Geisterkopie nicht abgelehnt: %v", v)
 	}
@@ -105,7 +105,7 @@ func TestR2_VR22_MehrdeutigeDisplayIdOhneZuordnung(t *testing.T) {
 	// sie die Zuordnung und meldete einen Verstoß gegen die unbeteiligte c3.
 	vor := r2Stand(`{"id":"s","cards":[` + r2Karte("c2", "1", "", `[]`) + `,` + r2Karte("c1", "1", r2KA, r2Verlauf) + `]}`)
 	nach := r2Stand(`{"id":"s","cards":[` + r2Karte("c3", "1", r2KB, `[]`) + `]}`)
-	if v, _ := vergleicheKommentare(vor, nach, kommentarSchreiber{email: "b@x.de"}, "b"); len(v) != 0 {
+	if v, _ := vergleicheKommentare(vor, nach, kommentarSchreiber{email: "b@x.example.org"}, "b"); len(v) != 0 {
 		t.Fatalf("Mehrdeutige displayId falsch zugeordnet: %v", v)
 	}
 }

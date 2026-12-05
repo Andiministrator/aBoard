@@ -103,7 +103,7 @@ func TestRunNutzer_Abbrueche(t *testing.T) {
 		"Domain-Subjekt von":  {"umziehen", "--von", "@alt.example", "--nach", "andi@neu.example"},
 		"Quelle ohne Konto":   {"umziehen", "--von", "nie@example.com", "--nach", "andi@neu.example"},
 		"ohne --nach":         {"umziehen", "--von", "andi@alt.example"},
-		"unbekannter Befehl":  {"loeschen", "--von", "a@b.de", "--nach", "c@d.de"},
+		"unbekannter Befehl":  {"loeschen", "--von", "a@b.example.org", "--nach", "c@d.example.org"},
 		"ohne Befehl":         {},
 		"Rest nach Optionen":  {"umziehen", "--von", "andi@alt.example", "--nach", "andi@neu.example", "--dry-run", "extra"},
 	} {
@@ -134,7 +134,7 @@ func TestRunNutzer_AclKonfliktNenntBoards(t *testing.T) {
 
 func TestRunNutzer_FehlendeDatenbank(t *testing.T) {
 	pfad := filepath.Join(t.TempDir(), "gibt-es-nicht.db")
-	if _, err := nutzerLauf(pfad, "umziehen", "--von", "a@b.de", "--nach", "c@d.de"); err == nil {
+	if _, err := nutzerLauf(pfad, "umziehen", "--von", "a@b.example.org", "--nach", "c@d.example.org"); err == nil {
 		t.Fatal("fehlende Datenbank muss scheitern")
 	}
 	if _, err := os.Stat(pfad); err == nil {

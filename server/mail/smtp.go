@@ -175,6 +175,10 @@ func SendMailContext(ctx context.Context, cfg Config, msg Message) error {
 			if err := c.StartTLS(&tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
 				return fmt.Errorf("mail: starttls: %w", err)
 			}
+		} else if !istLoopbackFn(cfg.Host) {
+			// F-3132: STARTTLS gewünscht, Server bietet es nicht an → nie im
+			// Klartext (Zugangsdaten, Inhalt) an ein fremdes Ziel senden.
+			return errKeinSTARTTLS("mail", cfg.Host)
 		}
 	}
 
@@ -185,6 +189,13 @@ func SendMailContext(ctx context.Context, cfg Config, msg Message) error {
 		}
 	}
 
+	// F-3128/F-3129: Nachricht VOR dem DATA-Kommando bauen — lehnt
+	// buildMessageBytes ab (Steuerzeichen im Kopf), darf keine halbe/leere
+	// Mail beim Empfänger ankommen.
+	body, err := buildMessageBytes(cfg, msg)
+	if err != nil {
+		return err
+	}
 	if err := c.Mail(cfg.From); err != nil {
 		return fmt.Errorf("mail: from: %w", err)
 	}
@@ -196,11 +207,6 @@ func SendMailContext(ctx context.Context, cfg Config, msg Message) error {
 	w, err := c.Data()
 	if err != nil {
 		return fmt.Errorf("mail: data: %w", err)
-	}
-	body, err := buildMessageBytes(cfg, msg)
-	if err != nil {
-		_ = w.Close()
-		return err
 	}
 	if _, err := w.Write(body); err != nil {
 		_ = w.Close()
@@ -281,9 +287,40 @@ func randomToken() string {
 	return hex.EncodeToString(b)
 }
 
+// ErrHeaderInjection meldet CR/LF/NUL in einem Kopfnamen oder -wert (F-3128).
+var ErrHeaderInjection = errors.New("mail: steuerzeichen (CR/LF/NUL) in kopfzeile")
+
+// hatKopfSteuerzeichen ist wahr, wenn s CR, LF oder NUL enthält.
+func hatKopfSteuerzeichen(s string) bool {
+	return strings.ContainsAny(s, "\r\n\x00")
+}
+
+// pruefeKopfdaten lehnt Steuerzeichen in allem ab, was roh in den Kopf geschrieben
+// wird: Zusatzköpfe (Name und Wert), From, FromName, To, CC (F-3128, F-3129).
+func pruefeKopfdaten(cfg Config, msg Message) error {
+	for k, v := range msg.Headers {
+		if k == "" || hatKopfSteuerzeichen(k) || hatKopfSteuerzeichen(v) || strings.ContainsAny(k, ": ") {
+			return fmt.Errorf("%w: kopf %q", ErrHeaderInjection, k)
+		}
+	}
+	felder := append([]string{cfg.From, cfg.FromName}, msg.To...)
+	felder = append(felder, msg.CC...)
+	for _, f := range felder {
+		if hatKopfSteuerzeichen(f) {
+			return fmt.Errorf("%w: adressfeld %q", ErrHeaderInjection, f)
+		}
+	}
+	return nil
+}
+
 // buildMessageBytes konstruiert eine RFC-822-Multipart/alternative-Mail.
 // Subject + From bekommen RFC-2047-Encoded-Words für Sonderzeichen.
 func buildMessageBytes(cfg Config, msg Message) ([]byte, error) {
+	// F-3128/F-3129: Kopfzeilen-Einschleusung schließen — CR, LF, NUL in
+	// Kopfnamen, -werten und Adressen sind nie legitim.
+	if err := pruefeKopfdaten(cfg, msg); err != nil {
+		return nil, err
+	}
 	var sb strings.Builder
 	headers := textproto.MIMEHeader{}
 	from := cfg.From
@@ -391,6 +428,10 @@ func TestConnection(cfg Config) error {
 			if err := c.StartTLS(&tls.Config{ServerName: cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
 				return fmt.Errorf("mail-test: starttls: %w", err)
 			}
+		} else if !istLoopbackFn(cfg.Host) {
+			// F-3145: dieselbe Regel wie SendMailContext, sonst meldet der
+			// Admin-Test ok, und der Versand scheitert.
+			return errKeinSTARTTLS("mail-test", cfg.Host)
 		}
 	}
 	if cfg.User != "" && cfg.Pass != "" {

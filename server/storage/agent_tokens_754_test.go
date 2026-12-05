@@ -17,7 +17,7 @@ import (
 
 func neu754(t *testing.T) (*AgentTokenRepo, func(q string, args ...any)) {
 	t.Helper()
-	t.Setenv(ACLDomainsEnv, "firma.de")
+	t.Setenv(ACLDomainsEnv, "firma.example.org")
 	ctx := context.Background()
 	db, err := Open(ctx, Config{DBPath: filepath.Join(t.TempDir(), "aboard.db")})
 	if err != nil {
@@ -35,16 +35,16 @@ func neu754(t *testing.T) (*AgentTokenRepo, func(q string, args ...any)) {
 			t.Fatalf("%s: %v", q, err)
 		}
 	}
-	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`)
-	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2', 'bert@firma.de', 'B', '2026-01-01', 0)`)
+	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`)
+	exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2', 'bert@firma.example.org', 'B', '2026-01-01', 0)`)
 	acl := NewAclRepo(db)
 	for _, e := range [][3]string{
-		{"b1", "anna@firma.de", "editor"},
-		{"b2", "anna@firma.de", "owner"},
-		{"b3", "anna@firma.de", "viewer"},
-		{"b4", "@firma.de", "editor"}, // nur Domain-Freigabe
-		{ServiceBoardID, "anna@firma.de", "owner"},
-		{"b1", "@firma.de", "editor"},
+		{"b1", "anna@firma.example.org", "editor"},
+		{"b2", "anna@firma.example.org", "owner"},
+		{"b3", "anna@firma.example.org", "viewer"},
+		{"b4", "@firma.example.org", "editor"}, // nur Domain-Freigabe
+		{ServiceBoardID, "anna@firma.example.org", "owner"},
+		{"b1", "@firma.example.org", "editor"},
 	} {
 		if err := acl.Set(ctx, e[0], e[1], e[2]); err != nil {
 			t.Fatal(err)
@@ -66,7 +66,7 @@ func TestAgent754_AnlageUndRegeln(t *testing.T) {
 		t.Fatalf("Token: %+v", tok)
 	}
 	got, err := repo.Lookup(ctx, klar)
-	if err != nil || !got.Mehrere || got.WirksameRolle != "" || got.UserEmail != "anna@firma.de" {
+	if err != nil || !got.Mehrere || got.WirksameRolle != "" || got.UserEmail != "anna@firma.example.org" {
 		t.Fatalf("Lookup: %+v %v", got, err)
 	}
 
@@ -111,7 +111,7 @@ func TestAgent754_AnlageUndRegeln(t *testing.T) {
 		t.Fatalf("selbst: %+v %v", selbst, err)
 	}
 	// Später freigegeben: kommt nicht dazu.
-	exec(`UPDATE acl SET role = 'editor' WHERE board_id = 'b3' AND user_email = 'anna@firma.de'`)
+	exec(`UPDATE acl SET role = 'editor' WHERE board_id = 'b3' AND user_email = 'anna@firma.example.org'`)
 	if r, _ := repo.RolleAufBoard(ctx, alle.ID, "b3"); r != "" {
 		t.Errorf("b3 nach der Anlage freigegeben: Rolle %q, erwartet keine", r)
 	}
@@ -170,11 +170,11 @@ func TestAgent754_RolleJeBoardUndAufruf(t *testing.T) {
 
 	// Rolle herabgesetzt → Minimum; entzogen → kein Zugriff auf DIESES Board,
 	// das Token gilt weiter für das andere.
-	exec(`UPDATE acl SET role = 'viewer' WHERE board_id = 'b2' AND user_email = 'anna@firma.de'`)
+	exec(`UPDATE acl SET role = 'viewer' WHERE board_id = 'b2' AND user_email = 'anna@firma.example.org'`)
 	if rolle("b2") != RoleViewer {
 		t.Errorf("b2 nach Herabstufung: %q, erwartet viewer", rolle("b2"))
 	}
-	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.de'`)
+	exec(`DELETE FROM acl WHERE board_id = 'b1' AND user_email = 'anna@firma.example.org'`)
 	if rolle("b1") != "" {
 		t.Errorf("b1 nach Entzug: %q — die Domain-Freigabe auf b1 darf nicht zählen", rolle("b1"))
 	}
@@ -205,7 +205,7 @@ func TestAgent754_RolleJeBoardUndAufruf(t *testing.T) {
 	if _, err := repo.RevokeID(ctx, tok.ID, "", "cli"); err != nil {
 		t.Fatal(err)
 	}
-	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.de', 'editor', '2026-01-01')`)
+	exec(`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.example.org', 'editor', '2026-01-01')`)
 	if rolle("b1") != "" {
 		t.Errorf("widerrufen: Rolle %q", rolle("b1"))
 	}
@@ -279,8 +279,8 @@ func TestMigration0031_BestandBleibt(t *testing.T) {
 	for _, q := range []string{
 		"PRAGMA user_version = 30",
 		`INSERT INTO boards (id, title, version, state_json, updated_at, created_at) VALUES ('b1', 'B', '2', '{}', 1, 1)`,
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`,
-		`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.de', 'editor', '2026-01-01')`,
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`,
+		`INSERT INTO acl (board_id, user_email, role, created) VALUES ('b1', 'anna@firma.example.org', 'editor', '2026-01-01')`,
 		`INSERT INTO agent_tokens (id, name, board_id, role, token_hash, created_at, created_by, user_id, expires_at, kennung, delegierend)
 		 VALUES ('t1', 'alt', 'b1', 'editor', '` + hashToken(klar) + `', '2026-01-01', 'cli', 'u1', '2099-01-01T00:00:00Z', 'abcdefghij', 0)`,
 	} {

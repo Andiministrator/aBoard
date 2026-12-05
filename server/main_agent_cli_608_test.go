@@ -25,10 +25,10 @@ func TestAgentTokenCLI_608(t *testing.T) {
 	if _, err := storage.NewBoardRepo(h).Insert(ctx, "b1", "B", "2", []byte(`{"version":"2","board":{"id":"b1"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'A', '2026-01-01', 0)`); err != nil {
+	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'A', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.de", "editor"); err != nil {
+	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
 	_ = h.Close()
@@ -47,7 +47,7 @@ func TestAgentTokenCLI_608(t *testing.T) {
 	if !strings.HasPrefix(token, "abt_") {
 		t.Fatalf("Token nicht gefunden: %q", out)
 	}
-	if out, err := lauf("create", "--name", "annas", "--board", "b1", "--user", "anna@firma.de"); err != nil || !strings.Contains(out, "für anna@firma.de") {
+	if out, err := lauf("create", "--name", "annas", "--board", "b1", "--user", "anna@firma.example.org"); err != nil || !strings.Contains(out, "für anna@firma.example.org") {
 		t.Fatalf("create --user: %v %s", err, out)
 	}
 
@@ -64,7 +64,7 @@ func TestAgentTokenCLI_608(t *testing.T) {
 	}
 	personGefunden := false
 	for _, z := range zeilen {
-		if z["person"] == "anna@firma.de" {
+		if z["person"] == "anna@firma.example.org" {
 			personGefunden = true
 		}
 		if z["expires_at"] == nil || z["tage_rest"] == nil {
@@ -100,7 +100,7 @@ func TestAgentTokenCLI_608(t *testing.T) {
 	if _, err := lauf("list", "--warn-days", "30"); err != nil {
 		t.Fatalf("abgelaufenes Token löste die Warnung aus: %v", err)
 	}
-	if out, err := lauf("revoke-user", "--user", "anna@firma.de"); err != nil || !strings.Contains(out, "1 Token(s)") {
+	if out, err := lauf("revoke-user", "--user", "anna@firma.example.org"); err != nil || !strings.Contains(out, "1 Token(s)") {
 		t.Fatalf("revoke-user: %v %s", err, out)
 	}
 	if _, err := lauf("revoke-user"); err == nil {

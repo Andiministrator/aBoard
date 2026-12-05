@@ -187,7 +187,9 @@ func BuildFetchedCard(card map[string]any, includeFields []string) string {
 		}
 		ohneLinks = append(ohneLinks, f)
 	}
-	return RahmeFremddaten(BuildPrompt(card, ohneLinks, nil), NeueFremddatenKennung())
+	// F-3143: ohne inneren Mail-Rahmen — die ganze Karte steht im Rahmen.
+	inhalt := BuildPromptOpts(card, ohneLinks, nil, PromptOptions{ohneMailRahmen: true})
+	return RahmeFremddaten(inhalt, NeueFremddatenKennung())
 }
 
 // --- Fremddaten-Rahmen (F-856, Teil 1) --------------------------------------

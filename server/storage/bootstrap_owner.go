@@ -20,7 +20,7 @@ const BootstrapOwnerEnv = "ABOARD_BOOTSTRAP_OWNER"
 // F-1862: Default-Board und Service-Board prüfen mit DERSELBEN Funktion. Bis
 // dahin lehnte nur das Default-Board einen Wert ohne '@' ab, das
 // Service-Board schrieb jeden Tippfehler als Owner ins ACL. Ein Domain-
-// Schlüssel ("@firma.de", ADR-0132 §2) ist keine Person und gilt ebenfalls
+// Schlüssel ("@firma.example.org", ADR-0132 §2) ist keine Person und gilt ebenfalls
 // nicht.
 func BootstrapOwnerAusEnv() (owner string, gesetzt, ok bool) {
 	roh := os.Getenv(BootstrapOwnerEnv)
@@ -32,7 +32,7 @@ func BootstrapOwnerAusEnv() (owner string, gesetzt, ok bool) {
 }
 
 // IstPersonenadresse: normalisierte Adresse mit Lokalteil, '@' und Domain,
-// ohne Leerraum. Ein Domain-Schlüssel ("@firma.de") ist keine Person.
+// ohne Leerraum. Ein Domain-Schlüssel ("@firma.example.org") ist keine Person.
 func IstPersonenadresse(e string) bool {
 	at := strings.Index(e, "@")
 	return at > 0 && at < len(e)-1 && strings.Count(e, "@") == 1 && !strings.ContainsAny(e, " \t\r\n")

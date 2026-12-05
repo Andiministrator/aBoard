@@ -49,7 +49,7 @@ func terminMitID743(t *testing.T, state, id string) map[string]any {
 
 func TestTermine743_AnlegenUeberWerkzeug(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/termine",
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/termine",
 		`{"titel":"Kundentermin Müller","datum":"2026-10-08","von":"14:00","bis":"15:00","ort":"Büro","beschreibung":"Angebot"}`)
 	if s != http.StatusOK {
 		t.Fatalf("termin_anlegen: %d %s", s, b)
@@ -67,7 +67,7 @@ func TestTermine743_AnlegenUeberWerkzeug(t *testing.T) {
 		t.Fatalf("Termin nicht im Board: %s", e.stand(t, "b1"))
 	}
 	for k, soll := range map[string]any{"titel": "Kundentermin Müller", "datum": "2026-10-08", "von": "14:00", "bis": "15:00",
-		"ort": "Büro", "beschreibung": "Angebot", "erstelltVon": "agent:open-webui für anna@firma.de"} {
+		"ort": "Büro", "beschreibung": "Angebot", "erstelltVon": "agent:open-webui für anna@firma.example.org"} {
 		if termin[k] != soll {
 			t.Errorf("%s = %v, erwartet %v", k, termin[k], soll)
 		}
@@ -81,7 +81,7 @@ func TestTermine743_AnlegenUeberWerkzeug(t *testing.T) {
 	}
 
 	// Wiederholung mit demselben Inhalt: derselbe Termin, kein Doppel.
-	s, b = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/termine",
+	s, b = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/termine",
 		`{"titel":"Kundentermin Müller","datum":"2026-10-08","von":"14:00","bis":"15:00","ort":"Büro","beschreibung":"Angebot"}`)
 	if s != http.StatusOK || json671(t, b)["wiederholt"] != true || json671(t, b)["terminId"] != id {
 		t.Fatalf("Wiederholung: %d %s", s, b)
@@ -106,15 +106,15 @@ func TestTermine743_AnlegenPrueftEingabenUndRechte(t *testing.T) {
 		"erstelltVon":      `{"titel":"T","datum":"2026-10-08","erstelltVon":"Chef"}`,
 		"titel umbruch":    `{"titel":"a\nb","datum":"2026-10-08"}`,
 	} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/termine", body); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/termine", body); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s, erwartet 400", name, s, b)
 		}
 	}
 	// Leserecht reicht nicht (cora: viewer), fremdes Board nicht (b3), Leser-Token nicht.
-	if s, b := e.rufe(t, e.token, "cora@extern.de", "POST", "/werkzeuge/boards/b1/termine", `{"titel":"T","datum":"2026-10-08"}`); s != http.StatusForbidden {
+	if s, b := e.rufe(t, e.token, "cora@extern.example.org", "POST", "/werkzeuge/boards/b1/termine", `{"titel":"T","datum":"2026-10-08"}`); s != http.StatusForbidden {
 		t.Errorf("viewer: %d %s", s, b)
 	}
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b3/termine", `{"titel":"T","datum":"2026-10-08"}`); s != http.StatusForbidden {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b3/termine", `{"titel":"T","datum":"2026-10-08"}`); s != http.StatusForbidden {
 		t.Errorf("fremdes Board: %d %s", s, b)
 	}
 	if s, b := e.rufe(t, e.leser, "", "POST", "/werkzeuge/boards/b1/termine", `{"titel":"T","datum":"2026-10-08"}`); s != http.StatusForbidden {
@@ -142,11 +142,11 @@ func TestTermine743_AnlegenPrueftEingabenUndRechte(t *testing.T) {
 func TestTermine743_LesenUeberAlleBoardsMitLeserecht(t *testing.T) {
 	e := newEnv671(t, true)
 	for _, a := range [][3]string{
-		{"b1", `{"titel":"Marketing-Termin","datum":"2026-10-08","von":"09:00"}`, "anna@firma.de"},
-		{"b2", `{"titel":"Technik-Termin","datum":"2026-10-08"}`, "anna@firma.de"},
-		{"b2", `{"titel":"Später","datum":"2026-12-24"}`, "anna@firma.de"},
+		{"b1", `{"titel":"Marketing-Termin","datum":"2026-10-08","von":"09:00"}`, "anna@firma.example.org"},
+		{"b2", `{"titel":"Technik-Termin","datum":"2026-10-08"}`, "anna@firma.example.org"},
+		{"b2", `{"titel":"Später","datum":"2026-12-24"}`, "anna@firma.example.org"},
 		// Nur Ende, kein Beginn: sortiert nach dem Ende wie im Browser (K-6).
-		{"b1", `{"titel":"Nur Ende","datum":"2026-10-08","bis":"08:00"}`, "anna@firma.de"},
+		{"b1", `{"titel":"Nur Ende","datum":"2026-10-08","bis":"08:00"}`, "anna@firma.example.org"},
 	} {
 		if s, b := e.rufe(t, e.token, a[2], "POST", "/werkzeuge/boards/"+a[0]+"/termine", a[1]); s != http.StatusOK {
 			t.Fatalf("anlegen %s: %d %s", a[0], s, b)
@@ -163,7 +163,7 @@ func TestTermine743_LesenUeberAlleBoardsMitLeserecht(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/termine?ab=2026-10-01&bis=2026-10-31", "")
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/termine?ab=2026-10-01&bis=2026-10-31", "")
 	if s != http.StatusOK {
 		t.Fatalf("termine_lesen: %d %s", s, b)
 	}
@@ -190,7 +190,7 @@ func TestTermine743_LesenUeberAlleBoardsMitLeserecht(t *testing.T) {
 		t.Errorf("Felder: %v", antw.Termine[2])
 	}
 	// Cora (viewer auf b1) liest die Termine von b1, aber nicht die von b2.
-	s, b = e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/termine?ab=2026-10-01&bis=2026-12-31", "")
+	s, b = e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/termine?ab=2026-10-01&bis=2026-12-31", "")
 	if s != http.StatusOK || !strings.Contains(string(b), "Marketing-Termin") || strings.Contains(string(b), "Technik-Termin") {
 		t.Errorf("cora: %d %s", s, b)
 	}
@@ -209,7 +209,7 @@ func TestTermine743_LesenUeberAlleBoardsMitLeserecht(t *testing.T) {
 	}
 	// Eingaben.
 	for _, q := range []string{"?ab=morgen", "?ab=2026-10-10&bis=2026-10-01", "?ab=2026-01-01&bis=2027-06-01"} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/termine"+q, ""); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/termine"+q, ""); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", q, s, b)
 		}
 	}
@@ -220,7 +220,7 @@ func TestTermine743_LesenUeberAlleBoardsMitLeserecht(t *testing.T) {
 func TestTermine743_OpsHerkunftUndForm(t *testing.T) {
 	e := newEnv608(t)
 	// Mensch (Browser): erstelltVon kommt wie gesendet an.
-	s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de",
+	s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org",
 		`{"ops":[{"type":"termin.upsert","payload":{"termin":{"id":"t1","titel":"Telefonat","datum":"2026-10-09","erstellt":"2026-10-07","erstelltVon":"Anna"}}}]}`)
 	if s != http.StatusOK {
 		t.Fatalf("Mensch termin.upsert: %d %s", s, b)
@@ -237,13 +237,13 @@ func TestTermine743_OpsHerkunftUndForm(t *testing.T) {
 	}
 	// Ungültige Form → 422 mit Grund, nichts geschrieben.
 	vorher := roh()
-	s, b = e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de",
+	s, b = e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org",
 		`{"ops":[{"type":"termin.upsert","payload":{"termin":{"id":"t2","titel":"X","datum":"2026-02-30"}}}]}`)
 	if s != http.StatusUnprocessableEntity || !strings.Contains(string(b), "termin-datum-ungueltig") {
 		t.Fatalf("kaputtes Datum: %d %s", s, b)
 	}
 	// board.field auf termine wird abgelehnt (die ganze Liste ginge verloren).
-	s, b = e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de",
+	s, b = e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org",
 		`{"ops":[{"type":"board.field","payload":{"field":"termine","value":[]}}]}`)
 	if s != http.StatusUnprocessableEntity {
 		t.Fatalf("board.field termine: %d %s", s, b)
@@ -254,13 +254,13 @@ func TestTermine743_OpsHerkunftUndForm(t *testing.T) {
 
 	// Agent (Personen-Token): erstelltVon wird gestempelt, eine Fälschung —
 	// auch in anderer Schreibweise — fällt weg.
-	tok := e.tokenFuer(t, "claude", "anna@firma.de")
+	tok := e.tokenFuer(t, "claude", "anna@firma.example.org")
 	s, b = e.anfrage(t, e.agent, "POST", "/boards/b1/ops", tok,
 		`{"ops":[{"type":"termin.upsert","payload":{"termin":{"id":"t3","titel":"Vom Agenten","datum":"2026-10-10","erstelltVon":"Chef"}}}]}`)
 	if s != http.StatusOK {
 		t.Fatalf("Agent termin.upsert: %d %s", s, b)
 	}
-	if tm := terminMitID743(t, roh(), "t3"); tm == nil || tm["erstelltVon"] != "agent:claude für anna@firma.de" {
+	if tm := terminMitID743(t, roh(), "t3"); tm == nil || tm["erstelltVon"] != "agent:claude für anna@firma.example.org" {
 		t.Fatalf("Herkunft des Agenten-Termins: %v", tm)
 	}
 	s, b = e.anfrage(t, e.agent, "POST", "/boards/b1/ops", tok,
@@ -290,8 +290,8 @@ func TestTermine743_PutBewahrtTermine(t *testing.T) {
 	e := newEnv608(t)
 	resp, err := http.DefaultClient.Do(func() *http.Request {
 		r, _ := http.NewRequest("GET", e.mensch.URL+"/boards/b1", nil)
-		r.Header.Set("Remote-Email", "anna@firma.de")
-		r.Header.Set("Remote-User", "anna@firma.de")
+		r.Header.Set("Remote-Email", "anna@firma.example.org")
+		r.Header.Set("Remote-User", "anna@firma.example.org")
 		return r
 	}())
 	if err != nil {
@@ -304,10 +304,10 @@ func TestTermine743_PutBewahrtTermine(t *testing.T) {
 	  "columnDefs":[{"id":"col-ready","title":"Ready"}],
 	  "termine":[{"id":"t1","titel":"Über PUT","datum":"2026-10-08","von":"10:00","farbe":"rot"}],
 	  "sprints":[{"id":"s1","title":"S","kind":"sprint","cards":[{"id":"k1","displayId":1,"title":"K","columnId":"col-ready","comments":[]}]}]}}`
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/boards/b1", "anna@firma.de", body, "If-Match", etag); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/boards/b1", "anna@firma.example.org", body, "If-Match", etag); s != http.StatusOK {
 		t.Fatalf("PUT: %d %s", s, b)
 	}
-	s, b := e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.de", "")
+	s, b := e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.example.org", "")
 	if s != http.StatusOK {
 		t.Fatalf("GET: %d %s", s, b)
 	}
@@ -316,11 +316,11 @@ func TestTermine743_PutBewahrtTermine(t *testing.T) {
 		t.Fatalf("Termin nach PUT/GET: %s", b)
 	}
 	// Und eine Karten-Op danach lässt ihn ebenfalls stehen.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de",
+	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org",
 		`{"ops":[{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Neu"}}]}`); s != http.StatusOK {
 		t.Fatalf("card.field: %d %s", s, b)
 	}
-	_, b = e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.de", "")
+	_, b = e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.example.org", "")
 	if terminMitID743(t, string(b), "t1") == nil {
 		t.Fatalf("Termin nach Karten-Op weg: %s", b)
 	}
@@ -337,10 +337,10 @@ func TestTermine743_RestoreBewahrtTermine(t *testing.T) {
 	if _, err := env.boards.Insert(ctx, "b1", "Test", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	if err := env.acl.Set(ctx, "b1", "owner@x.de", "owner"); err != nil {
+	if err := env.acl.Set(ctx, "b1", "owner@x.example.org", "owner"); err != nil {
 		t.Fatal(err)
 	}
-	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.de", nil, "")
+	resp := env.do(t, "POST", "/boards/b1/backup/now", "owner@x.example.org", nil, "")
 	if resp.StatusCode != 200 {
 		t.Fatalf("backup/now: %d", resp.StatusCode)
 	}
@@ -357,7 +357,7 @@ func TestTermine743_RestoreBewahrtTermine(t *testing.T) {
 	if _, err := env.boards.Update(ctx, "b1", b.Title, b.Version, []byte(`{"version":"2","board":{"id":"b1","title":"Test","sprints":[]}}`), b.UpdatedAt); err != nil {
 		t.Fatal(err)
 	}
-	resp = env.uploadRestore(t, "owner@x.de", filepath.Join(env.bkpDir, "b1", fn), "overwrite", "b1")
+	resp = env.uploadRestore(t, "owner@x.example.org", filepath.Join(env.bkpDir, "b1", fn), "overwrite", "b1")
 	if resp.StatusCode != 200 {
 		raw, _ := io.ReadAll(resp.Body)
 		t.Fatalf("restore: %d %s", resp.StatusCode, raw)
@@ -455,13 +455,13 @@ func TestTermine743_MeTermine(t *testing.T) {
 func TestTermine743_LesenHeuteInInstanzZone(t *testing.T) {
 	e := newEnv671(t, true)
 	for _, a := range []string{`{"titel":"Gestern","datum":"2026-10-08"}`, `{"titel":"Heute","datum":"2026-10-09"}`} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/termine", a); s != http.StatusOK {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/termine", a); s != http.StatusOK {
 			t.Fatalf("anlegen: %d %s", s, b)
 		}
 	}
 	zurueck := api.SetzeOpsNowFuerTest(func() time.Time { return time.Date(2026, 10, 8, 22, 30, 0, 0, time.UTC) })
 	defer zurueck()
-	s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/termine", "")
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/termine", "")
 	if s != http.StatusOK || !strings.Contains(string(b), `"Heute"`) || strings.Contains(string(b), `"Gestern"`) {
 		t.Fatalf("heute in Ortszeit: %d %s", s, b)
 	}
@@ -469,14 +469,14 @@ func TestTermine743_LesenHeuteInInstanzZone(t *testing.T) {
 	// Verify 07.10. b, V-3: Eine im Admin gesetzte Zone wirkt. 12:00 UTC am
 	// 08.10. ist in Berlin noch der 08., in Auckland (UTC+13) schon der 09.
 	api.SetzeOpsNowFuerTest(func() time.Time { return time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC) })
-	s, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/termine", "")
+	s, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/termine", "")
 	if s != http.StatusOK || !strings.Contains(string(b), `"Gestern"`) {
 		t.Fatalf("Standardzone Berlin: %d %s", s, b)
 	}
 	if err := e.cfg.Set(context.Background(), "kalender.zeitzone", "Pacific/Auckland", false, "test"); err != nil {
 		t.Fatal(err)
 	}
-	s, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/termine", "")
+	s, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/termine", "")
 	if s != http.StatusOK || !strings.Contains(string(b), `"Heute"`) || strings.Contains(string(b), `"Gestern"`) {
 		t.Fatalf("konfigurierte Zone Auckland: %d %s", s, b)
 	}

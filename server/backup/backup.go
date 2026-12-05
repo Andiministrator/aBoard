@@ -117,7 +117,7 @@ func resolveOutPath(out string) (string, error) {
 		return filepath.Join(out, name), nil
 	}
 	// Datei-Pfad: Eltern-Verzeichnis anlegen falls nötig.
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(out), 0o750); err != nil {
 		return "", fmt.Errorf("backup: Zielverzeichnis anlegen: %w", err)
 	}
 	return out, nil
@@ -179,7 +179,7 @@ func readUserVersion(dbPath string) (int, error) {
 
 // writeTarGz erzeugt das .tar.gz-Archiv mit meta.json, DB-Kopie und Attachments.
 func writeTarGz(outPath, dbCopy, attachmentsDir string, meta Meta) error {
-	f, err := os.Create(outPath)
+	f, err := os.OpenFile(outPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o640)
 	if err != nil {
 		return fmt.Errorf("Archiv-Datei erstellen: %w", err)
 	}

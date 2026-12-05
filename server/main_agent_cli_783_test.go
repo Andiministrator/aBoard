@@ -24,10 +24,10 @@ func TestAgentTokenCLI_783_Intern(t *testing.T) {
 	if _, err := storage.NewBoardRepo(h).Insert(ctx, "b1", "B", "2", []byte(`{"version":"2","board":{"id":"b1"}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.de', 'A', '2026-01-01', 0)`); err != nil {
+	if _, err := h.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1', 'anna@firma.example.org', 'A', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.de", "owner"); err != nil {
+	if err := storage.NewAclRepo(h).Set(ctx, "b1", "anna@firma.example.org", "owner"); err != nil {
 		t.Fatal(err)
 	}
 	cfg := storage.NewConfigRepo(h, nil, uuidString)
@@ -50,7 +50,7 @@ func TestAgentTokenCLI_783_Intern(t *testing.T) {
 	if err := cfg.Set(ctx, api.KonfigBoardpaarSeite, api.BoardpaarSeiteAussen, false, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := lauf(append(create, "--user", "anna@firma.de")...); err == nil {
+	if out, err := lauf(append(create, "--user", "anna@firma.example.org")...); err == nil {
 		t.Fatalf("intern mit --user: %s", out)
 	}
 	_ = h.Close()

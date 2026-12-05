@@ -76,7 +76,7 @@ func TestOWUIJWT_HoechstalterEinstellbar(t *testing.T) {
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
 	kopf := map[string]any{"alg": "HS256", "typ": "JWT"}
 	jwt := func(iat, exp int64) string {
-		return owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.de", "iat": iat, "exp": exp})
+		return owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.example.org", "iat": iat, "exp": exp})
 	}
 	// Ein Zug nach 1000 s Denkzeit, OWUI hat 1800 s Gültigkeit ausgestellt.
 	lang := jwt(jetzt.Unix()-1000, jetzt.Unix()+800)
@@ -111,7 +111,7 @@ func TestOWUIJWT_GrenzfensterHoechstalter(t *testing.T) {
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
 	kopf := map[string]any{"alg": "HS256", "typ": "JWT"}
 	for alter, soll := range map[int64]bool{1860: true, 1861: false} {
-		tok := owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.de",
+		tok := owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.example.org",
 			"iat": jetzt.Unix() - alter, "exp": jetzt.Unix() + 3600})
 		_, _, err := pruefeOWUIJWTMitAlter(tok, owuiTestGeheimnis, jetzt, 1800*time.Second)
 		if (err == nil) != soll {
@@ -124,7 +124,7 @@ func TestOWUIJWT_GrenzfensterHoechstalter(t *testing.T) {
 func TestOWUIJWT_LogzeileOhneAdresse(t *testing.T) {
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
 	tok := owuiTestJWT(t, owuiTestGeheimnis, map[string]any{"alg": "HS256", "typ": "JWT"},
-		map[string]any{"iss": "open-webui", "email": "anna@firma.de", "iat": jetzt.Unix() - 1000, "exp": jetzt.Unix() - 700})
+		map[string]any{"iss": "open-webui", "email": "anna@firma.example.org", "iat": jetzt.Unix() - 1000, "exp": jetzt.Unix() - 700})
 	var zeilen []string
 	alt := owuiLog
 	owuiLog = func(f string, a ...any) { zeilen = append(zeilen, fmt.Sprintf(f, a...)) }
@@ -146,7 +146,7 @@ func TestOWUIJWT_LogzeileOhneAdresse(t *testing.T) {
 func TestOWUIJWT_ZugangNutztHoechstalter(t *testing.T) {
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
 	tok := owuiTestJWT(t, owuiTestGeheimnis, map[string]any{"alg": "HS256", "typ": "JWT"},
-		map[string]any{"iss": "open-webui", "email": "anna@firma.de", "iat": jetzt.Unix() - 1000, "exp": jetzt.Unix() + 800})
+		map[string]any{"iss": "open-webui", "email": "anna@firma.example.org", "iat": jetzt.Unix() - 1000, "exp": jetzt.Unix() + 800})
 	anfrage := func(alter time.Duration) int {
 		z := &AgentZugang{owuiGeheimnis: owuiTestGeheimnis, owuiACL: rollenStub{}, uhr: func() time.Time { return jetzt }, owuiHoechstalter: alter}
 		r := httptest.NewRequest(http.MethodGet, "/werkzeuge/boards", nil)

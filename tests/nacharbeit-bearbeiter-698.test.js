@@ -46,7 +46,7 @@ function serverModus(plugin) {
   vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue(plugin)
 }
 const claudeNamen = ['Claude', 'Claude Sonnet', 'Claude Opus', 'Claude Haiku', 'Claude Fable']
-const anna = { getCurrentUser: async () => ({ name: 'Anna', email: 'anna@f.de' }), mitgliederNamen: async () => ['Anna', 'Bea'] }
+const anna = { getCurrentUser: async () => ({ name: 'Anna', email: 'anna@f.example.org' }), mitgliederNamen: async () => ['Anna', 'Bea'] }
 
 /* Die Bulk-Leiste entsteht einmal pro Modul (_bulkBarInitialized) und hängt am
    Body — sie darf das Aufräumen nicht verlieren, sonst fehlt sie den Folgetests. */
@@ -153,7 +153,7 @@ describeServer('KO-5 — Bulk-Menü „Owner setzen“ im Server-Zweig', () => {
     let frei
     const gate = new Promise(r => { frei = r })
     const m = await oeffne(b, {
-      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } },
+      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } },
       mitgliederNamen: async () => ['Anna', 'Mia'],
     })
     expect(eintraege(m)).not.toContain('Mia')
@@ -185,7 +185,7 @@ describeServer('KO-4a — veraltete Antwort überschreibt die neuere Karte nicht
     let frei
     const gate = new Promise(r => { frei = r })
     serverModus({
-      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }),
+      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }),
       mitgliederNamen: async () => { await gate; return ['Anna', 'Nur-Spaet'] },
     })
     const b = board()
@@ -193,7 +193,7 @@ describeServer('KO-4a — veraltete Antwort überschreibt die neuere Karte nicht
     /* B: zweite Karte, deren Nachlade-Antwort sofort kommt */
     vergesseKandidatenCache()
     vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue({
-      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }), mitgliederNamen: async () => ['Anna', 'Bea'],
+      getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }), mitgliederNamen: async () => ['Anna', 'Bea'],
     })
     const ov = open(card({ id: 'B', owner: 'Bea' }), b)
     await warte(); await warte()
@@ -207,11 +207,11 @@ describeServer('KO-4a — veraltete Antwort überschreibt die neuere Karte nicht
 
 describe('KO-7 — nie die volle Adresse als Name', () => {
   it('Name mit @ (Proxy ohne Anzeigename) → Teil vor dem @', () => {
-    expect(baueKandidaten({ board: board(), ich: { name: 'anna@firma.de', email: 'anna@firma.de' }, acl: [], mitglieder: ['Bea'] }))
+    expect(baueKandidaten({ board: board(), ich: { name: 'anna@firma.example.org', email: 'anna@firma.example.org' }, acl: [], mitglieder: ['Bea'] }))
       .toEqual(['anna', 'Bea'])
   })
   it('nur E-Mail, kein Name → Teil vor dem @', () => {
-    expect(baueKandidaten({ board: board(), ich: { name: null, email: 'carl@firma.de' }, acl: [], mitglieder: [] }))
+    expect(baueKandidaten({ board: board(), ich: { name: null, email: 'carl@firma.example.org' }, acl: [], mitglieder: [] }))
       .toEqual(['carl'])
   })
 })
@@ -249,30 +249,30 @@ describe('KO-8 — Cache-Regeln von ladeKandidaten', () => {
     expect(p.mitgliederNamen).toHaveBeenCalledTimes(2)
   })
   it('(b) Personenwechsel verwirft den Cache', async () => {
-    let wer = { name: 'Anna', email: 'a@f.de' }
+    let wer = { name: 'Anna', email: 'a@f.example.org' }
     const p = { getCurrentUser: async () => wer,
       mitgliederNamen: vi.fn(async () => (wer.name === 'Anna' ? ['Anna', 'Bea'] : ['Dora', 'Bea'])) }
     mit(p)
     const b = board()
     expect(await ladeKandidaten(b)).toEqual(['Anna', 'Bea'])
-    wer = { name: 'Dora', email: 'd@f.de' }
+    wer = { name: 'Dora', email: 'd@f.example.org' }
     expect(await ladeKandidaten(b)).toEqual(['Dora', 'Bea'])
     expect(p.mitgliederNamen).toHaveBeenCalledTimes(2)
   })
   it('gleiche Person, gleiches Board: Namensliste kommt aus dem Cache', async () => {
-    const p = { getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }), mitgliederNamen: vi.fn(async () => ['Anna']) }
+    const p = { getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }), mitgliederNamen: vi.fn(async () => ['Anna']) }
     mit(p)
     await ladeKandidaten(board()); await ladeKandidaten(board())
     expect(p.mitgliederNamen).toHaveBeenCalledTimes(1)
   })
   it('(c) mitglieder: [] → keine ACL-Abfrage, Personen aus dem Board; null → ACL', async () => {
-    const aclList = vi.fn(async () => [{ email: 'zoe@f.de', role: 'editor' }])
+    const aclList = vi.fn(async () => [{ email: 'zoe@f.example.org', role: 'editor' }])
     const b = board([card({ owner: 'Carla' })])
-    mit({ getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }), mitgliederNamen: async () => [], aclList })
+    mit({ getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }), mitgliederNamen: async () => [], aclList })
     expect(await ladeKandidaten(b)).toEqual(['Anna', 'Carla'])
     expect(aclList).not.toHaveBeenCalled()
     vergesseKandidatenCache()
-    mit({ getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.de' }), mitgliederNamen: async () => null, aclList })
+    mit({ getCurrentUser: async () => ({ name: 'Anna', email: 'a@f.example.org' }), mitgliederNamen: async () => null, aclList })
     expect(await ladeKandidaten(b)).toEqual(['Anna', 'zoe'])
     expect(aclList).toHaveBeenCalledTimes(1)
   })

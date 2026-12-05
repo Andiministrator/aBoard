@@ -405,7 +405,7 @@ describe('Modal — Tab-History (ADR-0037)', () => {
      (Server-Schema). Renderer muss beide tolerieren und die meta-Zeile zeigen. */
   it('#299 Etappe 4: rendert llm-sent-Eintrag mit Provider/Modell + meta-Zeile (Tokens + Cost + Kontext)', () => {
     const activity = [{
-      ts: '2026-05-25T10:42:00Z', actor: 'alice@x.de', action: 'llm-sent',
+      ts: '2026-05-25T10:42:00Z', actor: 'alice@x.example.org', action: 'llm-sent',
       from: '', to: 'anthropic/claude-opus-4-7',
       meta: { commentId: 'c-1', inputTokens: 1234, outputTokens: 567,
               costEstimateUSD: 0.06375, contextNote: 'Beschreibung + Kommentare' },
@@ -413,7 +413,7 @@ describe('Modal — Tab-History (ADR-0037)', () => {
     const overlay = openModal(makeCard({ activity }))
     const entry = overlay.querySelector('#history-list .activity-entry')
     expect(entry).toBeTruthy()
-    expect(entry.querySelector('.activity-author-tag').textContent).toBe('alice@x.de')
+    expect(entry.querySelector('.activity-author-tag').textContent).toBe('alice@x.example.org')
     /* Datum kommt aus ts (statt timestamp) */
     expect(entry.querySelector('.activity-date').textContent).toBe('2026-05-25')
     /* Label: Action-Label + Provider/Modell */

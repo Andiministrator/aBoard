@@ -397,7 +397,7 @@ diesem Modus nicht; die Admin-Funktionen sind dann nicht erreichbar.
   trägt der Server dieselbe Adresse dagegen bei **jedem** Start als dessen Owner
   ein, solange die Variable gesetzt ist. Entferne sie deshalb nach der
   Einrichtung wieder — **aber erst, wenn es einen Administrator gibt**. Ein
-  ungültiger Wert (ohne `@` oder ein Domain-Eintrag wie `@firma.de`) erzeugt
+  ungültiger Wert (ohne `@` oder ein Domain-Eintrag wie `@firma.example.org`) erzeugt
   eine Fehlerzeile im Log, keinen Owner-Eintrag, und solange er gesetzt ist,
   wird **niemand** automatisch Administrator.
 

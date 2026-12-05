@@ -349,9 +349,9 @@ func TestBuilder_FormatFilename(t *testing.T) {
 func TestBuilder_UserCountOhneDomainEintraege(t *testing.T) {
 	env := newTestEnv(t)
 	env.seedBoard(t, "b1", "Test Board")
-	t.Setenv(storage.ACLDomainsEnv, "firma.de")
+	t.Setenv(storage.ACLDomainsEnv, "firma.example.org")
 	ctx := context.Background()
-	for _, e := range [][2]string{{"a@firma.de", storage.RoleOwner}, {"@firma.de", storage.RoleViewer}} {
+	for _, e := range [][2]string{{"a@firma.example.org", storage.RoleOwner}, {"@firma.example.org", storage.RoleViewer}} {
 		if err := env.acl.Set(ctx, "b1", e[0], e[1]); err != nil {
 			t.Fatalf("acl.Set %s: %v", e[0], err)
 		}

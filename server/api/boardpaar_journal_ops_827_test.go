@@ -279,11 +279,11 @@ func TestJournal827_AdminSchaltetTeamRolle(t *testing.T) {
 	ctx := context.Background()
 	setze := func(wert string) {
 		t.Helper()
-		if s, _, raw := e.do(t, http.MethodPut, "/admin/config/"+api.KonfigBoardpaarRueckweg, "admin@firma.de", map[string]any{"value": wert}); s != http.StatusOK {
+		if s, _, raw := e.do(t, http.MethodPut, "/admin/config/"+api.KonfigBoardpaarRueckweg, "admin@firma.example.org", map[string]any{"value": wert}); s != http.StatusOK {
 			t.Fatalf("%q: %d %s", wert, s, raw)
 		}
 	}
-	if s, _, raw := e.do(t, http.MethodPut, "/admin/config/"+api.KonfigBoardpaarTeam, "admin@firma.de", map[string]any{"value": "team@team.example, zwei@team.example"}); s != http.StatusOK {
+	if s, _, raw := e.do(t, http.MethodPut, "/admin/config/"+api.KonfigBoardpaarTeam, "admin@firma.example.org", map[string]any{"value": "team@team.example, zwei@team.example"}); s != http.StatusOK {
 		t.Fatalf("team: %d %s", s, raw)
 	}
 	acl := storage.NewAclRepo(e.db)
@@ -293,7 +293,7 @@ func TestJournal827_AdminSchaltetTeamRolle(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Nicht im Team / kein Kopie-Board: bleiben unberührt.
-	for _, z := range [][3]string{{k1, "fremd@firma.de", storage.RoleViewer}, {"b1", "team@team.example", storage.RoleViewer}} {
+	for _, z := range [][3]string{{k1, "fremd@firma.example.org", storage.RoleViewer}, {"b1", "team@team.example", storage.RoleViewer}} {
 		if err := acl.Set(ctx, z[0], z[1], z[2]); err != nil {
 			t.Fatal(err)
 		}
@@ -315,13 +315,13 @@ func TestJournal827_AdminSchaltetTeamRolle(t *testing.T) {
 		}
 	}
 	setze("an")
-	if s, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil); s != http.StatusOK || body["rueckweg"] != "an" {
+	if s, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil); s != http.StatusOK || body["rueckweg"] != "an" {
 		t.Fatalf("liste nach an: %d %s", s, raw)
 	}
 	pruefe("an", map[[2]string]string{
 		{k1, "team@team.example"}: storage.RoleEditor, {k1, "zwei@team.example"}: storage.RoleEditor,
-		{k1, "fremd@firma.de"}: storage.RoleViewer, {"b1", "team@team.example"}: storage.RoleViewer,
-		{k1, "admin@firma.de"}: storage.RoleOwner,
+		{k1, "fremd@firma.example.org"}: storage.RoleViewer, {"b1", "team@team.example"}: storage.RoleViewer,
+		{k1, "admin@firma.example.org"}: storage.RoleOwner,
 	})
 	// Von Hand zurückgestuft, dann erneut „an“ gespeichert: kein Wechsel,
 	// die Hand-Rolle bleibt.
@@ -337,16 +337,16 @@ func TestJournal827_AdminSchaltetTeamRolle(t *testing.T) {
 	}
 	pruefe("neue Kopie", map[[2]string]string{{k2, "team@team.example"}: storage.RoleEditor})
 	setze("aus")
-	if s, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil); s != http.StatusOK || body["rueckweg"] != "aus" {
+	if s, body, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil); s != http.StatusOK || body["rueckweg"] != "aus" {
 		t.Fatalf("liste nach aus: %d %s", s, raw)
 	}
 	pruefe("aus", map[[2]string]string{
 		{k1, "team@team.example"}: storage.RoleViewer, {k2, "team@team.example"}: storage.RoleViewer,
-		{k1, "admin@firma.de"}: storage.RoleOwner, {"b1", "team@team.example"}: storage.RoleViewer,
+		{k1, "admin@firma.example.org"}: storage.RoleOwner, {"b1", "team@team.example"}: storage.RoleViewer,
 	})
 	// Löschen der Einstellung heißt „aus“: wieder an, dann löschen.
 	setze("an")
-	if s, _, raw := e.do(t, http.MethodDelete, "/admin/config/"+api.KonfigBoardpaarRueckweg, "admin@firma.de", nil); s != http.StatusOK {
+	if s, _, raw := e.do(t, http.MethodDelete, "/admin/config/"+api.KonfigBoardpaarRueckweg, "admin@firma.example.org", nil); s != http.StatusOK {
 		t.Fatalf("löschen: %d %s", s, raw)
 	}
 	pruefe("gelöscht", map[[2]string]string{{k1, "team@team.example"}: storage.RoleViewer, {k2, "team@team.example"}: storage.RoleViewer})

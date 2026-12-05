@@ -32,14 +32,14 @@ func TestHerkunft799_SemikolonUndKombinationszeichen(t *testing.T) {
 			// Leerer Beleg ist innen erlaubt und gehört zum Semikolon-Fall; außen
 			// lehnt ihn schon die Pflicht ab - 400 in beiden Fällen.
 			n++
-			s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", koerper799(fmt.Sprintf("a%s%d", seite, n), p[0], p[1]))
+			s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", koerper799(fmt.Sprintf("a%s%d", seite, n), p[0], p[1]))
 			if s != http.StatusBadRequest {
 				t.Errorf("%s/%s: %d %s (400 erwartet)", seite, fall, s, b)
 			}
 		}
 		for fall, p := range angenommen {
 			n++
-			s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", koerper799(fmt.Sprintf("g%s%d", seite, n), p[0], p[1]))
+			s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", koerper799(fmt.Sprintf("g%s%d", seite, n), p[0], p[1]))
 			if s != http.StatusCreated {
 				t.Errorf("%s/%s: %d %s (201 erwartet)", seite, fall, s, b)
 			}

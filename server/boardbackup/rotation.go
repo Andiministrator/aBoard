@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Andiministrator/aBoard/server/storage"
 	"github.com/Andiministrator/aBoard/server/uhr"
 )
 
@@ -61,6 +62,9 @@ func Rotate(baseDir, boardID string, keepDays int) (int, error) {
 	}
 	if !uhr.Erlaubt("board-backup-rotate", nil) {
 		return 0, nil
+	}
+	if !storage.GueltigeBoardID(boardID) { // F-3126
+		return 0, fmt.Errorf("boardbackup: %w: %q", storage.ErrUngueltigeBoardID, boardID)
 	}
 	dir := filepath.Join(baseDir, boardID)
 	entries, err := os.ReadDir(dir)
@@ -129,6 +133,9 @@ func Rotate(baseDir, boardID string, keepDays int) (int, error) {
 // ListBackups liefert alle Backup-Files eines Boards, sortiert nach mtime
 // (neuste zuerst). Wird vom REST-Handler GET /boards/:id/backup/files benutzt.
 func ListBackups(baseDir, boardID string) ([]BackupInfo, error) {
+	if !storage.GueltigeBoardID(boardID) { // F-3126
+		return nil, fmt.Errorf("boardbackup: %w: %q", storage.ErrUngueltigeBoardID, boardID)
+	}
 	dir := filepath.Join(baseDir, boardID)
 	entries, err := os.ReadDir(dir)
 	if err != nil {

@@ -60,8 +60,8 @@ type IngestOptions struct {
 	PreFilters []IngestFilter
 	// SpamDetectors: weichere Heuristik (Blocklist, Rate-Limit). Treffer
 	// routet die Mail nach col-spam (Aufbewahrung); bei SpamDrop=true wird
-	// statt geroutet gedroppt. Greifen NUR im No-Match-Pfad (Tickets sind
-	// User-initiierte Replies — kein Spam-Routing).
+	// statt geroutet gedroppt. Laufen seit F-3127 VOR dem Ticket-Zweig: eine
+	// als Spam erkannte Antwort wird nie Kommentar.
 	SpamDetectors []IngestFilter
 	// ServiceBoardEnabled: wenn false (ADR-0092 §4 service-board.enabled=false),
 	// werden No-Match-Mails verworfen (kein Routing-Ziel).
@@ -90,6 +90,16 @@ type IngestOptions struct {
 	// (#305, ADR-0107) genutzt um service.new-card-Events zu emittieren.
 	// Fehler im Callback brechen den Ingest-Flow NICHT ab.
 	OnServiceCardCreated func(boardID, cardID, cardTitle, senderEmail string, displayID int)
+}
+
+// absenderPasst prüft, ob der Absender einer Antwort zum ursprünglichen
+// Ticket passt (F-3127): normalisierte Adressen gleich, beide nicht leer.
+// Karten ohne senderEmail (nicht per Mail entstanden) nehmen keine
+// Mail-Kommentare an.
+func absenderPasst(from, ticketSender string) bool {
+	a := storage.NormalizeEmail(from)
+	b := storage.NormalizeEmail(ticketSender)
+	return a != "" && a == b
 }
 
 // ErrNoServiceBoard signalisiert dass eine No-Match-Mail ankam, aber das
@@ -126,13 +136,32 @@ func IngestMessage(ctx context.Context, boards *storage.BoardRepo, parsed *Parse
 		runAttachmentPipeline(parsed)
 	}
 
-	// 4) Ticket-Match versuchen
-	if displayID, ok := FindTicketID(parsed.Subject, parsed.Body); ok {
+	// 4) Spam-Detection (Blocklist, Ratenbremse) — F-3127: VOR dem
+	//    Ticket-Zweig, damit auch Antworten gebremst werden. Bei Treffer
+	//    entweder Drop (SpamDrop=true) oder col-spam-Routing; eine als Spam
+	//    erkannte Mail wird nie Kommentar.
+	isSpam := false
+	spamReason := ""
+	for _, f := range opts.SpamDetectors {
+		if reason, hit := f(parsed); hit {
+			isSpam = true
+			spamReason = reason
+			break
+		}
+	}
+	if isSpam && opts.SpamDrop {
+		return &IngestResult{Action: "dropped", DropReason: "spam: " + spamReason}, nil
+	}
+
+	// 5) Ticket-Match (ADR-0093 Nachtrag 2026-12-03, F-3127): Tag nur im
+	//    Betreff, Karte nur im Service-Board, Absender muss zum Ticket passen.
+	//    Alles andere wird eine neue Service-Karte.
+	if displayID, ok := FindTicketID(parsed.Subject, ""); ok && !isSpam {
 		loc, err := FindCardByDisplayID(ctx, boards, displayID)
 		if err != nil {
 			return nil, fmt.Errorf("ingest: find card #%d: %w", displayID, err)
 		}
-		if loc != nil {
+		if loc != nil && absenderPasst(parsed.From, loc.SenderEmail) {
 			created := ""
 			if !parsed.Date.IsZero() {
 				created = parsed.Date.UTC().Format("2006-01-02T15:04:05Z")
@@ -155,23 +184,8 @@ func IngestMessage(ctx context.Context, boards *storage.BoardRepo, parsed *Parse
 				DisplayID: displayID,
 			}, nil
 		}
-		// Ticket nicht gefunden → wie No-Match behandeln (Karten-ID war
-		// vermutlich aus einem anderen Server, oder Karte gelöscht)
-	}
-
-	// 5) Spam-Detection (nur No-Match-Pfad) — bei Treffer entweder Drop
-	//    (SpamDrop=true) oder col-spam-Routing.
-	isSpam := false
-	spamReason := ""
-	for _, f := range opts.SpamDetectors {
-		if reason, hit := f(parsed); hit {
-			isSpam = true
-			spamReason = reason
-			break
-		}
-	}
-	if isSpam && opts.SpamDrop {
-		return &IngestResult{Action: "dropped", DropReason: "spam: " + spamReason}, nil
+		// Ticket nicht gefunden oder Absender passt nicht → wie No-Match
+		// behandeln (neue Service-Karte).
 	}
 
 	// 6) No-Match → Service-Board (oder Drop, wenn deaktiviert)
@@ -465,10 +479,8 @@ func sanitizeAttachmentFilename(name string) string {
 	if out == "" || out == "." || out == ".." {
 		return "attachment"
 	}
-	if len(out) > 200 {
-		out = out[:200]
-	}
-	return out
+	// F-3144: an der UTF-8-Zeichengrenze kürzen, Endung erhalten.
+	return storage.KuerzeDateiname(out, storage.MaxDateinameBytes)
 }
 
 // DeriveCommentIDFromMessageID erzeugt eine deterministische Kommentar-UUID

@@ -164,7 +164,7 @@ describeServer('Admin-Dialog: delegierendes Token (F-1551)', () => {
   it('Board- und Person-Zelle erklären das delegierende Token; normale Tokens zeigen weiter ihre Werte', async () => {
     tokenListe = [
       { id: 'a1', name: 'owui', board_id: '', role: 'editor', delegierend: true, kennung: 'k1' },
-      { id: 'a2', name: 'cli', board_id: 'board-42', role: 'viewer', user_email: 'p@x.de', kennung: 'k2' },
+      { id: 'a2', name: 'cli', board_id: 'board-42', role: 'viewer', user_email: 'p@x.example.org', kennung: 'k2' },
     ]
     AdminDialog.open(); await ruhe()
     document.querySelector('.admin-tab[data-section="agents"]').click()
@@ -175,6 +175,6 @@ describeServer('Admin-Dialog: delegierendes Token (F-1551)', () => {
     expect(zellen(0)[1]).toMatch(/alle Boards der Person/)
     expect(zellen(0)[2]).toBe(I18n.t('admin.agents.delegierend-person'))
     expect(zellen(1)[1]).toBe('board-42')
-    expect(zellen(1)[2]).toBe('p@x.de')
+    expect(zellen(1)[2]).toBe('p@x.example.org')
   })
 })

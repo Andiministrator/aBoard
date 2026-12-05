@@ -403,34 +403,34 @@ function buildShell() {
   today.addEventListener('click', () => setAnchor(todayISO()));
   const next = el('button', { cls: 'cal-nav-btn', text: '›', attrs: { 'aria-label': I18n.t('calendar.next') } });
   next.addEventListener('click', () => shiftUnit(1));
-  nav.appendChild(prev); nav.appendChild(today); nav.appendChild(next);
+  nav.append(prev); nav.append(today); nav.append(next);
   _headerLabel = el('h2', { cls: 'cal-title' });
-  header.appendChild(nav);
-  header.appendChild(_headerLabel);
+  header.append(nav);
+  header.append(_headerLabel);
 
   /* iCal-Abo-Button (#308 Etappe 6, server-only). */
   if (IS_SERVER_BUILD) {
     const icalBtn = el('button', { cls: 'cal-nav-btn cal-ical-btn', text: '🔗 ' + I18n.t('calendar.ical.subscribe'), attrs: { 'aria-label': I18n.t('calendar.ical.subscribe') } });
     icalBtn.addEventListener('click', () => openICalPanel());
-    header.appendChild(icalBtn);
+    header.append(icalBtn);
     /* Karte #743: Termin ohne Karte anlegen — im aktuellen Board. */
     const terminBtn = el('button', { cls: 'cal-nav-btn cal-termin-btn', text: I18n.t('termin.neu') });
     terminBtn.addEventListener('click', () => openTerminDialog(null, _anchor || todayISO()));
-    header.appendChild(terminBtn);
+    header.append(terminBtn);
   }
 
   const closeBtn = el('button', { cls: 'cal-close', text: '✕', attrs: { 'aria-label': I18n.t('btn.close-modal') } });
   closeBtn.addEventListener('click', () => close());
-  header.appendChild(closeBtn);
-  _panel.appendChild(header);
+  header.append(closeBtn);
+  _panel.append(header);
 
   _controlsEl = el('div', { cls: 'cal-controls' });
-  _panel.appendChild(_controlsEl);
+  _panel.append(_controlsEl);
 
   _bodyEl = el('div', { cls: 'cal-body' });
-  _panel.appendChild(_bodyEl);
+  _panel.append(_bodyEl);
 
-  _overlay.appendChild(_panel);
+  _overlay.append(_panel);
   _overlay.addEventListener('click', (e) => { if (e.target === _overlay) close(); });
 }
 
@@ -446,9 +446,9 @@ function renderControls() {
       attrs: { role: 'tab', 'aria-selected': v === _view ? 'true' : 'false' },
     });
     btn.addEventListener('click', () => switchView(v));
-    tabs.appendChild(btn);
+    tabs.append(btn);
   }
-  _controlsEl.appendChild(tabs);
+  _controlsEl.append(tabs);
 
   /* Filter */
   const filters = el('div', { cls: 'cal-filters' });
@@ -457,35 +457,35 @@ function renderControls() {
   const doneCb = el('input', { attrs: { type: 'checkbox' } });
   doneCb.checked = _filter.showDone;
   doneCb.addEventListener('change', () => { _filter.showDone = doneCb.checked; renderBody(); });
-  doneLabel.appendChild(doneCb);
-  doneLabel.appendChild(el('span', { text: I18n.t('calendar.filter.done') }));
-  filters.appendChild(doneLabel);
+  doneLabel.append(doneCb);
+  doneLabel.append(el('span', { text: I18n.t('calendar.filter.done') }));
+  filters.append(doneLabel);
 
   const owners = distinctOwners();
   if (owners.length) {
     const sel = el('select', { cls: 'cal-owner-select', attrs: { 'aria-label': I18n.t('calendar.filter.owner') } });
     const optAll = el('option', { text: I18n.t('calendar.all-owners'), attrs: { value: '' } });
-    sel.appendChild(optAll);
+    sel.append(optAll);
     for (const o of owners) {
       const opt = el('option', { text: o, attrs: { value: o } });
       if (o === _filter.owner) opt.setAttribute('selected', 'selected');
-      sel.appendChild(opt);
+      sel.append(opt);
     }
     sel.value = _filter.owner;
     sel.addEventListener('change', () => { _filter.owner = sel.value; renderBody(); });
-    filters.appendChild(sel);
+    filters.append(sel);
   }
 
   /* Projekt-Filter (#307, server-only Datenquelle). */
   if (IS_SERVER_BUILD && Array.isArray(_projects) && _projects.length) {
     const psel = el('select', { cls: 'cal-owner-select', attrs: { 'aria-label': I18n.t('calendar.filter.project') } });
-    psel.appendChild(el('option', { text: I18n.t('calendar.all-projects'), attrs: { value: '' } }));
+    psel.append(el('option', { text: I18n.t('calendar.all-projects'), attrs: { value: '' } }));
     for (const p of _projects) {
-      psel.appendChild(el('option', { text: p.name, attrs: { value: p.id } }));
+      psel.append(el('option', { text: p.name, attrs: { value: p.id } }));
     }
     psel.value = _filter.project;
     psel.addEventListener('change', () => { _filter.project = psel.value; renderBody(); });
-    filters.appendChild(psel);
+    filters.append(psel);
   }
 
   /* Cross-Board-Toggle (#308 Etappe 5, server-only): alle meine Karten über
@@ -508,12 +508,12 @@ function renderControls() {
         renderBody();
       }
     });
-    cbLabel.appendChild(cbCb);
-    cbLabel.appendChild(el('span', { text: I18n.t('calendar.filter.cross-board') }));
-    filters.appendChild(cbLabel);
+    cbLabel.append(cbCb);
+    cbLabel.append(el('span', { text: I18n.t('calendar.filter.cross-board') }));
+    filters.append(cbLabel);
   }
 
-  _controlsEl.appendChild(filters);
+  _controlsEl.append(filters);
 }
 
 /* ── Rendering ────────────────────────────────────────────────────────── */
@@ -525,24 +525,24 @@ function renderBody() {
   /* Cross-Board-Lade-/Fehlerzustand (#308 Etappe 5). */
   if (IS_SERVER_BUILD && _filter.crossBoard) {
     if (_remoteLoading) {
-      _bodyEl.appendChild(el('div', { cls: 'cal-empty', text: I18n.t('calendar.cross-board-loading') }));
+      _bodyEl.append(el('div', { cls: 'cal-empty', text: I18n.t('calendar.cross-board-loading') }));
       return;
     }
     if (_remoteError) {
-      _bodyEl.appendChild(el('div', { cls: 'cal-empty', text: I18n.t('calendar.cross-board-error') }));
+      _bodyEl.append(el('div', { cls: 'cal-empty', text: I18n.t('calendar.cross-board-error') }));
       return;
     }
   }
   if (_view === 'week') {
     _headerLabel.textContent = weekTitle();
-    _bodyEl.appendChild(renderWeek());
+    _bodyEl.append(renderWeek());
   } else if (_view === 'agenda') {
     _headerLabel.textContent = I18n.t('calendar.view.agenda');
-    _bodyEl.appendChild(renderAgenda());
+    _bodyEl.append(renderAgenda());
   } else {
     const { year, month } = anchorParts();
     _headerLabel.textContent = monthTitle(year, month);
-    _bodyEl.appendChild(renderMonth(year, month));
+    _bodyEl.append(renderMonth(year, month));
   }
 }
 
@@ -642,8 +642,8 @@ function openQuickAdd(dayCell, dayISO) {
   }
   const form = el('div', { cls: 'cal-quickadd' });
   const inp = el('input', { attrs: { type: 'text', placeholder: I18n.t('calendar.quick-add') } });
-  form.appendChild(inp);
-  dayCell.appendChild(form);
+  form.append(inp);
+  dayCell.append(form);
   inp.focus();
   const submit = () => {
     const title = inp.value.trim();
@@ -663,9 +663,9 @@ function renderMonth(year, month) {
   const wrap = el('div', { cls: 'cal-month' });
 
   const head = el('div', { cls: 'cal-grid cal-grid-head' });
-  head.appendChild(el('div', { cls: 'cal-kw-head', text: I18n.t('calendar.kw') }));
-  for (const w of weekdayLabels()) head.appendChild(el('div', { cls: 'cal-wd', text: w }));
-  wrap.appendChild(head);
+  head.append(el('div', { cls: 'cal-kw-head', text: I18n.t('calendar.kw') }));
+  for (const w of weekdayLabels()) head.append(el('div', { cls: 'cal-wd', text: w }));
+  wrap.append(head);
 
   const byDay = cardsByDay(visibleEntries());
   const today = todayISO();
@@ -674,12 +674,12 @@ function renderMonth(year, month) {
   for (let i = 0; i < grid.length; i += 7) {
     const row = el('div', { cls: 'cal-grid cal-grid-row' });
     const wk = getISOWeek(grid[i]);
-    row.appendChild(el('div', { cls: 'cal-kw', text: String(wk.week) }));
+    row.append(el('div', { cls: 'cal-kw', text: String(wk.week) }));
     for (let j = 0; j < 7; j++) {
       const iso = grid[i + j];
-      row.appendChild(renderDay(iso, year, month, today, byDay.get(iso) || []));
+      row.append(renderDay(iso, year, month, today, byDay.get(iso) || []));
     }
-    wrap.appendChild(row);
+    wrap.append(row);
   }
   return wrap;
 }
@@ -691,10 +691,10 @@ function renderDay(iso, year, month, today, entries) {
   if (isWeekend(iso)) cls.push('cal-day-we');
   if (iso === today) cls.push('cal-day-today');
   const day = el('div', { cls: cls.join(' '), attrs: { 'data-iso': iso } });
-  day.appendChild(el('div', { cls: 'cal-day-num', text: String(p.day) }));
+  day.append(el('div', { cls: 'cal-day-num', text: String(p.day) }));
   const list = el('div', { cls: 'cal-day-cards' });
-  for (const { card } of entries) list.appendChild(makeChip(card, iso));
-  day.appendChild(list);
+  for (const { card } of entries) list.append(makeChip(card, iso));
+  day.append(list);
   attachDayInteractions(day, iso);
   return day;
 }
@@ -721,14 +721,14 @@ function renderWeek() {
     if (iso === today) cls.push('cal-day-today');
     const col = el('div', { cls: cls.join(' '), attrs: { 'data-iso': iso } });
     const head = el('div', { cls: 'cal-week-head' });
-    head.appendChild(el('span', { cls: 'cal-week-wd', text: labels[i] }));
-    head.appendChild(el('span', { cls: 'cal-week-num', text: String(parseISO(iso).day) }));
-    col.appendChild(head);
+    head.append(el('span', { cls: 'cal-week-wd', text: labels[i] }));
+    head.append(el('span', { cls: 'cal-week-num', text: String(parseISO(iso).day) }));
+    col.append(head);
     const list = el('div', { cls: 'cal-day-cards' });
-    for (const { card } of (byDay.get(iso) || [])) list.appendChild(makeChip(card, iso));
-    col.appendChild(list);
+    for (const { card } of (byDay.get(iso) || [])) list.append(makeChip(card, iso));
+    col.append(list);
     attachDayInteractions(col, iso);
-    wrap.appendChild(col);
+    wrap.append(col);
   }
   return wrap;
 }
@@ -742,7 +742,7 @@ function renderAgenda() {
   let items = upcomingByDue(IS_SERVER_BUILD ? entries.filter(({ card }) => !card._termin && !card._schatten) : entries, from, AGENDA_DAYS);
   if (IS_SERVER_BUILD) items = mitTerminenInAgenda(items, entries, from);
   if (!items.length) {
-    wrap.appendChild(el('div', { cls: 'cal-empty', text: I18n.t('calendar.agenda-empty') }));
+    wrap.append(el('div', { cls: 'cal-empty', text: I18n.t('calendar.agenda-empty') }));
     return wrap;
   }
   let lastDay = null;
@@ -750,21 +750,21 @@ function renderAgenda() {
     if (IS_SERVER_BUILD && (card._termin || card._schatten)) {
       if (card.startDate !== lastDay) {
         lastDay = card.startDate;
-        wrap.appendChild(el('div', { cls: 'cal-agenda-day', text: dayLongLabel(card.startDate) }));
+        wrap.append(el('div', { cls: 'cal-agenda-day', text: dayLongLabel(card.startDate) }));
       }
-      wrap.appendChild(card._schatten ? schattenAgendaZeile(card) : terminAgendaZeile(card));
+      wrap.append(card._schatten ? schattenAgendaZeile(card) : terminAgendaZeile(card));
       continue;
     }
     if (card.dueDate !== lastDay) {
       lastDay = card.dueDate;
-      wrap.appendChild(el('div', { cls: 'cal-agenda-day', text: dayLongLabel(card.dueDate) }));
+      wrap.append(el('div', { cls: 'cal-agenda-day', text: dayLongLabel(card.dueDate) }));
     }
     const row = el('button', { cls: 'cal-agenda-row' + (karteIstErledigt(card) ? ' cal-chip-done' : '') });
     const idStr = card.displayId != null ? `#${card.displayId} ` : '';
     const zeit = uhrzeitAmTag(card, card.dueDate).label;
     row.textContent = (zeit ? `${zeit} ` : '') + idStr + (card.title || '');
     row.addEventListener('click', () => { close(); EventBus.emit('card:edit', card); });
-    wrap.appendChild(row);
+    wrap.append(row);
   }
   return wrap;
 }
@@ -893,7 +893,7 @@ function ensureTerminStyles() {
   const st = document.createElement('style');
   st.id = 'cal-termin-styles';
   st.textContent = '.cal-chip-termin{background:var(--surface);color:var(--text);border:1px solid var(--accent)}.cal-agenda-termin{font-style:italic}.cal-termin-form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px 16px}.cal-termin-form label{font-size:12px;color:var(--text-muted)}.cal-termin-form input,.cal-termin-form textarea{font:inherit;font-size:13px;padding:4px 6px;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;color:inherit;min-width:0}.cal-termin-form textarea{min-height:70px;resize:vertical}.cal-termin-fehler{color:var(--danger,#e5534b);font-size:12px;padding:0 16px;margin:0;min-height:1em}';
-  document.head.appendChild(st);
+  document.head.append(st);
 }
 
 /* Schlichter Dialog: Titel, Datum, bis-Datum, von/bis, Ort, Beschreibung.
@@ -915,19 +915,19 @@ function openTerminDialog(termin, datumVorgabe) {
   const ov = el('div', { cls: 'cal-ical-overlay' });
   const pan = el('div', { cls: 'cal-ical-panel cal-termin-panel', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': titel } });
   const head = el('div', { cls: 'cal-ical-head' });
-  head.appendChild(el('h3', { cls: 'cal-ical-title', text: titel }));
+  head.append(el('h3', { cls: 'cal-ical-title', text: titel }));
   const x = el('button', { cls: 'cal-close', text: '✕', attrs: { 'aria-label': I18n.t('btn.close-modal') } });
-  head.appendChild(x);
-  pan.appendChild(head);
+  head.append(x);
+  pan.append(head);
 
   const form = el('div', { cls: 'cal-termin-form' });
   const felder = {};
   const feld = (name, typ, wert) => {
     const id = 'cal-termin-' + name;
-    form.appendChild(el('label', { text: I18n.t('termin.feld.' + name), attrs: { for: id } }));
+    form.append(el('label', { text: I18n.t('termin.feld.' + name), attrs: { for: id } }));
     const inp = el(typ === 'textarea' ? 'textarea' : 'input', { attrs: typ === 'textarea' ? { id } : { id, type: typ } });
     inp.value = wert || '';
-    form.appendChild(inp);
+    form.append(inp);
     felder[name] = inp;
   };
   feld('titel', 'text', termin?.titel);
@@ -946,29 +946,29 @@ function openTerminDialog(termin, datumVorgabe) {
   vertraulichCb.checked = vertraulichAnfang;
   const vertraulichLbl = el('label', { text: I18n.t('card.confidential'), attrs: { for: 'cal-termin-vertraulich', title: I18n.t('card.confidential.hint') } });
   const vertraulichRow = el('div', { cls: 'cal-termin-vertraulich' });
-  vertraulichRow.appendChild(vertraulichCb);
-  vertraulichRow.appendChild(vertraulichLbl);
+  vertraulichRow.append(vertraulichCb);
+  vertraulichRow.append(vertraulichLbl);
   vertraulichRow.hidden = !vertraulichAnfang && !rueckweg;
-  form.appendChild(vertraulichRow);
+  form.append(vertraulichRow);
   if (!vertraulichAnfang && !rueckweg) boardpaarSeite().then(seite => { vertraulichRow.hidden = seite !== 'innen'; });
   if (nurLesen) {
     form.querySelectorAll('input, textarea').forEach(e => { e.disabled = true; });
-    pan.appendChild(el('p', { cls: 'cal-ical-hint', text: I18n.t('termin.spiegel.nur-lesen'), attrs: { role: 'note' } }));
+    pan.append(el('p', { cls: 'cal-ical-hint', text: I18n.t('termin.spiegel.nur-lesen'), attrs: { role: 'note' } }));
   }
   if (rueckweg) {
     /* Zurück auf „nicht vertraulich“ geht nur innen. */
     if (vertraulichAnfang) vertraulichCb.disabled = true;
-    pan.appendChild(el('p', { cls: 'cal-ical-hint', text: I18n.t('termin.spiegel.rueckweg'), attrs: { role: 'note' } }));
+    pan.append(el('p', { cls: 'cal-ical-hint', text: I18n.t('termin.spiegel.rueckweg'), attrs: { role: 'note' } }));
   }
-  pan.appendChild(form);
+  pan.append(form);
 
   const info = [];
   const board = State.get()?.board;
   if (board?.title) info.push(I18n.t('termin.board', board.title));
   if (termin?.erstelltVon) info.push(I18n.t('termin.herkunft', termin.erstelltVon, termin.erstellt || ''));
-  if (info.length) pan.appendChild(el('p', { cls: 'cal-ical-hint', text: info.join(' · ') }));
+  if (info.length) pan.append(el('p', { cls: 'cal-ical-hint', text: info.join(' · ') }));
   const fehlerEl = el('p', { cls: 'cal-termin-fehler', attrs: { role: 'alert' } });
-  pan.appendChild(fehlerEl);
+  pan.append(fehlerEl);
 
   /* F-1892b: Fokus-Fang — Tab und Shift+Tab bleiben im Dialog (aria-modal
      verspricht das); steht der Fokus außerhalb, holt Tab ihn zurück. Hängt
@@ -1024,7 +1024,7 @@ function openTerminDialog(termin, datumVorgabe) {
     fuehreRemoteNach(State.get()?.board?.id, t.id, t);
     schliessen(true);
   });
-  if (!nurLesen) actions.appendChild(speichern);
+  if (!nurLesen) actions.append(speichern);
   if (termin && !nurLesen && !rueckweg) {
     const loeschen = el('button', { cls: 'cal-tab', text: I18n.t('termin.loeschen') });
     loeschen.addEventListener('click', () => {
@@ -1033,16 +1033,16 @@ function openTerminDialog(termin, datumVorgabe) {
       fuehreRemoteNach(State.get()?.board?.id, termin.id, null);
       schliessen(true);
     });
-    actions.appendChild(loeschen);
+    actions.append(loeschen);
   }
   const abbrechen = el('button', { cls: 'cal-tab', text: I18n.t('termin.abbrechen') });
   abbrechen.addEventListener('click', () => schliessen());
-  actions.appendChild(abbrechen);
-  pan.appendChild(actions);
+  actions.append(abbrechen);
+  pan.append(actions);
 
-  ov.appendChild(pan);
+  ov.append(pan);
   ov.addEventListener('click', (e) => { if (e.target === ov) schliessen(); });
-  document.body.appendChild(ov);
+  document.body.append(ov);
   (nurLesen ? abbrechen : felder.titel).focus();
 }
 
@@ -1055,7 +1055,7 @@ function ensureICalStyles() {
   const st = document.createElement('style');
   st.id = 'cal-ical-styles';
   st.textContent = '.cal-ical-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:11100;display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;overflow-y:auto}.cal-ical-panel{background:var(--surface);color:var(--text);border-radius:8px;width:100%;max-width:560px;box-shadow:0 12px 32px rgba(0,0,0,.6);padding:0 0 12px}.cal-ical-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}.cal-ical-title{margin:0;font-size:16px}.cal-ical-hint{font-size:12px;color:var(--text-muted);padding:8px 16px 0;margin:0}.cal-ical-list{display:flex;flex-direction:column;gap:6px;padding:10px 16px}.cal-ical-row{display:flex;align-items:center;gap:6px}.cal-ical-scope{font-size:11px;font-weight:600;color:var(--text-muted);min-width:72px}.cal-ical-url{flex:1;font-size:11px;padding:3px 6px;background:var(--surface-2);border:1px solid var(--border);border-radius:3px;color:inherit;min-width:0}.cal-ical-actions{display:flex;gap:6px;padding:0 16px}';
-  document.head.appendChild(st);
+  document.head.append(st);
 }
 
 function openICalPanel() {
@@ -1065,7 +1065,7 @@ function openICalPanel() {
   const ov = el('div', { cls: 'cal-ical-overlay' });
   const pan = el('div', { cls: 'cal-ical-panel', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': I18n.t('calendar.ical.title') } });
   const head = el('div', { cls: 'cal-ical-head' });
-  head.appendChild(el('h3', { cls: 'cal-ical-title', text: I18n.t('calendar.ical.title') }));
+  head.append(el('h3', { cls: 'cal-ical-title', text: I18n.t('calendar.ical.title') }));
   const x = el('button', { cls: 'cal-close', text: '✕', attrs: { 'aria-label': I18n.t('btn.close-modal') } });
   /* Eigener ESC-Handler (F-421): sonst feuert der globale Kalender-ESC-Handler
      und schließt das ganze Overlay, während dieses Panel als Waise hängenbleibt. */
@@ -1078,13 +1078,13 @@ function openICalPanel() {
   };
   document.addEventListener('keydown', onKey, true); // Capture-Phase → vor dem Overlay-Handler
   x.addEventListener('click', closePanel);
-  head.appendChild(x);
-  pan.appendChild(head);
+  head.append(x);
+  pan.append(head);
 
-  pan.appendChild(el('p', { cls: 'cal-ical-hint', text: I18n.t('calendar.ical.hint') }));
+  pan.append(el('p', { cls: 'cal-ical-hint', text: I18n.t('calendar.ical.hint') }));
 
   const listEl = el('div', { cls: 'cal-ical-list' });
-  pan.appendChild(listEl);
+  pan.append(listEl);
 
   const actions = el('div', { cls: 'cal-ical-actions' });
   const boardId = State.get()?.board?.id;
@@ -1104,10 +1104,10 @@ function openICalPanel() {
   addBoard.addEventListener('click', () => neu({ boardId }));
   const addAll = el('button', { cls: 'cal-tab', text: I18n.t('calendar.ical.add-all') });
   addAll.addEventListener('click', () => neu({}));
-  if (boardId) actions.appendChild(addBoard);
-  actions.appendChild(addAll);
-  pan.appendChild(actions);
-  pan.appendChild(fehler);
+  if (boardId) actions.append(addBoard);
+  actions.append(addAll);
+  pan.append(actions);
+  pan.append(fehler);
 
   function loeschKnopf(s) {
     const del = el('button', { cls: 'cal-nav-btn', text: I18n.t('calendar.ical.revoke'), attrs: { 'aria-label': I18n.t('calendar.ical.revoke') } });
@@ -1120,7 +1120,7 @@ function openICalPanel() {
     const res = await ClientsProjectsClient.listICalSubs();
     const subs = (res.ok && Array.isArray(res.body)) ? res.body : [];
     if (!subs.length) {
-      listEl.appendChild(el('div', { cls: 'cal-empty', text: I18n.t('calendar.ical.none') }));
+      listEl.append(el('div', { cls: 'cal-empty', text: I18n.t('calendar.ical.none') }));
       return;
     }
     for (const s of subs) {
@@ -1128,41 +1128,41 @@ function openICalPanel() {
       const scope = (s.scope === 'board'
         ? I18n.t('calendar.ical.scope-board')
         : I18n.t('calendar.ical.scope-all')) + (s.aussen ? ' · ' + I18n.t('calendar.ical.scope-aussen') : '');
-      row.appendChild(el('span', { cls: 'cal-ical-scope', text: scope }));
+      row.append(el('span', { cls: 'cal-ical-scope', text: scope }));
       if (s.defekt) {
         /* Kritiker Sprint 88 (F-1957): nicht entschlüsselbar — kein Link, nur
            Löschen. */
-        row.appendChild(el('span', { cls: 'cal-empty', text: I18n.t('calendar.ical.defekt') }));
-        row.appendChild(loeschKnopf(s));
-        listEl.appendChild(row);
+        row.append(el('span', { cls: 'cal-empty', text: I18n.t('calendar.ical.defekt') }));
+        row.append(loeschKnopf(s));
+        listEl.append(row);
         continue;
       }
       if (s.aussen) {
         /* Karte #795: Bestand-Abo „für außen“ — die Außenstelle ist
            zurückgebaut, das Abo liefert nichts mehr. Nur noch Löschen. */
-        row.appendChild(el('span', { cls: 'cal-empty', text: I18n.t('calendar.ical.aussen-eingestellt') }));
-        row.appendChild(loeschKnopf(s));
-        listEl.appendChild(row);
+        row.append(el('span', { cls: 'cal-empty', text: I18n.t('calendar.ical.aussen-eingestellt') }));
+        row.append(loeschKnopf(s));
+        listEl.append(row);
         continue;
       }
       const url = location.origin + s.path;
       const inp = el('input', { cls: 'cal-ical-url', attrs: { type: 'text', readonly: 'readonly', value: url } });
       inp.value = url;
-      row.appendChild(inp);
+      row.append(inp);
       const copy = el('button', { cls: 'cal-nav-btn', text: I18n.t('calendar.ical.copy') });
       copy.addEventListener('click', () => {
         inp.select();
         try { navigator.clipboard?.writeText(url); } catch { /* Fallback: Auswahl steht */ }
       });
-      row.appendChild(copy);
-      row.appendChild(loeschKnopf(s));
-      listEl.appendChild(row);
+      row.append(copy);
+      row.append(loeschKnopf(s));
+      listEl.append(row);
     }
   }
 
-  ov.appendChild(pan);
+  ov.append(pan);
   ov.addEventListener('click', (e) => { if (e.target === ov) closePanel(); });
-  document.body.appendChild(ov);
+  document.body.append(ov);
   x.focus(); // Initial-Fokus ins Panel (A11y, F-421)
   refresh();
 }
@@ -1174,7 +1174,7 @@ function ensureStyles() {
   const style = document.createElement('style');
   style.id = 'cal-view-styles';
   style.textContent = '.cal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:11000;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:32px 16px}.cal-overlay[aria-hidden="false"]{display:flex}.cal-panel{background:var(--surface);color:var(--text);border-radius:8px;width:100%;max-width:1040px;box-shadow:0 12px 32px rgba(0,0,0,.6);display:flex;flex-direction:column}.cal-header{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--border)}.cal-nav{display:flex;gap:4px;align-items:center}.cal-nav-btn{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;color:inherit;cursor:pointer;font-size:15px;padding:4px 10px;line-height:1}.cal-today-btn{font-size:13px}.cal-title{margin:0;font-size:17px;font-weight:600;flex:1}.cal-close{background:transparent;border:none;color:inherit;font-size:18px;cursor:pointer;padding:4px 8px}.cal-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border)}.cal-tabs{display:flex;gap:4px}.cal-tab{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;color:inherit;cursor:pointer;font-size:13px;padding:4px 12px}.cal-tab-active{background:var(--accent-btn);color:#fff;border-color:var(--accent-btn)}.cal-filters{display:flex;align-items:center;gap:12px}.cal-filter-done{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--text-muted);cursor:pointer}.cal-owner-select{padding:4px 8px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;color:inherit;font-size:13px}.cal-body{padding:12px 14px;overflow-x:auto}.cal-grid{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px}.cal-grid-head{margin-bottom:4px}.cal-grid-row{margin-bottom:4px}.cal-kw-head,.cal-wd{font-size:11px;color:var(--text-muted);text-align:center;padding:2px 0;font-weight:600}.cal-kw{font-size:11px;color:var(--text-muted);display:flex;align-items:center;justify-content:center}.cal-day{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;min-height:78px;padding:3px 4px;display:flex;flex-direction:column;gap:2px;overflow:hidden}.cal-day-out{opacity:.4}.cal-day-we{background:var(--surface)}.cal-day-today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}.cal-day-num{font-size:12px;font-weight:600;color:var(--text-muted);align-self:flex-end}.cal-day-today .cal-day-num{color:var(--accent)}.cal-day-cards{display:flex;flex-direction:column;gap:2px;min-width:0}.cal-chip{display:block;width:100%;text-align:left;font-size:11px;line-height:1.3;padding:1px 4px;border:none;border-radius:3px;background:var(--accent-btn);color:#fff;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cal-chip-done{background:var(--surface);color:var(--text-muted);text-decoration:line-through}.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal-week-col{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;min-height:220px;padding:4px;display:flex;flex-direction:column;gap:3px}.cal-week-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:3px;margin-bottom:2px}.cal-week-wd{font-size:11px;color:var(--text-muted);font-weight:600}.cal-week-num{font-size:13px;font-weight:600}.cal-agenda{display:flex;flex-direction:column;gap:2px}.cal-agenda-day{font-size:12px;font-weight:600;color:var(--text-muted);margin-top:10px;padding-bottom:2px;border-bottom:1px solid var(--border)}.cal-agenda-row{display:block;width:100%;text-align:left;font-size:13px;padding:5px 6px;border:none;border-radius:3px;background:transparent;color:inherit;cursor:pointer}.cal-agenda-row:hover{background:var(--surface-2)}.cal-empty{color:var(--text-muted);font-style:italic;padding:12px 4px}.cal-chip{cursor:grab}.cal-chip:active{cursor:grabbing}.cal-chip-cross{cursor:default;border-left:3px solid var(--accent);padding-left:4px}.cal-day,.cal-week-col{cursor:pointer}.cal-drop-hover{outline:2px dashed var(--accent);outline-offset:-2px}.cal-quickadd{margin-top:2px}.cal-quickadd input{width:100%;font-size:11px;padding:2px 4px;background:var(--surface);border:1px solid var(--accent);border-radius:3px;color:inherit;box-sizing:border-box}';
-  document.head.appendChild(style);
+  document.head.append(style);
 }
 
 /* ── Lifecycle ────────────────────────────────────────────────────────── */
@@ -1182,7 +1182,7 @@ function ensureStyles() {
 function open(opts = {}) {
   ensureStyles();
   if (!_overlay) buildShell();
-  if (!_overlay.parentNode) document.body.appendChild(_overlay);
+  if (!_overlay.parentNode) document.body.append(_overlay);
   if (!_anchor) _anchor = todayISO();
   _overlay.setAttribute('aria-hidden', 'false');
   _onKeyHandler = (e) => { if (e.key === 'Escape') close(); };

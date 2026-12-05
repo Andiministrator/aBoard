@@ -10,8 +10,8 @@ import (
 // buildMessageBytes ist private, aber Same-Package-Test darf direkt rufen.
 
 func TestBuildMessage_HasMandatoryRFC5322Headers(t *testing.T) {
-	cfg := Config{Host: "h", Port: 25, From: "from@x.de", FromName: "aBoard", User: "u", Pass: "p"}
-	msg := Message{To: []string{"to@x.de"}, Subject: "Hi", BodyText: "txt", BodyHTML: "<p>html</p>"}
+	cfg := Config{Host: "h", Port: 25, From: "from@x.example.org", FromName: "aBoard", User: "u", Pass: "p"}
+	msg := Message{To: []string{"to@x.example.org"}, Subject: "Hi", BodyText: "txt", BodyHTML: "<p>html</p>"}
 	body, err := buildMessageBytes(cfg, msg)
 	if err != nil {
 		t.Fatalf("buildMessageBytes: %v", err)
@@ -21,7 +21,7 @@ func TestBuildMessage_HasMandatoryRFC5322Headers(t *testing.T) {
 	// als "Message-Id" geschrieben. Empfänger-Mail-Clients sind case-
 	// insensitive (RFC-5322), nur Form-Erwartung im Test anpassen.
 	for _, want := range []string{"Date:", "Message-Id:", "Mime-Version: 1.0",
-		"From:", "To: to@x.de", "Subject:", "multipart/alternative"} {
+		"From:", "To: to@x.example.org", "Subject:", "multipart/alternative"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("Pflicht-Header/Marker fehlt: %q\n--Body--\n%s", want, s)
 		}
@@ -29,8 +29,8 @@ func TestBuildMessage_HasMandatoryRFC5322Headers(t *testing.T) {
 }
 
 func TestBuildMessage_BoundaryIsRandom(t *testing.T) {
-	cfg := Config{Host: "h", Port: 25, From: "f@x.de", User: "u", Pass: "p"}
-	msg := Message{To: []string{"t@x.de"}, Subject: "X", BodyText: "x", BodyHTML: "x"}
+	cfg := Config{Host: "h", Port: 25, From: "f@x.example.org", User: "u", Pass: "p"}
+	msg := Message{To: []string{"t@x.example.org"}, Subject: "X", BodyText: "x", BodyHTML: "x"}
 	a, _ := buildMessageBytes(cfg, msg)
 	b, _ := buildMessageBytes(cfg, msg)
 	if extractBoundary(string(a)) == extractBoundary(string(b)) {
@@ -53,8 +53,8 @@ func extractBoundary(s string) string {
 }
 
 func TestBuildMessage_UTF8SubjectIsRFC2047Encoded(t *testing.T) {
-	cfg := Config{Host: "h", Port: 25, From: "f@x.de", User: "u", Pass: "p"}
-	msg := Message{To: []string{"t@x.de"}, Subject: "Größe: über 10€", BodyText: "x", BodyHTML: "x"}
+	cfg := Config{Host: "h", Port: 25, From: "f@x.example.org", User: "u", Pass: "p"}
+	msg := Message{To: []string{"t@x.example.org"}, Subject: "Größe: über 10€", BodyText: "x", BodyHTML: "x"}
 	body, _ := buildMessageBytes(cfg, msg)
 	s := string(body)
 	if strings.Contains(s, "Größe: über 10€") {
@@ -68,9 +68,9 @@ func TestBuildMessage_UTF8SubjectIsRFC2047Encoded(t *testing.T) {
 // AK_headers_in_output: Message mit Headers["X-Loop"]="aboard" →
 // buildMessageBytes-Output enthält "X-Loop: aboard\r\n".
 func TestBuildMessage_AdditionalHeadersInOutput(t *testing.T) {
-	cfg := Config{Host: "h", Port: 25, From: "from@x.de", User: "u", Pass: "p"}
+	cfg := Config{Host: "h", Port: 25, From: "from@x.example.org", User: "u", Pass: "p"}
 	msg := Message{
-		To:       []string{"to@x.de"},
+		To:       []string{"to@x.example.org"},
 		Subject:  "Test",
 		BodyText: "text",
 		BodyHTML: "<p>html</p>",
@@ -94,9 +94,9 @@ func TestBuildMessage_AdditionalHeadersInOutput(t *testing.T) {
 
 // AK_headers_stable_order: sortierte Reihenfolge der zusätzlichen Header.
 func TestBuildMessage_AdditionalHeadersStableOrder(t *testing.T) {
-	cfg := Config{Host: "h", Port: 25, From: "from@x.de", User: "u", Pass: "p"}
+	cfg := Config{Host: "h", Port: 25, From: "from@x.example.org", User: "u", Pass: "p"}
 	msg := Message{
-		To:       []string{"to@x.de"},
+		To:       []string{"to@x.example.org"},
 		Subject:  "Stable",
 		BodyText: "t",
 		BodyHTML: "h",
@@ -120,9 +120,9 @@ func TestBuildMessage_AdditionalHeadersStableOrder(t *testing.T) {
 // Validate erzwingt User+Pass — Sprint-40-Kritiker-Fix [S]P1.
 func TestConfig_Validate_RequiresAuth(t *testing.T) {
 	cases := map[string]Config{
-		"no-user": {Host: "h", Port: 25, From: "f@x.de", Pass: "p"},
-		"no-pass": {Host: "h", Port: 25, From: "f@x.de", User: "u"},
-		"empty":   {Host: "h", Port: 25, From: "f@x.de"},
+		"no-user": {Host: "h", Port: 25, From: "f@x.example.org", Pass: "p"},
+		"no-pass": {Host: "h", Port: 25, From: "f@x.example.org", User: "u"},
+		"empty":   {Host: "h", Port: 25, From: "f@x.example.org"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -131,7 +131,7 @@ func TestConfig_Validate_RequiresAuth(t *testing.T) {
 			}
 		})
 	}
-	ok := Config{Host: "h", Port: 25, From: "f@x.de", User: "u", Pass: "p"}
+	ok := Config{Host: "h", Port: 25, From: "f@x.example.org", User: "u", Pass: "p"}
 	if err := ok.Validate(); err != nil {
 		t.Errorf("Vollständige Config: %v", err)
 	}

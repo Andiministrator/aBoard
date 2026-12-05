@@ -19,7 +19,7 @@ import (
 // (dort editor) und b2 (dort owner).
 func (e *env671) anna755(t *testing.T) (b1, b2 string) {
 	t.Helper()
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	for i, board := range []string{"b1", "b2"} {
@@ -61,10 +61,10 @@ func TestAgent755_Mitglieder(t *testing.T) {
 	e := newEnv671(t, true)
 	annaB1, annaB2 := e.anna755(t)
 	ctx := context.Background()
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-bert', 'bert@firma.de', 'Bert', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-bert', 'bert@firma.example.org', 'Bert', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	for _, x := range [][3]string{{"b2", "bert@firma.de", "editor"}, {"b2", "@firma.de", "viewer"}} {
+	for _, x := range [][3]string{{"b2", "bert@firma.example.org", "editor"}, {"b2", "@firma.example.org", "viewer"}} {
 		if err := e.acl.Set(ctx, x[0], x[1], x[2]); err != nil {
 			t.Fatal(err)
 		}
@@ -84,7 +84,7 @@ func TestAgent755_Mitglieder(t *testing.T) {
 	// owner-Person: Adressen und Domain-Freigabe.
 	s, b := e.rufe(t, annaB2, "", "GET", "/werkzeuge/boards/b2/mitglieder", "")
 	text := string(b)
-	for _, soll := range []string{`"email":"anna@firma.de"`, `"email":"bert@firma.de"`, `"name":"alle mit @firma.de"`, `"rolle":"owner"`} {
+	for _, soll := range []string{`"email":"anna@firma.example.org"`, `"email":"bert@firma.example.org"`, `"name":"alle mit @firma.example.org"`, `"rolle":"owner"`} {
 		if s != http.StatusOK || !strings.Contains(text, soll) {
 			t.Errorf("owner-Person: %s fehlt — %d %s", soll, s, b)
 		}

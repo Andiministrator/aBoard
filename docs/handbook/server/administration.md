@@ -456,7 +456,7 @@ In the tab **"Mail server (SMTP)"** or as initial values via the environment:
 | `SMTP_PASS` | `smtp.pass` | — | password (required, secret, needs `ABOARD_SECRET_KEY`) |
 | `SMTP_FROM` | `smtp.from` | — | sender address, e.g. `board@example.org` (required) |
 | `SMTP_FROM_NAME` | `smtp.from_name` | — | display name of the sender |
-| `SMTP_STARTTLS` | `smtp.starttls` | on | `false` switches STARTTLS off |
+| `SMTP_STARTTLS` | `smtp.starttls` | on | `false` switches STARTTLS off; this only works with a mail server on the same machine (`localhost`), to any other the sending refuses to sign in without encryption; with `true` and no STARTTLS offer, sending aborts (except with a mail server on the same machine) |
 
 "Test connection" opens a connection, encrypts it via STARTTLS and signs in —
 **without** sending a mail.
@@ -489,17 +489,21 @@ configuration, the endpoint answers with `503`.
 
 The server can poll a mailbox regularly and turn incoming mails into cards:
 
-- **Reply to a card:** If the subject (or else the text) contains an identifier
-  of the form `[aBoard #123]`, the mail is attached to card 123 as a comment.
-  Card numbers run consecutively per board; if the same number exists on several
-  boards, the board with the alphabetically first board ID wins.
+- **Reply to a card:** If the **subject** contains an identifier of the form
+  `[aBoard #123]`, the mail is attached as a comment to card 123 of the
+  **service board** — but only if it comes from the same address the ticket was
+  opened with (case does not matter). An identifier in the mail text does not
+  count, and cards on other boards are never commented by mail.
 - **New request:** All other mails become new cards in the **service board**
-  (column "Inbox"). The server creates the service board itself at start as long
-  as it is not switched off.
+  (column "Inbox"). This includes a reply from an address other than the
+  ticket's — it becomes a card of its own that someone assigns by hand. The
+  server creates the service board itself at start as long as it is not
+  switched off.
 - **Spam:** Senders on the block list, or senders who send more than
   `imap.rate_limit_per_hour` mails per hour, end up in the column "Spam" — or
   are discarded if discarding is set in the tab "Service board"
-  (`service-board.spam_drop`).
+  (`service-board.spam_drop`). This also applies to replies to cards; mails
+  without a valid sender share one common quota.
 
 ### Setting up
 
@@ -512,7 +516,7 @@ In the tab **"Incoming mail (IMAP)"** or as initial values via the environment:
 | `IMAP_PORT` | `993` | port |
 | `IMAP_USER` | — | login name (required) |
 | `IMAP_PASS` | — | password (required, secret, needs `ABOARD_SECRET_KEY`) |
-| `IMAP_TLS` | `true` | `true` = TLS from the start (993), `false` = STARTTLS |
+| `IMAP_TLS` | `true` | `true` = TLS from the start (993), `false` = STARTTLS; if the mail server does not offer STARTTLS, the fetch aborts before sign-in (exception: mail server on the same machine, any loopback address such as `localhost`, `127.0.0.2` or `::1`; for SMTP only exactly `localhost`, `127.0.0.1`, `::1`) |
 | `IMAP_FOLDER` | `INBOX` | folder that is polled |
 | `IMAP_PROCESSED_FOLDER` | `Processed` | destination for processed mails |
 | `IMAP_ERROR_FOLDER` | `Errors` | destination for mails that could not be processed |
@@ -567,7 +571,8 @@ Settings in the tab **"Mail auto-reply"**:
 | `mail_auto_reply.reply_to` | sender | reply address |
 
 The subject of the acknowledgement carries the identifier `[aBoard #…]` — if the
-sender replies, the reply ends up as a comment on the same card.
+sender replies from the same address, the reply lands as a comment on the same
+card.
 
 Protection against loops and repeated sending:
 

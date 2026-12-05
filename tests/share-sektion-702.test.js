@@ -17,8 +17,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { describeServer, IS_SERVER_BUILD } from './helpers/build-flags.js'
 
 let boards = [{ id: 'b1', name: 'Test', title: 'Test', role: 'owner' }]
-const aclListMock = vi.fn(async () => [{ email: 'a@x.de', role: 'owner' }])
-const knownUsersMock = vi.fn(async () => ({ ok: true, users: [{ email: 'b@x.de', name: 'B' }], domains: [] }))
+const aclListMock = vi.fn(async () => [{ email: 'a@x.example.org', role: 'owner' }])
+const knownUsersMock = vi.fn(async () => ({ ok: true, users: [{ email: 'b@x.example.org', name: 'B' }], domains: [] }))
 
 vi.mock('../src/sync.js', () => ({
   Sync: {
@@ -96,7 +96,7 @@ describeServer('#702 — Sektion „Freigabe“ im Board-Dialog (Server-Build)',
     await flush()
     expect(aclListMock).toHaveBeenCalledWith('b1')
     expect(sektion().querySelector('.share-form')).not.toBeNull()
-    expect(sektion().querySelector('.share-acl-email').textContent).toBe('a@x.de')
+    expect(sektion().querySelector('.share-acl-email').textContent).toBe('a@x.example.org')
   })
 
   it('Legacy ohne role: wie bisher — Liste wird geladen', async () => {

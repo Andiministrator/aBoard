@@ -142,10 +142,10 @@ func TestWerkzeugSpez752_FassungJePrincipal(t *testing.T) {
 		t.Fatal(err)
 	}
 	enthaelt := func(b []byte) bool { return strings.Contains(string(b), "schreiben_gesperrt") }
-	if enthaelt(spezen.fuer(&AgentPrincipal{Delegiert: true, OnBehalfOf: "anna@firma.de"})) {
+	if enthaelt(spezen.fuer(&AgentPrincipal{Delegiert: true, OnBehalfOf: "anna@firma.example.org"})) {
 		t.Error("delegierend sieht ein nicht freigegebenes Werkzeug")
 	}
-	for _, p := range []*AgentPrincipal{{BoardID: "b1"}, {BoardID: "b1", OnBehalfOf: "anna@firma.de"}} {
+	for _, p := range []*AgentPrincipal{{BoardID: "b1"}, {BoardID: "b1", OnBehalfOf: "anna@firma.example.org"}} {
 		if !enthaelt(spezen.fuer(p)) {
 			t.Errorf("%+v sieht nicht alle Werkzeuge", p)
 		}
@@ -161,7 +161,7 @@ func TestWerkzeugDarf753_MCP(t *testing.T) {
 	for _, p := range []*AgentPrincipal{
 		{Name: "open-webui", Delegiert: true, tokenRolle: "editor"},
 		{Name: "projekt", BoardID: "b1", Role: "viewer", tokenRolle: "viewer"},
-		{Name: "person", BoardID: "b1", Role: "editor", OnBehalfOf: "anna@firma.de", tokenRolle: "editor"},
+		{Name: "person", BoardID: "b1", Role: "editor", OnBehalfOf: "anna@firma.example.org", tokenRolle: "editor"},
 	} {
 		for _, m := range []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} {
 			soll := m == http.MethodPost || m == http.MethodGet || m == http.MethodDelete

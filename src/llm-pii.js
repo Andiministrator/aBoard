@@ -20,7 +20,7 @@
  *   Fehlende Einträge → DEFAULT_ACTION = 'redact'.
  *
  * Platzhalter sind deterministisch: identischer Treffer-Text → identischer Index.
- * Beispiel: zweimal "hallo@x.de" → beidemal "[E-Mail #1]".
+ * Beispiel: zweimal "hallo@x.example.org" → beidemal "[E-Mail #1]".
  */
 
 /* #348/ADR-0118: Overlay/Panel/Header/Body/Footer + Focus-Trap kommen aus

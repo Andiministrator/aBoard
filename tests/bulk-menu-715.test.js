@@ -166,7 +166,7 @@ describeServer('F-1787 — Owner-Menü: gleiche Einträge unabhängig vom Fokus'
     let frei; const gate = new Promise(r => { frei = r })
     vi.spyOn(Profile, 'has').mockImplementation(k => k === 'feature.restStorage')
     vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue({
-      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } },
+      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } },
       mitgliederNamen: async () => ['Anna', 'Mia'],
     })
     const b = board(); State.set({ board: b }); Renderer.renderBoard({ board: b })
@@ -202,7 +202,7 @@ describeServer('F-1787 — Owner-Menü: gleiche Einträge unabhängig vom Fokus'
     let frei; const gate = new Promise(r => { frei = r })
     vi.spyOn(Profile, 'has').mockImplementation(k => k === 'feature.restStorage')
     vi.spyOn(StoragePlugin, 'getActivePlugin').mockReturnValue({
-      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.de' } },
+      getCurrentUser: async () => { await gate; return { name: 'Anna', email: 'a@f.example.org' } },
       mitgliederNamen: async () => ['Anna', 'Mia'],
     })
     const b = board(); State.set({ board: b }); Renderer.renderBoard({ board: b })

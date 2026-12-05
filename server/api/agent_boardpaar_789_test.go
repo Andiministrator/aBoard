@@ -45,7 +45,7 @@ const (
 	eins789          = "SCHATTEN-EINS-789"
 	nurLesbar789     = "i-12 ist eine interne Karte und hier nur lesbar"
 	paarTextInnen789 = "Was außen steht, kann jeder lesen, auch Cloud-Agenten."
-	mitAt789         = "Rückruf an kunde@firma.de"
+	mitAt789         = "Rückruf an kunde@firma.example.org"
 )
 
 type env789 struct {
@@ -64,7 +64,7 @@ type env789 struct {
 
 func newEnv789(t *testing.T, mitBasis bool) *env789 {
 	t.Helper()
-	t.Setenv(storage.ACLDomainsEnv, "firma.de")
+	t.Setenv(storage.ACLDomainsEnv, "firma.example.org")
 	t.Setenv("ABOARD_TRUST_FORWARD_AUTH", "1")
 	datei := filepath.Join(t.TempDir(), "owui-jwt-secret")
 	if err := os.WriteFile(datei, geheimnis669, 0o600); err != nil {
@@ -85,10 +85,10 @@ func newEnv789(t *testing.T, mitBasis bool) *env789 {
 			t.Fatal(err)
 		}
 	}
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	for _, z := range [][3]string{{"b1", "anna@firma.de", "editor"}, {"b2", "anna@firma.de", "editor"}} {
+	for _, z := range [][3]string{{"b1", "anna@firma.example.org", "editor"}, {"b2", "anna@firma.example.org", "editor"}} {
 		if err := acl.Set(ctx, z[0], z[1], z[2]); err != nil {
 			t.Fatal(err)
 		}
@@ -154,7 +154,7 @@ func newEnv789(t *testing.T, mitBasis bool) *env789 {
 			// Die E-Mail-Adresse lässt der Eingang nicht zu; hier steht sie
 			// trotzdem in der Tabelle, damit die Werkzeuge als zweite Schicht
 			// geprüft werden (T21).
-			Bearbeiter: []string{"Gerd Muster", "gerd@firma.de", "external:x"}, VonAgent: true},
+			Bearbeiter: []string{"Gerd Muster", "gerd@firma.example.org", "external:x"}, VonAgent: true},
 		// Vertraulich, der Titel steht trotzdem in der Tabelle (zweite Schicht, T1 Fall 2).
 		{SchattenID: sid782("B", 2), Art: schatten.ArtKarte, Nr: mitN(13), Vertraulich: true, Titel: text(geheim789)},
 		{SchattenID: sid782("C", 3), Art: schatten.ArtTermin, Titel: text(termin789), StartDatum: text("2026-10-15"), StartZeit: text("10:00"),
@@ -301,7 +301,7 @@ func TestBoardpaar789_AgentensichtAussen(t *testing.T) {
 				t.Errorf("karte i-99: %d %s", s, b)
 			}
 			// Delegierend (Open WebUI) sieht dieselben Schatten.
-			if s, b := x.rufe(t, x.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1", ""); s != http.StatusOK || !strings.Contains(string(b), sichtbar789) {
+			if s, b := x.rufe(t, x.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1", ""); s != http.StatusOK || !strings.Contains(string(b), sichtbar789) {
 				t.Errorf("delegierend board_lesen: %d %.300s", s, b)
 			} else {
 				verboten789(t, "delegierend board_lesen", string(b), !mitBasis)
@@ -509,7 +509,7 @@ func TestBoardpaar789_BoardpaarFeld(t *testing.T) {
 	}
 	x := e.neu
 	e.seite(t, api.BoardpaarSeiteInnen)
-	_, b := x.rufe(t, x.token, "anna@firma.de", "GET", "/werkzeuge/boards", "")
+	_, b := x.rufe(t, x.token, "anna@firma.example.org", "GET", "/werkzeuge/boards", "")
 	var liste struct {
 		Boards []map[string]any `json:"boards"`
 	}
@@ -534,8 +534,8 @@ func TestBoardpaar789_BoardpaarFeld(t *testing.T) {
 		t.Fatalf("boards: %s", b)
 	}
 	e.seite(t, api.BoardpaarSeiteAussen)
-	_, b = x.rufe(t, x.token, "anna@firma.de", "GET", "/werkzeuge/boards", "")
-	verboten789(t, "boards außen", strings.ReplaceAll(string(b), "anna@firma.de", ""), false)
+	_, b = x.rufe(t, x.token, "anna@firma.example.org", "GET", "/werkzeuge/boards", "")
+	verboten789(t, "boards außen", strings.ReplaceAll(string(b), "anna@firma.example.org", ""), false)
 	if !strings.Contains(string(b), `"rolle":"extern"`) {
 		t.Errorf("außen boards ohne boardpaar: %s", b)
 	}
@@ -575,7 +575,7 @@ func (e *env789) karteVon(t *testing.T, board, titel string) map[string]any {
 func (e *env789) mensch789(t *testing.T, methode, pfad, body string) (int, string) {
 	t.Helper()
 	req, _ := http.NewRequest(methode, e.mensch.URL+pfad, strings.NewReader(body))
-	req.Header.Set("Remote-Email", "anna@firma.de")
+	req.Header.Set("Remote-Email", "anna@firma.example.org")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -638,7 +638,7 @@ func TestBoardpaar789_W4AgentenAnlagenInnenVertraulich(t *testing.T) {
 		t.Fatalf("MCP karte_anlegen: %s", text)
 	}
 	// Delegierend (Open WebUI).
-	if s, b := x.rufe(t, x.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"W4 Assistent"}`); s != http.StatusOK {
+	if s, b := x.rufe(t, x.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"W4 Assistent"}`); s != http.StatusOK {
 		t.Fatalf("Assistent karte_anlegen: %d %s", s, b)
 	}
 	for _, titel := range []string{"W4 roh ohne", "W4 roh false", "W4 roh leer", "W4 roh null", "W4 Termin ohne", "W4 Termin false",
@@ -782,7 +782,7 @@ func TestBoardpaar789_SeiteNichtLesbar(t *testing.T) {
 		t.Errorf("board_lesen bei unlesbarer Seite: %d %.300s", s, b)
 	}
 	req, _ := http.NewRequest("POST", mensch.URL+"/boards/b1/ops", strings.NewReader(`{"ops":[`+neueKarte789("ks-m", "KS Mensch", "")+`]}`))
-	req.Header.Set("Remote-Email", "anna@firma.de")
+	req.Header.Set("Remote-Email", "anna@firma.example.org")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -840,12 +840,12 @@ func TestBoardpaar789_InternFeldImmerAussen(t *testing.T) {
 	e := newEnv789(t, false)
 	e.seite(t, api.BoardpaarSeiteAussen)
 	x := e.neu
-	if err := x.acl.Set(context.Background(), "b2", "anna@firma.de", "editor"); err != nil {
+	if err := x.acl.Set(context.Background(), "b2", "anna@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
 	// b2 ist nicht gekoppelt, hat also keine Schatten — Abruf über den
 	// delegierenden Zugang der Person (das Projekt-Token gilt nur für b1).
-	if s, b := x.rufe(t, x.token, "anna@firma.de", "GET", "/werkzeuge/boards/b2", ""); s != http.StatusOK || !strings.Contains(string(b), `"intern":[]`) {
+	if s, b := x.rufe(t, x.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b2", ""); s != http.StatusOK || !strings.Contains(string(b), `"intern":[]`) {
 		t.Errorf("b2 ohne Schatten: %d %.400s", s, b)
 	}
 	if s, b := x.rufe(t, x.projekt, "", "GET", "/werkzeuge/boards/b1?swimlane=Backlog", ""); s != http.StatusOK || strings.Contains(string(b), `"intern":`) {

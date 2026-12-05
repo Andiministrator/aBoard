@@ -116,7 +116,7 @@ func TestRestore_AsNew(t *testing.T) {
 	res, err := boardbackup.RestoreBackup(context.Background(), boardbackup.RestoreOptions{
 		ArchivePath:        backupPath,
 		Mode:               boardbackup.RestoreAsNew,
-		RestoreUserEmail:   "user@x.de",
+		RestoreUserEmail:   "user@x.example.org",
 		Boards:             env.boards,
 		ACL:                env.acl,
 		AttachmentsBaseDir: env.attDir,
@@ -128,7 +128,7 @@ func TestRestore_AsNew(t *testing.T) {
 		t.Errorf("BoardID erwartet newboard-uuid, got %q", res.BoardID)
 	}
 	// Owner-Eintrag?
-	role, found, _ := env.acl.GetRole(context.Background(), "newboard-uuid", "user@x.de")
+	role, found, _ := env.acl.GetRole(context.Background(), "newboard-uuid", "user@x.example.org")
 	if !found || role != "owner" {
 		t.Errorf("owner-Eintrag fehlt: found=%v role=%q", found, role)
 	}
@@ -306,7 +306,7 @@ func TestRestore_FromReader(t *testing.T) {
 	res, err := boardbackup.RestoreBackup(context.Background(), boardbackup.RestoreOptions{
 		ArchiveReader:      bytes.NewReader(raw),
 		Mode:               boardbackup.RestoreAsNew,
-		RestoreUserEmail:   "u@x.de",
+		RestoreUserEmail:   "u@x.example.org",
 		Boards:             env.boards,
 		ACL:                env.acl,
 		AttachmentsBaseDir: env.attDir,

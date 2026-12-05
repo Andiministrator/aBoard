@@ -47,6 +47,7 @@ import { parseCardHash, findCardByRef, parseTerminRef } from './deeplink.js'; /*
 import * as NotificationTriggers from './notifications-triggers.js'; /* #339/#420 — ADR-0107 §1 */
 import { eigeneFassungAlsText, kopiereEigeneFassung } from './feldkonflikt.js'; /* #604, K-1 */
 import { makeOp, halterEinwand } from './ops.js';   /* Karte #606: card.release — nur in gegateten Zweigen benutzt */
+import { ladeProjektTheme, projektThemeMeldungEinmal } from './theme-datei.js'; /* Karte #1217 */
 import { FINDING_KIND, nextFindingNr } from './finding.js'; /* ADR-0133 §1, F-1547 — rein, ohne Importe */
 
 /* Karte #203 / ADR-0064 / F-275: Server-Build-Compile-Konstante (Vite-Define).
@@ -204,7 +205,7 @@ function showRecoveryBanner(autosaveState) {
      Browser-Kopie womöglich der einzige Stand — sie bleibt erhalten. */
   msg.textContent = I18n.t(fsaActive ? 'recovery.msg-projekt' : 'recovery.msg');
 
-  banner.appendChild(msg);
+  banner.append(msg);
 
   if (!fsaActive) {
     /* Standalone-Modus: Laden ist sicher (kein Sync-Diff-Risikopfad) */
@@ -215,7 +216,7 @@ function showRecoveryBanner(autosaveState) {
       banner.remove();
       State.set(autosaveState);
     });
-    banner.appendChild(loadBtn);
+    banner.append(loadBtn);
   } else {
     /* FSA-Modus: kein Laden-Button — Autosave-Laden würde Board zerstören.
        Konsolen-Hinweis für Debugging. */
@@ -233,7 +234,7 @@ function showRecoveryBanner(autosaveState) {
     }
   });
 
-  banner.appendChild(discardBtn);
+  banner.append(discardBtn);
   document.body.prepend(banner);
 }
 
@@ -1590,7 +1591,7 @@ function showSyncToast() {
   const toast = document.createElement('div');
   toast.className = 'sync-toast';
   toast.textContent = I18n.t('sync.updated');
-  document.body.appendChild(toast);
+  document.body.append(toast);
   setTimeout(() => toast.remove(), 2500);
 }
 
@@ -1600,7 +1601,7 @@ function showExportToast(msg) {
   toast.className = 'sync-toast export-toast';
   toast.setAttribute('aria-hidden', 'true'); /* F-2862: angesagt wird über die Live-Region (ansage.js) */
   toast.textContent = msg;
-  document.body.appendChild(toast);
+  document.body.append(toast);
   ansagen(msg);
   setTimeout(() => toast.remove(), Math.min(8000, Math.max(2500, msg.length * 60))); /* F-2990: lange Sätze länger */
 }
@@ -1610,7 +1611,7 @@ function showUnlockedToast(msg) {
   const toast = document.createElement('div');
   toast.className = 'sync-toast unlocked-toast';
   toast.textContent = msg;
-  document.body.appendChild(toast);
+  document.body.append(toast);
   setTimeout(() => toast.remove(), 3500);
 }
 
@@ -1619,7 +1620,7 @@ function showSyncBadge() {
   const badge = document.createElement('div');
   badge.className = 'sync-badge';
   badge.textContent = I18n.t('sync.pending');
-  document.body.appendChild(badge);
+  document.body.append(badge);
   /* Badge entfernt sich wenn Modal schließt und State applied wird */
   const obs = new MutationObserver(() => {
     /* F-749: derselbe verengte Selektor wie in onExternalUpdate — Badge
@@ -1756,6 +1757,17 @@ EventBus.on('sync:request-permission', async () => {
     EventBus.emit('config:project-changed');
   }
 });
+
+/* Karte #1217 (ADR-0153 Nachtrag): aboard-theme.json neben aboard-sync.json —
+   nur lesen, bei jedem Ordnerwechsel neu; ohne aktiven Ordner kein Projekt-Theme.
+   Eine abgelehnte Datei (oder Kontrastwarnung) meldet sich einmal je Inhalt
+   (F-3148 c), angewendet wird bei Ablehnung nichts. */
+async function projektThemeLaden() {
+  const r = await ladeProjektTheme(Sync.isActive() ? Sync.getDirectoryHandle() : null);
+  const meldung = projektThemeMeldungEinmal(r);
+  if (meldung) showExportToast('aboard-theme.json: ' + meldung);
+}
+EventBus.on('config:project-changed', projektThemeLaden);
 
 EventBus.on('sync:disable', () => {
   Sync.stopPolling();
@@ -1990,6 +2002,13 @@ EventBus.on('board:reset', async () => {
       : { flush: () => debouncedPersistInner.flush() }
   );
 
+  /* F-3188: Das Karten-Fenster fragt vor einem Upload, ob noch Speichern aussteht (Server-Modus). */
+  if (IS_SERVER_BUILD) {
+    EventBus.on('persist:abwarten', ({ warten }) => {
+      warten.push(Promise.resolve(debouncedPersist.flush()).then(() => debouncedPersist.idle()));
+    });
+  }
+
   function updateDocTitle(state) {
     if (!state?.board?.title) return;
     document.title = (State.isDirty() ? '* ' : '') + state.board.title;
@@ -2104,6 +2123,7 @@ EventBus.on('board:reset', async () => {
        als nachrangiger Hint an Sync.init übergeben (Deployment-Scope-Keying nach
        ADR-0048 nutzt ihn ohnehin nicht primär); bei undefined schadet er nichts. */
     const restored = await Sync.init(onExternalUpdate, embeddedBoardId);
+    if (restored) projektThemeLaden(); /* Karte #1217 */
     if (restored && Sync.isPermissionNeeded()) {
       showPermissionBanner(Sync.isFreigabeHaengend?.());
     } else if (restored && !state && Sync.isActive()) {
@@ -2520,13 +2540,13 @@ function zeigeFeldKonflikt(plugin, feld, mitRest) {
   details.style.flexBasis = '100%';
   const summary = document.createElement('summary');
   summary.textContent = I18n.t('ops.feldkonflikt.zeigen');
-  details.appendChild(summary);
+  details.append(summary);
   for (const a of feld) {
     for (const [label, wert] of [[I18n.t('ops.feldkonflikt.meine-fassung'), a.mein], [I18n.t('ops.feldkonflikt.server-fassung'), a.aktuell]]) {
       const h = document.createElement('div'); h.className = 'conflict-details-label'; h.textContent = label;
       const pre = document.createElement('pre'); pre.className = 'conflict-details-text'; pre.textContent = zeige(wert);
       pre.style.cssText = 'white-space:pre-wrap;max-height:10em;overflow:auto;margin:2px 0 6px;font-size:12px';
-      details.appendChild(h); details.appendChild(pre);
+      details.append(h); details.append(pre);
     }
   }
   showConflictBanner(
@@ -2549,7 +2569,7 @@ function zeigeFeldKonflikt(plugin, feld, mitRest) {
         const pre = document.createElement('pre');
         pre.textContent = meine;
         pre.style.cssText = 'white-space:pre-wrap;max-height:10em;overflow:auto;margin:2px 0 6px;font-size:12px;user-select:all';
-        bleibt.appendChild(pre);
+        bleibt.append(pre);
         /* Ein Knopf genügt (Verify V-3): beide hätten nur geschlossen. */
         showConflictBanner(() => {}, null, I18n.t('ops.feldkonflikt.nicht-kopiert'),
           I18n.t('ops.feldkonflikt.schliessen'), null, bleibt);
@@ -2577,11 +2597,11 @@ function showConflictBanner(onMine, onServer, text, mineLabel, serverLabel, deta
   loadBtn.className = 'btn btn-sm';
   loadBtn.textContent = serverLabel || I18n.t('conflict.load-server');
   loadBtn.addEventListener('click', () => { banner.remove(); onServer(); });
-  banner.appendChild(msg);
-  if (detailsNode) banner.appendChild(detailsNode);
-  banner.appendChild(keepBtn);
+  banner.append(msg);
+  if (detailsNode) banner.append(detailsNode);
+  banner.append(keepBtn);
   /* onServer === null: Banner mit nur einem Knopf (Feldkonflikt-Rückfall). */
-  if (onServer !== null) banner.appendChild(loadBtn);
+  if (onServer !== null) banner.append(loadBtn);
   document.body.prepend(banner);
 }
 
@@ -2608,7 +2628,7 @@ function showPermissionBanner(haengt = false) {
     EventBus.off('config:project-changed', weg);
   };
   EventBus.on('config:project-changed', weg);
-  banner.appendChild(msg);
-  banner.appendChild(btn);
+  banner.append(msg);
+  banner.append(btn);
   document.body.prepend(banner);
 }

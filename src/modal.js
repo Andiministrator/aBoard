@@ -21,7 +21,7 @@ import { LINK_TYPES, TYPE_KEYS, groupLinksByType, isDoneColumnId } from './links
    Konstante. Alles, was einen Speicherort berührt, geht über
    `anhangBackend()`. Der frühere Namespace-Import machte den Unterschied
    unsichtbar: `Attachments.irgendwas` sah überall gleich harmlos aus. */
-import { verkleinereBild, BASE64_FAKTOR, normalisiereAnhang, istSvgMime } from './attachments.js';
+import { verkleinereBild, uploadFehlerText, BASE64_FAKTOR, normalisiereAnhang, istSvgMime } from './attachments.js';
 import { resolveIdentity, buildAvatar, nameForEmail, faerbeLabel } from './identity.js';
 import { kandidatenSofort, ladeKandidaten, claudeGruppe, istClaudeKennung, CLAUDE_MODELLE } from './bearbeiter-kandidaten.js'; /* Karte #698, nur gegatet benutzt; CLAUDE_MODELLE ungegatet (#817) */
 import { Export }                       from './export.js';
@@ -378,7 +378,7 @@ export const Modal = (() => {
      akkumulierten unbegrenzt, jeder mit einer Closure auf ein ggf. längst
      aus dem DOM entferntes `headingMenu`.
      Fix: EIN einziger, modul-weiter Listener (Guard analog zum
-     `_chatTailListenerBound`-Muster aus F-330/renderer.js), der beim Klick
+     Once-Guard-Muster aus F-330, damals im Chat-Tail-Footer), der beim Klick
      JEDES offene `.toolbar-dropdown-menu` schliesst — unabhängig davon,
      wie viele Toolbars seither gebaut wurden. */
   let _toolbarDropdownDocListenerBound = false;
@@ -395,7 +395,7 @@ export const Modal = (() => {
     const btn = el('button', { type: 'button', cls: 'toolbar-btn' });
     btn.setAttribute('aria-label', I18n.t(labelKey));
     btn.setAttribute('title', I18n.t(labelKey));
-    btn.appendChild(icon);
+    btn.append(icon);
     return btn;
   }
 
@@ -440,10 +440,10 @@ export const Modal = (() => {
     const btnH3 = el('button', { type: 'button', cls: 'toolbar-dropdown-item', text: 'H3' });
     btnH3.setAttribute('title', I18n.t('toolbar.heading.h3'));
     btnH3.setAttribute('aria-label', I18n.t('toolbar.heading.h3'));
-    headingMenu.appendChild(btnH2);
-    headingMenu.appendChild(btnH3);
-    headingWrap.appendChild(btnHeading);
-    headingWrap.appendChild(headingMenu);
+    headingMenu.append(btnH2);
+    headingMenu.append(btnH3);
+    headingWrap.append(btnHeading);
+    headingWrap.append(headingMenu);
 
     btnHeading.addEventListener('mousedown', e => e.preventDefault()); /* Fokus-Diebstahl verhindern */
     btnHeading.addEventListener('click', (e) => {
@@ -524,27 +524,27 @@ export const Modal = (() => {
     btnHr.addEventListener('mousedown', e => e.preventDefault()); /* Fokus-Diebstahl verhindern */
     btnHr.addEventListener('click', () => applyToActiveTextarea(hrModifier));
 
-    bar.appendChild(btnBold);
-    bar.appendChild(btnItalic);
-    bar.appendChild(btnCode);
-    bar.appendChild(headingWrap);
-    bar.appendChild(btnList);
-    bar.appendChild(btnOL);
-    bar.appendChild(btnCL);
-    bar.appendChild(btnLink);
-    bar.appendChild(btnQuote);
-    bar.appendChild(btnHr);
+    bar.append(btnBold);
+    bar.append(btnItalic);
+    bar.append(btnCode);
+    bar.append(headingWrap);
+    bar.append(btnList);
+    bar.append(btnOL);
+    bar.append(btnCL);
+    bar.append(btnLink);
+    bar.append(btnQuote);
+    bar.append(btnHr);
 
     /* Maximize-Button rechts in der Toolbar (Karte #111) */
     const maxBtn = el('button', { type: 'button', cls: 'toolbar-btn btn-maximize' });
     maxBtn.setAttribute('aria-label', I18n.t('toolbar.maximize'));
     maxBtn.setAttribute('title', I18n.t('toolbar.maximize'));
-    maxBtn.appendChild(maximizeIcon(14));
+    maxBtn.append(maximizeIcon(14));
     maxBtn.addEventListener('mousedown', e => e.preventDefault());
     maxBtn.addEventListener('click', () => {
       setMaximized(section, maxBtn, maximizedPaneKey !== paneKey, paneKey);
     });
-    bar.appendChild(maxBtn);
+    bar.append(maxBtn);
 
     /* #267: Lese⇄Edit-Schalter ganz links in der Toolbar — nur desc-Pane
        (agent-Pane ist ADR-0029 click-to-edit, kein Modus-Toggle). Außerhalb
@@ -574,13 +574,13 @@ export const Modal = (() => {
       section.classList.add('desc-maximized');
       /* Icon tauschen */
       while (maxBtn.firstChild) maxBtn.removeChild(maxBtn.firstChild);
-      maxBtn.appendChild(minimizeIcon(14));
+      maxBtn.append(minimizeIcon(14));
       maxBtn.setAttribute('aria-label', I18n.t('toolbar.minimize'));
       maxBtn.setAttribute('title', I18n.t('toolbar.minimize'));
     } else {
       section.classList.remove('desc-maximized');
       while (maxBtn.firstChild) maxBtn.removeChild(maxBtn.firstChild);
-      maxBtn.appendChild(maximizeIcon(14));
+      maxBtn.append(maximizeIcon(14));
       maxBtn.setAttribute('aria-label', I18n.t('toolbar.maximize'));
       maxBtn.setAttribute('title', I18n.t('toolbar.maximize'));
     }
@@ -590,8 +590,8 @@ export const Modal = (() => {
     const wrap = el('div', { cls: 'modal-field' });
     const lbl  = el('label', { text: labelText });
     if (forId) lbl.setAttribute('for', forId);
-    wrap.appendChild(lbl);
-    wrap.appendChild(child);
+    wrap.append(lbl);
+    wrap.append(child);
     return wrap;
   }
 
@@ -605,7 +605,7 @@ export const Modal = (() => {
     const identity = board ? resolveIdentity(comment.author || '', board) : null;
     if (identity) {
       const avatar = buildAvatar(identity, 'sm', { board, trackUrl: trackObjectUrl });
-      if (avatar) meta.appendChild(avatar);
+      if (avatar) meta.append(avatar);
     }
     /* Karte #608 (ADR-0130 §6): Agenten-Kommentar „für“ eine Person — der
        Server setzt `onBehalfOf`, verantwortlich bleibt die Person. */
@@ -617,10 +617,10 @@ export const Modal = (() => {
     /* Karte #172: Kommentar-Body als Markdown — analog Karten-Beschreibung. */
     const text   = el('div',  { cls: 'comment-text' });
     if (comment.text) {
-      text.appendChild(Markdown.render(comment.text));
+      text.append(Markdown.render(comment.text));
     }
-    meta.appendChild(author);
-    meta.appendChild(date);
+    meta.append(author);
+    meta.append(date);
     /* Karte #639 (F-1264): Nur der SERVER stempelt `edited` bei einer
        Bearbeitung; der Fold übernimmt lediglich ein mitgegebenes `p.edited`
        (src/ops.js, `edited` ist ein zulässiger Payload-Schlüssel von
@@ -628,17 +628,17 @@ export const Modal = (() => {
        Schreiber es selbst mitgibt, und ist dort nicht verbürgt. Hier nur
        sichtbar machen, Zeit im Tooltip (F-1455). */
     if (comment.edited) {
-      meta.appendChild(el('span', { cls: 'comment-date comment-edited',
+      meta.append(el('span', { cls: 'comment-date comment-edited',
                                     text: '· ' + I18n.t('comment.edited'),
                                     title: String(comment.edited) }));
     }
-    item.appendChild(meta);
-    item.appendChild(text);
+    item.append(meta);
+    item.append(text);
     /* Karte #686 (ADR-0134 §3.6): Antwort eines externen Modells — Kennzeichnung,
        Beleg und „weicht vom Original ab“ liefert die Schleuse. */
     if (IS_SERVER_BUILD && comment.kind === 'extern' && SchleuseAuszug) {
       item.classList.add('comment-item--extern');
-      item.appendChild(SchleuseAuszug.externBeleg(comment, State.get()?.board?.id ?? null, currentCard?.id ?? null));
+      item.append(SchleuseAuszug.externBeleg(comment, State.get()?.board?.id ?? null, currentCard?.id ?? null));
     }
     /* Karte #678 (ADR-0135): Dateien des Kommentars darunter. Sie stehen als
        gewöhnliche Karten-Anhänge mit `commentId` in `card.attachments` —
@@ -647,7 +647,7 @@ export const Modal = (() => {
       const dateien = (currentCard?.attachments || [])
         .map(normalisiereAnhang)
         .filter(a => a && a.commentId && a.commentId === comment.id);
-      if (dateien.length) item.appendChild(renderKommentarAnhaenge(dateien));
+      if (dateien.length) item.append(renderKommentarAnhaenge(dateien));
     }
     return item;
   }
@@ -663,14 +663,14 @@ export const Modal = (() => {
       const name = att.filename || att.id;
       const btn = el('button', { type: 'button', cls: 'comment-attachment' });
       btn.setAttribute('title', I18n.t('comment.anhang-laden', name));
-      btn.appendChild(mimeIconFor(att.mime, 14));
-      btn.appendChild(el('span', { cls: 'attachment-name', text: name }));
-      btn.appendChild(el('span', { cls: 'attachment-size', text: anhangBackend().humanSize(att.size) }));
+      btn.append(mimeIconFor(att.mime, 14));
+      btn.append(el('span', { cls: 'attachment-name', text: name }));
+      btn.append(el('span', { cls: 'attachment-size', text: anhangBackend().humanSize(att.size) }));
       btn.addEventListener('click', async () => {
         const ok = await anhangBackend().downloadAttachment(currentCard, att);
         if (!ok) alert(I18n.t('attachment.read-failed'));
       });
-      box.appendChild(btn);
+      box.append(btn);
     });
     return box;
   }
@@ -686,15 +686,15 @@ export const Modal = (() => {
     while (box.lastChild) box.removeChild(box.lastChild);
     kommentarDateien.forEach((datei, i) => {
       const chip = el('span', { cls: 'comment-file' });
-      chip.appendChild(el('span', { cls: 'attachment-name', text: datei.name }));
+      chip.append(el('span', { cls: 'attachment-name', text: datei.name }));
       const weg = el('button', { type: 'button', cls: 'comment-file-weg', text: '×' });
       weg.setAttribute('aria-label', I18n.t('comment.datei-entfernen', datei.name));
       weg.addEventListener('click', () => {
         kommentarDateien.splice(i, 1);
         renderKommentarDateiAuswahl();
       });
-      chip.appendChild(weg);
-      box.appendChild(chip);
+      chip.append(weg);
+      box.append(chip);
     });
   }
 
@@ -705,7 +705,7 @@ export const Modal = (() => {
     const st = document.createElement('style');
     st.id = 'aboard-kommentar-anhang-styles';
     st.textContent = '.comment-attachments,.comment-files{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.comment-attachment,.comment-file{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:2px 6px;font-size:12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:inherit}.comment-attachment{cursor:pointer}.comment-attachment .attachment-name,.comment-file .attachment-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}.comment-file-weg{border:none;background:none;cursor:pointer;color:inherit;padding:0 2px}';
-    document.head.appendChild(st);
+    document.head.append(st);
   }
 
   function renderComments(list, comments) {
@@ -713,7 +713,7 @@ export const Modal = (() => {
     (comments || []).forEach(c => list.appendChild(renderComment(c)));
     if (!(comments?.length)) {
       const empty = el('p', { cls: 'comment-empty', text: '–' });
-      list.appendChild(empty);
+      list.append(empty);
     }
     /* F-146: Badge-Update lebt IM Render-Pfad, nicht beim Aufrufer — analog
        renderAttachmentsList/renderLinksList. Vorher riefen beide Aufrufer
@@ -946,7 +946,7 @@ export const Modal = (() => {
     const identity = board ? resolveIdentity(authorName, board) : null;
     if (identity) {
       const avatar = buildAvatar(identity, 'xs', { board, trackUrl: trackObjectUrl });
-      if (avatar) meta.appendChild(avatar);
+      if (avatar) meta.append(avatar);
     }
     const author = el('span', { cls: 'activity-author-tag', text: authorName || '—' });
     /* #299/ADR-0095 Etappe 4: Server-Activity-Schema nutzt `ts` (ISO-Timestamp),
@@ -955,10 +955,10 @@ export const Modal = (() => {
     const dateStr = tsField ? tsField.slice(0, 10) : '?';
     const time    = el('span', { cls: 'activity-date', text: dateStr });
     const label   = el('div',  { cls: 'activity-label', text: activityLabel(entry) });
-    meta.appendChild(author);
-    meta.appendChild(time);
-    item.appendChild(meta);
-    item.appendChild(label);
+    meta.append(author);
+    meta.append(time);
+    item.append(meta);
+    item.append(label);
     /* #299/ADR-0095 Etappe 4: llm-sent-Meta-Zeile (Tokens + Cost + Kontext-Note).
        Backend setzt entry.meta = { inputTokens, outputTokens, costEstimateUSD, contextNote }.
        Bei llm-response-discarded wird die Meta-Zeile bewusst übersprungen — die
@@ -970,7 +970,7 @@ export const Modal = (() => {
         text: I18n.t('history.llm.meta',
                      m.inputTokens || 0, m.outputTokens || 0,
                      m.costEstimateUSD || 0, m.contextNote || '') });
-      item.appendChild(metaLine);
+      item.append(metaLine);
     }
     return item;
   }
@@ -981,7 +981,7 @@ export const Modal = (() => {
     while (list.lastChild) list.removeChild(list.lastChild);
     const entries = Array.isArray(activity) ? [...activity].reverse() : [];
     if (entries.length === 0) {
-      list.appendChild(el('p', { cls: 'activity-empty', text: I18n.t('history.empty') }));
+      list.append(el('p', { cls: 'activity-empty', text: I18n.t('history.empty') }));
       return;
     }
     const visible = entries.slice(0, HISTORY_BATCH);
@@ -996,7 +996,7 @@ export const Modal = (() => {
         loadMore.remove();
         entries.slice(HISTORY_BATCH).forEach(e => list.appendChild(renderActivityEntry(e)));
       });
-      list.appendChild(loadMore);
+      list.append(loadMore);
     }
   }
 
@@ -1050,7 +1050,7 @@ export const Modal = (() => {
     icon.textContent = link.type === 'blocks' || link.type === 'blocked-by' ? '⊘'
                      : link.type === 'depends-on' || link.type === 'required-for' ? '↳'
                      : '↔';
-    entry.appendChild(icon);
+    entry.append(icon);
 
     if (target) {
       const a = el('a', { cls: 'link-target', href: `#card-${target.card.displayId ?? ''}` });
@@ -1069,15 +1069,15 @@ export const Modal = (() => {
           EventBus.emit('card:edit', target.card);
         }
       });
-      entry.appendChild(a);
+      entry.append(a);
 
       const badge = el('span', { cls: 'link-col-badge' });
       badge.textContent = columnTitleFor(target.card) || '–';
-      entry.appendChild(badge);
+      entry.append(badge);
     } else {
       const dead = el('span', { cls: 'link-target link-target--dead' });
       dead.textContent = I18n.t('link.target-deleted');
-      entry.appendChild(dead);
+      entry.append(dead);
     }
 
     /* Remove-Button */
@@ -1098,7 +1098,7 @@ export const Modal = (() => {
       renderLinksList();
     });
     /* Kritik K-2: Entfernen änderte den Rückverweis auf der Spiegelkarte. */
-    if (!(IS_SERVER_BUILD && spiegelGebunden(target?.card, target?.sprint?.id))) entry.appendChild(removeBtn);
+    if (!(IS_SERVER_BUILD && spiegelGebunden(target?.card, target?.sprint?.id))) entry.append(removeBtn);
 
     return entry;
   }
@@ -1112,7 +1112,7 @@ export const Modal = (() => {
 
     if (!currentCard || !Array.isArray(currentCard.links) || currentCard.links.length === 0) {
       const empty = el('p', { cls: 'link-empty', text: I18n.t('link.empty') });
-      list.appendChild(empty);
+      list.append(empty);
     } else {
       /* Nach Typ gruppieren — Reihenfolge laut LINK_TYPES */
       const groups = groupLinksByType(currentCard);
@@ -1121,9 +1121,9 @@ export const Modal = (() => {
         if (!links.length) return;
         const group = el('div', { cls: 'link-group' });
         const heading = el('h4', { cls: 'link-group-heading', text: I18n.t(TYPE_KEYS[type]) });
-        group.appendChild(heading);
+        group.append(heading);
         links.forEach(l => group.appendChild(renderLinkEntry(l)));
-        list.appendChild(group);
+        list.append(group);
       });
     }
     /* Karte #97: Tab-Badge mit aktueller Verknüpfungs-Anzahl.
@@ -1143,7 +1143,7 @@ export const Modal = (() => {
     /* Suchfeld */
     const search = el('input', { type: 'text', cls: 'link-picker-search',
                                   placeholder: I18n.t('link.picker.placeholder') });
-    picker.appendChild(search);
+    picker.append(search);
 
     /* Typ-Wahl */
     const typeWrap = el('div', { cls: 'link-picker-type-row' });
@@ -1151,23 +1151,23 @@ export const Modal = (() => {
                                      cls: 'link-picker-type-label' });
     const typeSel = el('select', { cls: 'link-picker-type-select' });
     LINK_TYPES.forEach(t => {
-      typeSel.appendChild(el('option', { value: t, text: I18n.t(TYPE_KEYS[t]) }));
+      typeSel.append(el('option', { value: t, text: I18n.t(TYPE_KEYS[t]) }));
     });
-    typeWrap.appendChild(typeLabel);
-    typeWrap.appendChild(typeSel);
-    picker.appendChild(typeWrap);
+    typeWrap.append(typeLabel);
+    typeWrap.append(typeSel);
+    picker.append(typeWrap);
 
     /* Ergebnisliste */
     const results = el('div', { cls: 'link-picker-results' });
-    picker.appendChild(results);
+    picker.append(results);
 
     /* Action-Row */
     const actionRow = el('div', { cls: 'link-picker-actions' });
     const cancelBtn = el('button', { type: 'button', cls: 'btn btn-sm',
                                       text: I18n.t('link.picker.cancel') });
     cancelBtn.addEventListener('click', () => picker.remove());
-    actionRow.appendChild(cancelBtn);
-    picker.appendChild(actionRow);
+    actionRow.append(cancelBtn);
+    picker.append(actionRow);
 
     /* Kandidatenliste aufbauen — alle Karten außer self.
        F-125: Ausgeschlossen wird nicht mehr jede bereits irgendwie verlinkte
@@ -1210,7 +1210,7 @@ export const Modal = (() => {
         row.textContent = `${idStr}${card.title}`;
         const sprintTag = el('span', { cls: 'link-picker-sprint-tag',
                                         text: sprint?.id === '__backlog__' ? 'Backlog' : (sprint?.title || '') });
-        row.appendChild(sprintTag);
+        row.append(sprintTag);
         row.addEventListener('click', () => {
           EventBus.emit('card:link-add', {
             sourceId: currentCard.id, targetId: card.id, type: typeSel.value,
@@ -1221,11 +1221,11 @@ export const Modal = (() => {
           picker.remove();
           renderLinksList();
         });
-        results.appendChild(row);
+        results.append(row);
       });
       if (filtered.length === 0) {
         const empty = el('p', { cls: 'link-picker-empty', text: '–' });
-        results.appendChild(empty);
+        results.append(empty);
       }
     }
 
@@ -1299,9 +1299,9 @@ export const Modal = (() => {
           trackObjectUrl(url);
         }
       }
-      wrapper.appendChild(img);
+      wrapper.append(img);
     } else {
-      wrapper.appendChild(mimeIconFor(att.mime, 32));
+      wrapper.append(mimeIconFor(att.mime, 32));
     }
     return wrapper;
   }
@@ -1324,9 +1324,9 @@ export const Modal = (() => {
 
     /* Preview-Slot — wird async befüllt */
     const previewSlot = el('div', { cls: 'attachment-preview-slot' });
-    entry.appendChild(previewSlot);
+    entry.append(previewSlot);
     buildAttachmentPreview(att).then(preview => {
-      if (previewSlot.isConnected) previewSlot.appendChild(preview);
+      if (previewSlot.isConnected) previewSlot.append(preview);
     });
 
     /* Meta-Spalte: Dateiname + Größe */
@@ -1336,25 +1336,25 @@ export const Modal = (() => {
     const name = el('span', { cls: 'attachment-name', text: att.filename || att.id });
     name.setAttribute('title', att.filename || att.id || '');
     const size = el('span', { cls: 'attachment-size', text: anhangBackend().humanSize(att.size) });
-    meta.appendChild(name);
-    meta.appendChild(size);
+    meta.append(name);
+    meta.append(size);
     /* Cover-Badge in der Meta-Spalte */
     if (isCover) {
       const coverBadge = el('span', { cls: 'attachment-cover-badge', text: I18n.t('attachment.is-cover') });
-      meta.appendChild(coverBadge);
+      meta.append(coverBadge);
     }
-    entry.appendChild(meta);
+    entry.append(meta);
 
     /* Aktion: Download */
     const dlBtn = el('button', { type: 'button', cls: 'attachment-btn attachment-download-btn' });
     dlBtn.setAttribute('aria-label', I18n.t('attachment.download'));
     dlBtn.setAttribute('title', I18n.t('attachment.download'));
-    dlBtn.appendChild(downloadIcon(14));
+    dlBtn.append(downloadIcon(14));
     dlBtn.addEventListener('click', async () => {
       const ok = await anhangBackend().downloadAttachment(currentCard, att);
       if (!ok) alert(I18n.t('attachment.read-failed'));
     });
-    entry.appendChild(dlBtn);
+    entry.append(dlBtn);
 
     /* Aktion: Als Cover setzen / Cover entfernen — nur für Bilder, nicht SVG
        (F-128; F-1107: istSvgMime() statt exaktem String-Vergleich) */
@@ -1372,14 +1372,14 @@ export const Modal = (() => {
         if (refreshed) currentCard = { ...currentCard, coverAttachmentId: refreshed.card.coverAttachmentId };
         renderAttachmentsList();
       });
-      entry.appendChild(coverBtn);
+      entry.append(coverBtn);
     }
 
     /* Aktion: Löschen */
     const delBtn = el('button', { type: 'button', cls: 'attachment-btn attachment-delete-btn' });
     delBtn.setAttribute('aria-label', I18n.t('attachment.delete'));
     delBtn.setAttribute('title', I18n.t('attachment.delete'));
-    delBtn.appendChild(trashIcon(13));
+    delBtn.append(trashIcon(13));
     delBtn.addEventListener('click', async () => {
       if (!confirm(I18n.t('attachment.delete-confirm', att.filename || '–'))) return;
       const geloescht = await anhangBackend().deleteAttachment(currentCard, att);
@@ -1397,7 +1397,7 @@ export const Modal = (() => {
         if (liste) renderComments(liste, [...(currentCard.comments ?? []), ...pendingComments]);
       }
     });
-    entry.appendChild(delBtn);
+    entry.append(delBtn);
 
     return entry;
   }
@@ -1413,14 +1413,14 @@ export const Modal = (() => {
     const items = currentCard?.attachments || [];
     if (items.length === 0) {
       const empty = el('p', { cls: 'attachment-empty', text: I18n.t('attachment.empty') });
-      list.appendChild(empty);
+      list.append(empty);
     } else {
       /* F-1102: normalisiereAnhang liefert für '' null — renderAttachmentEntry
          gibt dafür null zurück statt zu werfen; solche Einträge überspringen,
          die restlichen Anhänge bleiben sichtbar. */
       items.forEach(att => {
         const entry = renderAttachmentEntry(att);
-        if (entry) list.appendChild(entry);
+        if (entry) list.append(entry);
       });
     }
     updateBoardSizeInfo();
@@ -1478,6 +1478,18 @@ export const Modal = (() => {
        catch ist die Absicherung gegen künftige Änderungen dort. */
     uploadQueue = lauf.catch(() => null);
     return lauf;
+  }
+
+  /* F-3188: wartet auf das ausstehende Speichern (main.js hängt sein flush+idle an die Anfrage),
+     höchstens SPEICHERN_WARTE_MS — ein hängendes Speichern (409, offline) blockiert den Upload nicht ewig. */
+  const SPEICHERN_WARTE_MS = 5000;
+  async function speichernAbwarten() {
+    const anfrage = { warten: [] };
+    EventBus.emit('persist:abwarten', anfrage);
+    if (!anfrage.warten.length) return;
+    let timer;
+    const frist = new Promise(res => { timer = setTimeout(res, SPEICHERN_WARTE_MS); });
+    try { await Promise.race([Promise.allSettled(anfrage.warten), frist]); } finally { clearTimeout(timer); }
   }
 
   async function uploadOne(file, zielKarte, kommentarId) {
@@ -1541,9 +1553,19 @@ export const Modal = (() => {
 
     let att;
     try {
-      att = await backend.uploadFile(datei, zielKarte);
-    } catch {
-      alert(I18n.t('attachment.write-failed'));
+      /* F-3188: Der Server kennt eine frisch angelegte Karte erst nach dem verzögerten Speichern
+         (500 ms) — davor antwortet der Upload mit 404 „card-unknown“ (F-3184). Darum vorher das
+         ausstehende Speichern abwarten (mit Zeitgrenze), bei „card-unknown“ einmal wiederholen. */
+      if (IS_SERVER_BUILD) await speichernAbwarten();
+      try {
+        att = await backend.uploadFile(datei, zielKarte);
+      } catch (e1) {
+        if (!(IS_SERVER_BUILD && e1?.status === 404 && e1.kind === 'card-unknown')) throw e1;
+        await speichernAbwarten();
+        att = await backend.uploadFile(datei, zielKarte);
+      }
+    } catch (e) {
+      alert(uploadFehlerText(e));
       return null; /* F-829: FSA-Schreibfehler — ebenfalls kein Attachment */
     }
     /* Karte #678 (ADR-0135): Kommentar-Datei = Karten-Anhang mit
@@ -1657,14 +1679,14 @@ export const Modal = (() => {
         placeholder.textContent = I18n.t('agent-context.placeholder');
         /* Verify V-1 (Karte #826): auch der Platzhalter öffnet auf einer Spiegelkarte keinen Editor. */
         placeholder.addEventListener('click', () => { if (!nurLesen && !rueckwegSperre) activateTyporaBlock(container, null); });
-        container.appendChild(placeholder);
+        container.append(placeholder);
       } else {
         const placeholder = el('p', {
           cls:  'md-empty typora-placeholder',
           text: I18n.t('md.click-write'),
         });
         placeholder.addEventListener('click', () => bearbeite(null));
-        container.appendChild(placeholder);
+        container.append(placeholder);
       }
       return;
     }
@@ -1681,7 +1703,7 @@ export const Modal = (() => {
         toggleChecklistLine(container, lineIndex, checked);
         renderPane(key);
       });
-      wrapper.appendChild(renderedEl);
+      wrapper.append(renderedEl);
 
       /* Lese-Modus: Doppelklick statt Klick; Links und Häkchen bleiben
          per Einfachklick bedienbar und öffnen keinen Editor. */
@@ -1692,7 +1714,7 @@ export const Modal = (() => {
         bearbeite(idx);
       });
 
-      container.appendChild(wrapper);
+      container.append(wrapper);
     });
   }
 
@@ -1722,7 +1744,7 @@ export const Modal = (() => {
 
     const ta = el('textarea', { cls: 'typora-textarea' });
     ta.value = blockRaw;
-    wrapper.appendChild(ta);
+    wrapper.append(ta);
 
     ta.style.height = 'auto';
     ta.style.height = ta.scrollHeight + 'px';
@@ -1828,7 +1850,7 @@ export const Modal = (() => {
        Eingabefeld — „Klicken zum Schreiben…“ darüber wäre ein zweiter
        Platzhalter. Der Agent-Pane behält seine ADR-0030-Vorlage als Leitfaden. */
     if (key === 'desc') container.querySelector('.typora-placeholder')?.remove();
-    container.appendChild(ta);
+    container.append(ta);
     ta.focus();
     ta.addEventListener('blur', () => {
       commitNewBlock(container, key);
@@ -2126,7 +2148,7 @@ export const Modal = (() => {
     const st = document.createElement('style');
     st.setAttribute('data-aboard', 'card-transfer');
     st.textContent = '.modal-transfer-overlay{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}.modal-transfer-box{background:var(--surface);border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.25);padding:18px 20px;width:min(420px,100%);display:flex;flex-direction:column;gap:8px}.modal-transfer-box h3{margin:0 0 8px;font-size:15px}.modal-transfer-box label{font-size:12px;color:var(--text-muted);margin-top:6px}.modal-transfer-box select{padding:6px 8px;font-size:13px}.modal-transfer-msg{color:var(--danger,#c33);font-size:12px;min-height:1em}.modal-transfer-btnrow{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}';
-    document.head.appendChild(st);
+    document.head.append(st);
   }
 
   /* #296: Picker-Overlay öffnen — Board-Liste (ACL-gefiltert) + Spalten-Mapping,
@@ -2150,25 +2172,25 @@ export const Modal = (() => {
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-modal', 'true');
     const box = el('div', { cls: 'modal-transfer-box' });
-    box.appendChild(el('h3', { text: I18n.t('card.transfer.title') }));
+    box.append(el('h3', { text: I18n.t('card.transfer.title') }));
 
     const boardLabel = el('label', { text: I18n.t('card.transfer.target-board'),
                                       for: 'transfer-board-sel' });
     const boardSel = el('select', { id: 'transfer-board-sel' });
-    boardSel.appendChild(el('option', { value: '', text: I18n.t('card.transfer.loading') }));
+    boardSel.append(el('option', { value: '', text: I18n.t('card.transfer.loading') }));
     boardSel.disabled = true;
-    box.appendChild(boardLabel);
-    box.appendChild(boardSel);
+    box.append(boardLabel);
+    box.append(boardSel);
 
     const colLabel = el('label', { text: I18n.t('card.transfer.target-column'),
                                     for: 'transfer-col-sel' });
     const colSel = el('select', { id: 'transfer-col-sel' });
     colSel.disabled = true;
-    box.appendChild(colLabel);
-    box.appendChild(colSel);
+    box.append(colLabel);
+    box.append(colSel);
 
     const msg = el('div', { cls: 'modal-transfer-msg' });
-    box.appendChild(msg);
+    box.append(msg);
 
     const btnRow = el('div', { cls: 'modal-transfer-btnrow' });
     const cancelB = el('button', { cls: 'btn', type: 'button',
@@ -2176,11 +2198,11 @@ export const Modal = (() => {
     const okB = el('button', { cls: 'btn btn-primary', type: 'button',
                                 text: I18n.t('card.transfer.submit') });
     okB.disabled = true;
-    btnRow.appendChild(cancelB);
-    btnRow.appendChild(okB);
-    box.appendChild(btnRow);
-    wrap.appendChild(box);
-    overlay.appendChild(wrap);
+    btnRow.append(cancelB);
+    btnRow.append(okB);
+    box.append(btnRow);
+    wrap.append(box);
+    overlay.append(wrap);
 
     function closePicker() { wrap.remove(); }
     cancelB.addEventListener('click', closePicker);
@@ -2195,15 +2217,15 @@ export const Modal = (() => {
     );
     boardSel.innerHTML = '';
     if (targets.length === 0) {
-      boardSel.appendChild(el('option', { value: '',
+      boardSel.append(el('option', { value: '',
                                            text: I18n.t('card.transfer.no-targets') }));
       boardSel.disabled = true;
       return;
     }
     boardSel.disabled = false;
-    boardSel.appendChild(el('option', { value: '', text: '—' }));
+    boardSel.append(el('option', { value: '', text: '—' }));
     targets.forEach(b => {
-      boardSel.appendChild(el('option', { value: b.id,
+      boardSel.append(el('option', { value: b.id,
                                            text: b.title || b.name || b.id }));
     });
 
@@ -2229,7 +2251,7 @@ export const Modal = (() => {
       msg.textContent = '';
       const id = boardSel.value;
       if (!id) return;
-      colSel.appendChild(el('option', { value: '',
+      colSel.append(el('option', { value: '',
                                          text: I18n.t('card.transfer.loading-columns') }));
       const r = await plugin.peekBoardColumns(id);
       if (gen !== colGen || boardSel.value !== id) return; /* veraltete Antwort */
@@ -2239,7 +2261,7 @@ export const Modal = (() => {
         return;
       }
       r.columnDefs.forEach(c => {
-        colSel.appendChild(el('option', { value: c.id, text: c.title }));
+        colSel.append(el('option', { value: c.id, text: c.title }));
       });
       /* Default: Titel-Match, sonst erste Spalte. */
       const match = r.columnDefs.find(c => c.title === currentColTitle);
@@ -2507,8 +2529,8 @@ export const Modal = (() => {
     const cardIdLink  = el('a', { cls: 'modal-card-id', id: 'modal-card-id', href: '#' });
     /* Direktklick verhindert Re-Open (würde ungespeicherte Edits verwerfen) — Rechtsklick „Link kopieren" bleibt */
     cardIdLink.addEventListener('click', e => e.preventDefault());
-    titleLeft.appendChild(titleInput);
-    titleLeft.appendChild(cardIdLink);
+    titleLeft.append(titleInput);
+    titleLeft.append(cardIdLink);
 
     /* Schließen-Kreuz oben rechts (#82) */
     const closeBtn = el('button', { cls: 'btn-modal-close', type: 'button', text: '×' });
@@ -2519,11 +2541,11 @@ export const Modal = (() => {
     const deleteBtn   = el('button', { cls: 'btn-card-delete', type: 'button' });
     deleteBtn.setAttribute('aria-label', I18n.t('btn.delete-card'));
     deleteBtn.setAttribute('title', I18n.t('btn.delete-card'));
-    deleteBtn.appendChild(trashIcon(14));
+    deleteBtn.append(trashIcon(14));
 
-    modalHeader.appendChild(titleLeft);
-    modalHeader.appendChild(closeBtn);
-    modal.appendChild(modalHeader);
+    modalHeader.append(titleLeft);
+    modalHeader.append(closeBtn);
+    modal.append(modalHeader);
 
     /* Scrollbarer Body (alles zwischen Header und Footer) */
     const modalBody = el('div', { cls: 'modal-body' });
@@ -2545,7 +2567,7 @@ export const Modal = (() => {
       btn.dataset.tab = tabKey;
       /* Tab-Label als Text-Span (ermöglicht Badge-Kind-Element davor) */
       const labelSpan = el('span', { text: I18n.t(labelKey) });
-      btn.appendChild(labelSpan);
+      btn.append(labelSpan);
       btn.addEventListener('click', () => switchTab(tabKey));
       return btn;
     }
@@ -2557,23 +2579,23 @@ export const Modal = (() => {
     const tabLinks       = makeTabBtn('links',       'tab.links',         'tab-links');
     const tabHistory     = makeTabBtn('history',     'tab.history',       'tab-history');
 
-    tabBar.appendChild(tabDesc);
-    tabBar.appendChild(tabComments);
-    tabBar.appendChild(tabAttachments);
-    tabBar.appendChild(tabAgent);
-    tabBar.appendChild(tabLinks);
-    tabBar.appendChild(tabHistory);
+    tabBar.append(tabDesc);
+    tabBar.append(tabComments);
+    tabBar.append(tabAttachments);
+    tabBar.append(tabAgent);
+    tabBar.append(tabLinks);
+    tabBar.append(tabHistory);
 
     /* ADR-0133 §1: Finding-Tab — nur bei kind:'finding' (open() blendet ein) */
     const tabFinding = makeTabBtn('finding', 'tab.finding', 'tab-finding');
     tabFinding.style.display = 'none';
-    tabBar.appendChild(tabFinding);
+    tabBar.append(tabFinding);
 
     /* #299/ADR-0095: KI-Tab — nur im Server-Build vorhanden (Slim-DCE). */
     if (IS_SERVER_BUILD) {
       const tabLLM = makeTabBtn('llm', 'llm.tab.title', 'tab-llm');
       tabLLM.style.display = 'none'; /* Sichtbarkeit per updateLLMTabVisibility() */
-      tabBar.appendChild(tabLLM);
+      tabBar.append(tabLLM);
     }
 
     /* Arrow-Key-Navigation zwischen Tabs */
@@ -2593,7 +2615,7 @@ export const Modal = (() => {
       }
     });
 
-    modalBody.appendChild(tabBar);
+    modalBody.append(tabBar);
 
     /* ── Tab-Panels ────────────────────────────────────────────── */
 
@@ -2618,12 +2640,12 @@ export const Modal = (() => {
       }
     }, true);
 
-    descSection.appendChild(toolbar);
-    descSection.appendChild(descPane);
-    panelDesc.appendChild(descSection);
+    descSection.append(toolbar);
+    descSection.append(descPane);
+    panelDesc.append(descSection);
     /* Meta-Felder + Flags werden weiter unten gebaut und in panelDesc gehängt (Karte #96).
        Bis dahin: Tab-Panels erst nach modalBody-Aufbau einhängen. */
-    modalBody.appendChild(panelDesc);
+    modalBody.append(panelDesc);
 
     /* Panel: Kommentare */
     const panelComments = el('div', { cls: 'tab-panel', id: 'tab-panel-comments' });
@@ -2640,8 +2662,8 @@ export const Modal = (() => {
     const addBtn       = el('button', { cls: 'btn btn-sm btn-primary',
                                          text: I18n.t('comment.add'), type: 'button' });
 
-    commentForm.appendChild(commentInput);
-    commentForm.appendChild(addBtn);
+    commentForm.append(commentInput);
+    commentForm.append(addBtn);
     /* Karte #678 (ADR-0135): Dateien an den nächsten Kommentar — nur im
        Server-Build; Vorlage ist der Upload-Knopf des Anhänge-Tabs. Zweite
        Zeile des Formular-Rasters (Auswahl | Knopf), damit „Hinzufügen“ der
@@ -2659,9 +2681,9 @@ export const Modal = (() => {
                                       text: I18n.t('comment.dateien') });
       dateiBtn.addEventListener('click', () => dateiInput.click());
       ensureKommentarAnhangStyles();
-      commentForm.appendChild(el('div', { cls: 'comment-files', id: 'comment-files' }));
-      commentForm.appendChild(dateiInput);
-      commentForm.appendChild(dateiBtn);
+      commentForm.append(el('div', { cls: 'comment-files', id: 'comment-files' }));
+      commentForm.append(dateiInput);
+      commentForm.append(dateiBtn);
     }
 
     addBtn.addEventListener('click', () => addComment(commentsList, commentInput));
@@ -2673,10 +2695,10 @@ export const Modal = (() => {
       }
     });
 
-    commentsSection.appendChild(commentsList);
-    commentsSection.appendChild(commentForm);
-    panelComments.appendChild(commentsSection);
-    modalBody.appendChild(panelComments);
+    commentsSection.append(commentsList);
+    commentsSection.append(commentForm);
+    panelComments.append(commentsSection);
+    modalBody.append(panelComments);
 
     /* Panel: Anhänge (ADR-0033) */
     const panelAttachments = el('div', { cls: 'tab-panel', id: 'tab-panel-attachments' });
@@ -2699,13 +2721,13 @@ export const Modal = (() => {
 
     const sizeInfo = el('p', { cls: 'attachments-board-size', id: 'attachments-board-size' });
 
-    attachmentsActions.appendChild(uploadBtn);
-    attachmentsSection.appendChild(attachmentsList);
-    attachmentsSection.appendChild(attachmentsActions);
-    attachmentsSection.appendChild(uploadInput);
-    attachmentsSection.appendChild(sizeInfo);
-    panelAttachments.appendChild(attachmentsSection);
-    modalBody.appendChild(panelAttachments);
+    attachmentsActions.append(uploadBtn);
+    attachmentsSection.append(attachmentsList);
+    attachmentsSection.append(attachmentsActions);
+    attachmentsSection.append(uploadInput);
+    attachmentsSection.append(sizeInfo);
+    panelAttachments.append(attachmentsSection);
+    modalBody.append(panelAttachments);
 
     /* Panel: Agent-Kontext */
     const panelAgent = el('div', { cls: 'tab-panel', id: 'tab-panel-agent' });
@@ -2727,10 +2749,10 @@ export const Modal = (() => {
       }
     }, true);
 
-    agentSection.appendChild(agentToolbar);
-    agentSection.appendChild(agentPane);
-    panelAgent.appendChild(agentSection);
-    modalBody.appendChild(panelAgent);
+    agentSection.append(agentToolbar);
+    agentSection.append(agentPane);
+    panelAgent.append(agentSection);
+    modalBody.append(panelAgent);
 
     /* Panel: Verknüpfungen (ADR-0032) */
     const panelLinks = el('div', { cls: 'tab-panel', id: 'tab-panel-links' });
@@ -2744,10 +2766,10 @@ export const Modal = (() => {
     linksAddBtn.id = 'link-add-btn';
     linksAddBtn.addEventListener('click', () => openLinkPicker());
 
-    linksSection.appendChild(linksList);
-    linksSection.appendChild(linksAddBtn);
-    panelLinks.appendChild(linksSection);
-    modalBody.appendChild(panelLinks);
+    linksSection.append(linksList);
+    linksSection.append(linksAddBtn);
+    panelLinks.append(linksSection);
+    modalBody.append(panelLinks);
 
     /* Panel: Verlauf (ADR-0037) */
     const panelHistory = el('div', { cls: 'tab-panel', id: 'tab-panel-history' });
@@ -2757,9 +2779,9 @@ export const Modal = (() => {
 
     const historySection = el('div', { cls: 'history-section' });
     const historyList    = el('div', { cls: 'history-list', id: 'history-list' });
-    historySection.appendChild(historyList);
-    panelHistory.appendChild(historySection);
-    modalBody.appendChild(panelHistory);
+    historySection.append(historyList);
+    panelHistory.append(historySection);
+    modalBody.append(panelHistory);
 
     /* Panel: Finding (ADR-0133 §1) — feste Felder, Auswahllisten statt Freitext */
     const panelFinding = el('div', { cls: 'tab-panel', id: 'tab-panel-finding' });
@@ -2771,24 +2793,24 @@ export const Modal = (() => {
      ['status', FINDING_STATUS, v => v]].forEach(([k, liste, text]) => {
       const sel = el('select', { id: 'modal-finding-' + k });
       liste.forEach(v => sel.appendChild(el('option', { value: v, text: text(v) })));
-      panelFinding.appendChild(field(I18n.t('finding.' + (k === 'prioritaet' ? 'prio' : k)), sel, 'modal-finding-' + k));
+      panelFinding.append(field(I18n.t('finding.' + (k === 'prioritaet' ? 'prio' : k)), sel, 'modal-finding-' + k));
     });
     ['beleg', 'lehre'].forEach(k => {
       const ta = el('textarea', { id: 'modal-finding-' + k, rows: '3' });
-      panelFinding.appendChild(field(I18n.t('finding.' + k), ta, 'modal-finding-' + k));
+      panelFinding.append(field(I18n.t('finding.' + k), ta, 'modal-finding-' + k));
     });
-    modalBody.appendChild(panelFinding);
+    modalBody.append(panelFinding);
 
     /* Panel: KI-Tab (#299/ADR-0095) — nur Server-Build (Slim-DCE). */
     if (IS_SERVER_BUILD && LLMTab) {
-      modalBody.appendChild(LLMTab.build());
+      modalBody.append(LLMTab.build());
     }
 
     /* ── Meta-Felder (immer sichtbar, unterhalb der Tabs) ───────── */
 
     const prioritySel = el('select', { id: 'modal-priority' });
     [['niedrig', 'card.prio.low'], ['mittel', 'card.prio.medium'], ['hoch', 'card.prio.high']].forEach(([v, key]) => {
-      prioritySel.appendChild(el('option', { value: v, text: I18n.t(key) }));
+      prioritySel.append(el('option', { value: v, text: I18n.t(key) }));
     });
 
     /* Owner-Dropdown */
@@ -2833,13 +2855,13 @@ export const Modal = (() => {
     };
     labelNeu.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); labelUebernehmen(); } });
     labelNeu.addEventListener('blur', labelUebernehmen);
-    labelBox.appendChild(labelNeu);
+    labelBox.append(labelNeu);
 
     /* Komplexität-Dropdown */
     const complexitySel = el('select', { id: 'modal-complexity' });
     [['', 'card.complexity.none'], ['einfach', 'card.complexity.simple'],
      ['mittel', 'card.complexity.medium'], ['hoch', 'card.complexity.high']].forEach(([v, key]) => {
-      complexitySel.appendChild(el('option', { value: v, text: I18n.t(key) }));
+      complexitySel.append(el('option', { value: v, text: I18n.t(key) }));
     });
 
     /* Aufwand-Zahlenfeld */
@@ -2859,9 +2881,9 @@ export const Modal = (() => {
     /* Karte #817: eine Zeile „Bearbeiter“ (Owner-Chip + Beteiligte). */
     const metaRow = el('div', { cls: 'modal-meta-row' });
     const bearbeiterFeld = field(I18n.t('card.bearbeiter'), assigneeBox, 'modal-owner');
-    bearbeiterFeld.appendChild(assigneesSel);
-    metaRow.appendChild(bearbeiterFeld);
-    panelDesc.appendChild(metaRow);
+    bearbeiterFeld.append(assigneesSel);
+    metaRow.append(bearbeiterFeld);
+    panelDesc.append(metaRow);
 
     /* Karte #606 (ADR-0130 §1): Übernahme — wer hält die Karte, bis wann.
        Aufheben ist ein bewusster Eingriff in die Arbeit einer anderen Sitzung:
@@ -2907,10 +2929,10 @@ export const Modal = (() => {
           },
         });
       });
-      claimRow.appendChild(claimText);
-      claimRow.appendChild(claimGrund);
-      claimRow.appendChild(claimBtn);
-      panelDesc.appendChild(claimRow);
+      claimRow.append(claimText);
+      claimRow.append(claimGrund);
+      claimRow.append(claimBtn);
+      panelDesc.append(claimRow);
     }
 
     /* #307/ADR-0102: Projekt-Dropdown — nur im Server-Build vorhanden.
@@ -2921,24 +2943,24 @@ export const Modal = (() => {
     if (IS_SERVER_BUILD) {
       projectSel = el('select', { id: 'modal-project' });
       projectRow = el('div', { cls: 'modal-meta-row', id: 'modal-meta-row-project' });
-      projectRow.appendChild(field(I18n.t('card.project'), projectSel, 'modal-project'));
+      projectRow.append(field(I18n.t('card.project'), projectSel, 'modal-project'));
       projectRow.style.display = 'none'; /* erst sichtbar, wenn Toggle + Projekte vorhanden */
-      panelDesc.appendChild(projectRow);
+      panelDesc.append(projectRow);
     }
 
     /* Karte #817: Priorität, Komplexität, Aufwand in einer Zeile. */
     const metaRow2 = el('div', { cls: 'modal-meta-row' });
-    metaRow2.appendChild(field(I18n.t('card.priority'),   prioritySel,   'modal-priority'));
-    metaRow2.appendChild(field(I18n.t('card.complexity'), complexitySel, 'modal-complexity'));
+    metaRow2.append(field(I18n.t('card.priority'),   prioritySel,   'modal-priority'));
+    metaRow2.append(field(I18n.t('card.complexity'), complexitySel, 'modal-complexity'));
     const effortFeld = field(I18n.t('card.effort'),     effortInput,   'modal-effort');
     /* F-1967: sichtbarer Hinweis auf einen fremden Altwert (Platzhalter allein
        ist kontrastarm und für Screenreader unzuverlässig). */
     const effortHinweis = el('div', { id: 'modal-effort-hint' });
     effortHinweis.hidden = true;
     effortHinweis.style.cssText = 'font-size:.8em;opacity:.85;margin-top:2px';
-    effortFeld.appendChild(effortHinweis);
-    metaRow2.appendChild(effortFeld);
-    panelDesc.appendChild(metaRow2);
+    effortFeld.append(effortHinweis);
+    metaRow2.append(effortFeld);
+    panelDesc.append(metaRow2);
 
     /* ADR-0034: Datumsfelder */
     const dueDateInput   = el('input', { type: 'date', id: 'modal-due-date' });
@@ -2951,13 +2973,13 @@ export const Modal = (() => {
     const startTimeInput = el('input', { type: 'time', id: 'modal-start-time', 'aria-label': `${I18n.t('card.start-date')}: ${I18n.t('card.time')}` });
     const datumMitZeit = (d, t) => {
       const w = el('div', { cls: 'modal-date-time' });
-      w.appendChild(d); w.appendChild(t);
+      w.append(d); w.append(t);
       d.addEventListener('input', () => { t.disabled = !d.value; });
       return w;
     };
     const metaRow3 = el('div', { cls: 'modal-meta-row', id: 'modal-meta-row-dates' });
-    metaRow3.appendChild(field(I18n.t('card.due-date'),   datumMitZeit(dueDateInput,   dueTimeInput),   'modal-due-date'));
-    metaRow3.appendChild(field(I18n.t('card.start-date'), datumMitZeit(startDateInput, startTimeInput), 'modal-start-date'));
+    metaRow3.append(field(I18n.t('card.due-date'),   datumMitZeit(dueDateInput,   dueTimeInput),   'modal-due-date'));
+    metaRow3.append(field(I18n.t('card.start-date'), datumMitZeit(startDateInput, startTimeInput), 'modal-start-date'));
 
     /* Karte #817: Termine (Datum, Uhrzeit, Wiederholung) in einer
        einklappbaren Sektion. Eingeklappt heißt nur verborgen — die Felder
@@ -2969,25 +2991,25 @@ export const Modal = (() => {
     termineKopf.addEventListener('click', () => { try { localStorage.setItem(TERMINE_KEY, termine.open ? '0' : '1'); } catch {} });
     termine.addEventListener('change', zeigeTermine);
     termine.append(termineKopf, metaRow3);
-    panelDesc.appendChild(termine);
+    panelDesc.append(termine);
 
     /* ADR-0041: Recurrence-Editor */
     const recurrenceRow = el('div', { cls: 'modal-meta-row modal-recurrence-row', id: 'modal-recurrence-row' });
     const recurrenceSel = el('select', { id: 'modal-recurrence-interval' });
     [['', 'recurrence.off'], ['daily', 'recurrence.daily'],
      ['weekly', 'recurrence.weekly'], ['monthly', 'recurrence.monthly']].forEach(([v, key]) => {
-      recurrenceSel.appendChild(el('option', { value: v, text: I18n.t(key) }));
+      recurrenceSel.append(el('option', { value: v, text: I18n.t(key) }));
     });
-    recurrenceRow.appendChild(field(I18n.t('recurrence.title'), recurrenceSel, 'modal-recurrence-interval'));
+    recurrenceRow.append(field(I18n.t('recurrence.title'), recurrenceSel, 'modal-recurrence-interval'));
 
     /* Optionales Tages-Feld — Sichtbarkeit abhängig vom gewählten Intervall */
     const recurrenceDayWrap = el('div', { cls: 'modal-field', id: 'modal-recurrence-day-wrap' });
     recurrenceDayWrap.style.display = 'none';
     const recurrenceDayInput = el('input', { type: 'number', id: 'modal-recurrence-day', min: '0', max: '31', step: '1' });
     const recurrenceDayLabel = el('label', { text: I18n.t('recurrence.day-of-week'), for: 'modal-recurrence-day' });
-    recurrenceDayWrap.appendChild(recurrenceDayLabel);
-    recurrenceDayWrap.appendChild(recurrenceDayInput);
-    recurrenceRow.appendChild(recurrenceDayWrap);
+    recurrenceDayWrap.append(recurrenceDayLabel);
+    recurrenceDayWrap.append(recurrenceDayInput);
+    recurrenceRow.append(recurrenceDayWrap);
 
     function updateRecurrenceDayVisibility() {
       const interval = recurrenceSel.value;
@@ -3000,11 +3022,11 @@ export const Modal = (() => {
       recurrenceDayInput.max  = interval === 'monthly' ? '31' : '6';
     }
     recurrenceSel.addEventListener('change', updateRecurrenceDayVisibility);
-    termine.appendChild(recurrenceRow);
+    termine.append(recurrenceRow);
 
     const labelsFeld = field(I18n.t('card.labels'), labelBox, 'modal-label-neu');
-    labelsFeld.appendChild(labelsInput);
-    panelDesc.appendChild(labelsFeld);
+    labelsFeld.append(labelsInput);
+    panelDesc.append(labelsFeld);
 
     /* Flags: QA · Kritisch · Blockiert — Karte #817: als Umschalt-Pillen
        (CSS .flag-row) oben im Details-Tab, vor der Beschreibung. */
@@ -3012,8 +3034,8 @@ export const Modal = (() => {
     function addFlag(id, key) {
       const cb  = el('input', { type: 'checkbox', id, cls: 'qa-checkbox' });
       const lbl = el('label', { cls: 'label', text: I18n.t(key), for: id });
-      flagRow.appendChild(cb);
-      flagRow.appendChild(lbl);
+      flagRow.append(cb);
+      flagRow.append(lbl);
     }
     addFlag('modal-qa',       'card.qa');
     addFlag('modal-critical', 'card.critical');
@@ -3039,28 +3061,28 @@ export const Modal = (() => {
         cb.checked = true;
         saveAndClose();
       });
-      flagRow.appendChild(zurueck);
+      flagRow.append(zurueck);
     }
     panelDesc.prepend(flagRow);
 
-    modal.appendChild(modalBody);
+    modal.append(modalBody);
 
     /* Aktionen — immer unten sichtbar; Papierkorb links (#82), Cancel/Save rechts */
     const actions   = el('div', { cls: 'modal-actions' });
     /* Papierkorb-Slot links + Archivieren-Button (Karte #60) */
     const actionsLeft = el('div', { cls: 'modal-actions-left' });
-    actionsLeft.appendChild(deleteBtn);
+    actionsLeft.append(deleteBtn);
 
     /* Karte #60: Archivieren-Button — nur in col-erledigt sichtbar */
     const archiveBtn = el('button', { cls: 'btn btn-sm btn-archive', type: 'button' });
     archiveBtn.id = 'modal-archive-btn';
-    actionsLeft.appendChild(archiveBtn);
+    actionsLeft.append(archiveBtn);
 
     /* ADR-0040: „Als Template speichern"-Button (Karte #65) */
     const saveAsTplBtn = el('button', { cls: 'btn btn-sm', type: 'button',
                                          text: I18n.t('template.save-as'), id: 'modal-save-as-template-btn' });
     saveAsTplBtn.title = I18n.t('template.save-as');
-    actionsLeft.appendChild(saveAsTplBtn);
+    actionsLeft.append(saveAsTplBtn);
 
     /* #294/ADR-0092: Spam-Button (nur kind:service-Board + Server-Build).
        Toggle „🚫 Als Spam markieren" ↔ „Kein Spam" je nach Karten-Spalte. */
@@ -3068,7 +3090,7 @@ export const Modal = (() => {
     if (IS_SERVER_BUILD) {
       spamBtn = el('button', { cls: 'btn btn-sm', type: 'button', id: 'modal-spam-btn' });
       spamBtn.style.display = 'none';
-      actionsLeft.appendChild(spamBtn);
+      actionsLeft.append(spamBtn);
     }
 
     /* #296: Cross-Board-Transfer-Button (nur Server-Build + Server-Modus +
@@ -3079,7 +3101,7 @@ export const Modal = (() => {
                                     text: I18n.t('card.transfer.action'),
                                     id: 'modal-transfer-btn' });
       transferBtn.style.display = 'none';
-      actionsLeft.appendChild(transferBtn);
+      actionsLeft.append(transferBtn);
     }
 
     /* #672/ADR-0133 §7: „In Open WebUI weiterbearbeiten“ — nur Server-Build;
@@ -3091,7 +3113,7 @@ export const Modal = (() => {
                                id: 'modal-owui-btn' });
       owuiBtn.title = I18n.t('card.owui.title');
       owuiBtn.style.display = 'none';
-      actionsLeft.appendChild(owuiBtn);
+      actionsLeft.append(owuiBtn);
     }
 
     /* Karte #685 (ADR-0134 §3): „Extern bearbeiten“ — nur Server-Build;
@@ -3101,7 +3123,7 @@ export const Modal = (() => {
     if (IS_SERVER_BUILD && SchleuseAuszug) {
       schleuseBtn = el('button', { cls: 'btn btn-sm', type: 'button', id: 'modal-schleuse-btn' });
       schleuseBtn.style.display = 'none';
-      actionsLeft.appendChild(schleuseBtn);
+      actionsLeft.append(schleuseBtn);
     }
 
     /* Karte #292: Export-Submenü (Drucken / Markdown / E-Mail) */
@@ -3117,23 +3139,23 @@ export const Modal = (() => {
                                      text: I18n.t('card.export.md'), id: 'modal-export-md' });
     const btnEmail = el('button', { cls: 'btn btn-sm', type: 'button',
                                      text: I18n.t('card.export.email'), id: 'modal-export-email' });
-    exportMenu.appendChild(btnPrint);
-    exportMenu.appendChild(btnMd);
-    exportMenu.appendChild(btnEmail);
-    exportWrap.appendChild(exportBtn);
-    exportWrap.appendChild(exportMenu);
-    actionsLeft.appendChild(exportWrap);
+    exportMenu.append(btnPrint);
+    exportMenu.append(btnMd);
+    exportMenu.append(btnEmail);
+    exportWrap.append(exportBtn);
+    exportWrap.append(exportMenu);
+    actionsLeft.append(exportWrap);
 
     const right     = el('div', { cls: 'modal-actions-right' });
     const cancelBtn = el('button', { cls: 'btn btn-modal-cancel', text: I18n.t('btn.cancel'), type: 'button' });
     const saveBtn   = el('button', { cls: 'btn btn-primary', text: I18n.t('btn.save-card'), type: 'button' });
-    right.appendChild(cancelBtn);
-    right.appendChild(saveBtn);
-    actions.appendChild(actionsLeft);
-    actions.appendChild(right);
-    modal.appendChild(actions);
+    right.append(cancelBtn);
+    right.append(saveBtn);
+    actions.append(actionsLeft);
+    actions.append(right);
+    modal.append(actions);
 
-    ov.appendChild(modal);
+    ov.append(modal);
 
     /* Focus-Trap */
     modal.addEventListener('keydown', (e) => {
@@ -3271,7 +3293,7 @@ export const Modal = (() => {
            dauerhafte Live-Region (showDropOverlay); das Overlay selbst ist
            nur Optik. */
         dropOverlay.setAttribute('aria-hidden', 'true');
-        modal.appendChild(dropOverlay);
+        modal.append(dropOverlay);
       }
       return dropOverlay;
     }
@@ -3329,14 +3351,14 @@ export const Modal = (() => {
   function fuelleFesteOwnerOptionen(ownerSel) {
     ownerSel.innerHTML = '';
     delete ownerSel.dataset.bearbeiterServer;
-    ownerSel.appendChild(el('option', { value: '', text: I18n.t('card.owner.unassigned') }));
+    ownerSel.append(el('option', { value: '', text: I18n.t('card.owner.unassigned') }));
     const userOpt = el('option', { value: Config.get('userName') || 'User',
                                     text:  Config.get('userName') || 'User' });
     userOpt.dataset.user = '1'; /* Marker zum dynamischen Update in open() */
-    ownerSel.appendChild(userOpt);
+    ownerSel.append(userOpt);
     /* Karte #817: dieselbe Liste wie die Assignee-Kandidaten (eine Quelle). */
     CLAUDE_MODELLE.forEach(v => {
-      ownerSel.appendChild(el('option', { value: v, text: v === 'Claude' ? I18n.t('card.owner.claude-any') : v }));
+      ownerSel.append(el('option', { value: v, text: v === 'Claude' ? I18n.t('card.owner.claude-any') : v }));
     });
   }
 
@@ -3397,7 +3419,7 @@ export const Modal = (() => {
         const xs = box.querySelectorAll('.chip-x');
         (xs[Math.min(i, xs.length - 1)] || box.lastChild).focus();
       });
-      c.appendChild(x);
+      c.append(x);
       box.insertBefore(c, box.lastChild);
     });
     sperreNachNeuaufbau();
@@ -3416,7 +3438,7 @@ export const Modal = (() => {
     zeichneChips(box, an.map(o => o.text), i => { an[i].selected = false; meldeAenderung(sel); });
     const plus = box.lastChild;
     plus.innerHTML = '<option value="">+';
-    alle.forEach(o => { if (!o.selected) plus.appendChild(el('option', { value: o.value, text: o.text })); });
+    alle.forEach(o => { if (!o.selected) plus.append(el('option', { value: o.value, text: o.text })); });
   }
 
   /** Kopf der Termine-Sektion: „Termine · Fällig am 14.10. 09:00 · Wöchentlich“.
@@ -3457,16 +3479,16 @@ export const Modal = (() => {
       werteClaude.forEach(w => {
         const opt = el('option', { value: w, text: w });
         if (markiert?.(w)) opt.selected = true;
-        g.appendChild(opt);
+        g.append(opt);
       });
-      sel.appendChild(g);
+      sel.append(g);
     };
     if (ownerSel) {
       const extra = [];
       [card.owner, ownerWert].forEach(w => { if (w && !gruppiert(w) && !extra.includes(w)) extra.push(w); });
       ownerSel.innerHTML = '';
       ownerSel.dataset.bearbeiterServer = '1';
-      ownerSel.appendChild(el('option', { value: '', text: I18n.t('card.owner.unassigned') }));
+      ownerSel.append(el('option', { value: '', text: I18n.t('card.owner.unassigned') }));
       namen.forEach(w => ownerSel.appendChild(el('option', { value: w, text: w })));
       gruppeEinhaengen(ownerSel, claude.filter(w => !namen.includes(w)));
       extra.forEach(w => ownerSel.appendChild(el('option', { value: w, text: w })));
@@ -3479,13 +3501,13 @@ export const Modal = (() => {
       namen.forEach(w => {
         const opt = el('option', { value: w, text: w });
         if (gewaehlt.includes(w)) opt.selected = true;
-        assigneesSel.appendChild(opt);
+        assigneesSel.append(opt);
       });
       gruppeEinhaengen(assigneesSel, claude.filter(w => !namen.includes(w)), w => gewaehlt.includes(w));
       extra.forEach(w => {
         const opt = el('option', { value: w, text: w });
         if (gewaehlt.includes(w)) opt.selected = true;
-        assigneesSel.appendChild(opt);
+        assigneesSel.append(opt);
       });
     }
     if (ownerSel) updateTabVisibility(ownerSel.value);
@@ -3554,7 +3576,7 @@ export const Modal = (() => {
        der Stapel-Guard der Shell trat zurück („ich bin nicht oberstes") und
        der Existenz-Guard hier ebenfalls („ein anderes Overlay ist offen") —
        ESC schloss gar nichts. */
-    document.body.appendChild(overlay);
+    document.body.append(overlay);
 
     const cardIdLink = overlay.querySelector('#modal-card-id');
     if (cardIdLink) {
@@ -3638,7 +3660,7 @@ export const Modal = (() => {
       if (ownerText && ![...ownerSel.options].some(o => o.value === ownerText)) {
         const extra = el('option', { value: ownerText, text: ownerText });
         extra.dataset.ownerExtra = '1';
-        ownerSel.appendChild(extra);
+        ownerSel.append(extra);
       }
       ownerSel.value = ownerText;
     }
@@ -3670,7 +3692,7 @@ export const Modal = (() => {
         candidates.forEach(name => {
           const opt = el('option', { value: name, text: name });
           if (existing.includes(name)) opt.selected = true;
-          assigneesSel.appendChild(opt);
+          assigneesSel.append(opt);
         });
       }
     }
@@ -3721,7 +3743,7 @@ export const Modal = (() => {
             pSel.innerHTML = '';
             /* "Kein Projekt" als erste Option */
             const noneOpt = el('option', { value: '', text: I18n.t('card.project-none') });
-            pSel.appendChild(noneOpt);
+            pSel.append(noneOpt);
             const projects = (projRes.ok && Array.isArray(projRes.body))
               ? projRes.body.filter(p => p.active !== false) : [];
             if (clientsEnabled && Array.isArray(clientRes.body)) {
@@ -3741,15 +3763,15 @@ export const Modal = (() => {
                 og.setAttribute('label', label);
                 list.forEach(p => {
                   const opt = el('option', { value: p.id, text: p.name });
-                  og.appendChild(opt);
+                  og.append(opt);
                 });
-                pSel.appendChild(og);
+                pSel.append(og);
               }
             } else {
               /* Flache Liste. */
               projects.forEach(p => {
                 const opt = el('option', { value: p.id, text: p.name });
-                pSel.appendChild(opt);
+                pSel.append(opt);
               });
             }
             /* M-2: Eine project_id, die unter den (aktiven) Projekten fehlt, bleibt
@@ -3761,7 +3783,7 @@ export const Modal = (() => {
               const fremd = el('option', { value: pid, text: bekannt
                 ? I18n.t('card.project-inaktiv', bekannt.name || pid)
                 : I18n.t('card.project-unbekannt', pid) });
-              pSel.appendChild(fremd);
+              pSel.append(fremd);
             }
             pSel.value = pid;
             pSel.dataset.fertig = '1';
@@ -3989,7 +4011,7 @@ export const Modal = (() => {
         const st = document.createElement('style');
         st.id = 'anhang-sperr-hinweis-stil';
         st.textContent = '.anhang-sperr-hinweis{grid-column:1/-1;margin:4px 0;font-size:12px;color:var(--text-muted)}';
-        document.head.appendChild(st);
+        document.head.append(st);
       }
       ['.attachments-actions', '.comment-form'].forEach(sel => {
         const ziel = overlay.querySelector(sel);
@@ -3998,7 +4020,7 @@ export const Modal = (() => {
         h.className = 'anhang-sperr-hinweis';
         h.setAttribute('role', 'note');
         h.textContent = I18n.t('attachment.spiegel-gesperrt');
-        ziel.appendChild(h);
+        ziel.append(h);
       });
     }
   }
@@ -4594,7 +4616,7 @@ export const Modal = (() => {
     if (typeof wert === 'string' && bekannt.has(wert)) { sel.value = wert; return; }
     const opt = el('option', { value: FREMD, text: I18n.t('card.fremdwert', String(wert)) });
     opt.dataset.fremd = '1';
-    sel.appendChild(opt);
+    sel.append(opt);
     sel.dataset.altwert = JSON.stringify(wert);
     sel.value = FREMD;
   }

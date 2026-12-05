@@ -9,6 +9,10 @@ package llm
 // Determinismus ist Pflicht: gleiche Eingabe → gleicher Output (kein
 // Time-Now, kein Map-Iteration-Random-Order). Erleichtert Bit-stabile Tests
 // und reproduzierbare LLM-Calls.
+//
+// Ausnahme (F-3143): Enthält die Karte Mail-Inhalt, steht er im
+// Fremddaten-Rahmen, dessen Kennung ohne PromptOptions.FremddatenKennung pro
+// Aufruf frisch gezogen wird. Karten ohne Mail-Inhalt sind davon unberührt.
 
 import (
 	"fmt"
@@ -32,6 +36,10 @@ type RefSummary struct {
 	DisplayID int // optional; 0 → weglassen, nur Titel
 	Title     string
 	Snippet   string // ggf. gekürzt; siehe TruncateSnippet
+	// AusMail: Die Zielkarte stammt aus dem Mail-Ingest (IstMailKarte).
+	// Titel (Betreff) und Auszug sind dann Fremdtext und stehen im Prompt nur
+	// im Fremddaten-Rahmen (F-3165, wie F-3143/F-3147).
+	AusMail bool
 }
 
 // MaxRefSnippetLen — siehe ADR-0095 §2. 200 Zeichen reicht für „Worum geht's"
@@ -59,6 +67,58 @@ type PromptOptions struct {
 	// Standardmäßig aus, damit der Prompt jedes gewöhnlichen Sends
 	// unverändert bleibt: Die ids kosten Tokens und helfen dort niemandem.
 	MitKartenIDs bool
+
+	// FremddatenKennung ist die Kennung für den Fremddaten-Rahmen um
+	// Mail-Inhalte (F-3143). Leer = beim Bau frisch ziehen
+	// (NeueFremddatenKennung); Tests geben eine feste vor, damit der Prompt
+	// vergleichbar bleibt.
+	FremddatenKennung string
+
+	// ohneMailRahmen schaltet den Rahmen um Mail-Inhalte ab. Nur für
+	// BuildFetchedCard: Dort wird die ganze Karte gerahmt, ein innerer Rahmen
+	// würde vom äußeren als Manipulationsversuch gemeldet.
+	ohneMailRahmen bool
+}
+
+// IstMailKarte erkennt eine Karte aus dem Mail-Ingest (F-3178). Merkmal ist,
+// dass der Schlüssel senderEmail oder messageId vorhanden ist — gleich mit
+// welchem Wert. CreateCardInServiceBoard (server/mail/cardops.go) legt beide
+// immer an, auch leer: Ein ungültiger From wird seit F-3130 zu "", eine
+// ungültige Message-ID ebenso, und der Browser leert ungewöhnliche Adressen
+// (src/storage.js migrateMailFields) und schickt den Stand zurück. Am Wert von
+// senderEmail lässt sich die Herkunft deshalb nicht festmachen; an einem
+// Schlüssel, den nur der Ingest schreibt, schon. Bestehende Mail-Karten
+// tragen ihn bereits, eine Migration ist nicht nötig.
+func IstMailKarte(card map[string]any) bool {
+	if card == nil {
+		return false
+	}
+	_, mitAbsender := card["senderEmail"]
+	_, mitMessageID := card["messageId"]
+	return mitAbsender || mitMessageID
+}
+
+// istMailAutor erkennt Kommentare aus dem Mail-Ingest: AddCommentToCard
+// (server/mail/cardops.go) setzt den Autor auf „📬 <Adresse>“.
+func istMailAutor(author string) bool {
+	return strings.HasPrefix(author, "📬")
+}
+
+// mailRahmen liefert die Rahmen-Funktion für Mail-Inhalte dieses Prompts
+// (F-3143) oder nil, wenn nicht gerahmt wird. Die Kennung wird höchstens
+// einmal pro Prompt gezogen und nur, wenn tatsächlich Mail-Inhalt vorkommt —
+// Karten ohne Mail-Bezug bleiben bitgleich (Determinismus, s. Dateikopf).
+func mailRahmen(opts PromptOptions) func(string) string {
+	if opts.ohneMailRahmen {
+		return nil
+	}
+	kennung := opts.FremddatenKennung
+	return func(inhalt string) string {
+		if kennung == "" {
+			kennung = NeueFremddatenKennung()
+		}
+		return RahmeFremddaten(inhalt, kennung)
+	}
 }
 
 // BuildPrompt baut den User-Prompt für den LLM-Send (#299, ADR-0095 §2).
@@ -82,32 +142,53 @@ func BuildPrompt(card map[string]any, includeFields []string, refsByID map[strin
 // BuildPromptOpts ist BuildPrompt mit Zusätzen. Siehe PromptOptions.
 func BuildPromptOpts(card map[string]any, includeFields []string, refsByID map[string]RefSummary, opts PromptOptions) string {
 	selected := normalizeFields(includeFields)
+	// F-3143: Mail-Inhalte (Beschreibung einer per Mail entstandenen Karte,
+	// Kommentare mit Autor „📬 …“) bestimmt ein Fremder, der nur die
+	// Postfach-Adresse kennt. Sie gehen im selben Fremddaten-Rahmen in den
+	// Prompt wie nachgeladene Karten (F-856).
+	rahme := mailRahmen(opts)
+	// F-3178: Herkunft am Schlüssel, nicht am Wert von senderEmail.
+	ausMail := IstMailKarte(card)
 
 	var sb strings.Builder
 
 	// Header: # Karte #<displayId>: <title>
-	header := buildHeader(card)
+	// F-3147: Bei Mail-Karten ist auch der Titel Fremdtext (Betreff) und steht
+	// nur im Rahmen; die Kopfzeile bleibt neutral. Ohne Rahmen (rahme == nil)
+	// und bei Karten ohne Mail bleibt alles bitgleich.
+	titelGerahmt := ausMail && rahme != nil
+	header := buildHeader(card, titelGerahmt)
 	if header != "" {
 		sb.WriteString(header)
 		sb.WriteString("\n\n")
+	}
+	if titelGerahmt {
+		sb.WriteString("## Titel\n\n")
+		sb.WriteString(rahme(kartenTitel(card)))
+		sb.WriteString("\n")
 	}
 
 	if selected["description"] {
 		if desc := asString(card["description"]); strings.TrimSpace(desc) != "" {
 			sb.WriteString("## Beschreibung\n\n")
-			sb.WriteString(strings.TrimRight(desc, "\n"))
-			sb.WriteString("\n\n")
+			if ausMail && rahme != nil {
+				sb.WriteString(rahme(desc))
+				sb.WriteString("\n")
+			} else {
+				sb.WriteString(strings.TrimRight(desc, "\n"))
+				sb.WriteString("\n\n")
+			}
 		}
 	}
 
 	if selected["comments"] {
-		if section := buildCommentsSection(card); section != "" {
+		if section := buildCommentsSection(card, rahme); section != "" {
 			sb.WriteString(section)
 		}
 	}
 
 	if selected["links"] {
-		if section := buildLinksSection(card, refsByID, opts.MitKartenIDs); section != "" {
+		if section := buildLinksSection(card, refsByID, opts.MitKartenIDs, rahme); section != "" {
 			sb.WriteString(section)
 		}
 	}
@@ -160,18 +241,34 @@ func asFloat(v any) (float64, bool) {
 	return 0, false
 }
 
-func buildHeader(card map[string]any) string {
+func kartenTitel(card map[string]any) string {
 	title := strings.TrimSpace(asString(card["title"]))
 	if title == "" {
 		title = "(ohne Titel)"
 	}
+	return title
+}
+
+// buildHeader: mail == true (F-3147) lässt den Titel weg; er steht dann im
+// Fremddaten-Rahmen.
+func buildHeader(card map[string]any, mail bool) string {
+	if mail {
+		if id, ok := asFloat(card["displayId"]); ok && id > 0 {
+			return fmt.Sprintf("# Karte #%d (Mail)", int(id))
+		}
+		return "# Karte (Mail)"
+	}
+	title := kartenTitel(card)
 	if id, ok := asFloat(card["displayId"]); ok && id > 0 {
 		return fmt.Sprintf("# Karte #%d: %s", int(id), title)
 	}
 	return "# Karte: " + title
 }
 
-func buildCommentsSection(card map[string]any) string {
+// buildCommentsSection serialisiert die Kommentare. rahme != nil: Kommentare
+// mit Mail-Autor stehen als eigener, gerahmter Block unter ihrer Kopfzeile
+// (F-3143) — ohne Einrückung, weil der Endmarker als ganze Zeile gilt.
+func buildCommentsSection(card map[string]any, rahme func(string) string) string {
 	arr, ok := card["comments"].([]any)
 	if !ok || len(arr) == 0 {
 		return ""
@@ -201,6 +298,12 @@ func buildCommentsSection(card map[string]any) string {
 			sb.WriteString(author)
 		}
 		sb.WriteString("]: ")
+		if rahme != nil && istMailAutor(author) {
+			sb.WriteString("(Inhalt einer eingegangenen Mail)\n\n")
+			sb.WriteString(rahme(text))
+			sb.WriteString("\n")
+			continue
+		}
 		// Mehrzeilen-Kommentare einrücken, damit der Listen-Bullet korrekt parst.
 		text = strings.ReplaceAll(text, "\n", "\n  ")
 		sb.WriteString(text)
@@ -210,7 +313,7 @@ func buildCommentsSection(card map[string]any) string {
 	return sb.String()
 }
 
-func buildLinksSection(card map[string]any, refsByID map[string]RefSummary, mitIDs bool) string {
+func buildLinksSection(card map[string]any, refsByID map[string]RefSummary, mitIDs bool, rahme func(string) string) string {
 	arr, ok := card["links"].([]any)
 	if !ok || len(arr) == 0 {
 		return ""
@@ -254,6 +357,30 @@ func buildLinksSection(card map[string]any, refsByID map[string]RefSummary, mitI
 		sb.WriteString("- ")
 		sb.WriteString(row.Type)
 		sb.WriteString(": ")
+		if ref.AusMail && rahme != nil {
+			// F-3165: Zeile neutral, Betreff und Auszug im Rahmen (eine Rahmen-
+			// Einheit je Mail-Karte, dieselbe Funktion wie F-3143/F-3147).
+			if ref.DisplayID > 0 {
+				sb.WriteString(fmt.Sprintf("#%d ", ref.DisplayID))
+			}
+			sb.WriteString("(Mail)")
+			if mitIDs {
+				sb.WriteString(" (id: ")
+				sb.WriteString(row.TargetID)
+				sb.WriteString(")")
+			}
+			sb.WriteString("\n")
+			inhalt := strings.TrimSpace(ref.Title)
+			if inhalt == "" {
+				inhalt = "(ohne Titel)"
+			}
+			if snippet := strings.TrimSpace(ref.Snippet); snippet != "" {
+				inhalt += "\n\n" + TruncateSnippet(snippet)
+			}
+			sb.WriteString(rahme(inhalt))
+			sb.WriteString("\n")
+			continue
+		}
 		if ref.DisplayID > 0 {
 			sb.WriteString(fmt.Sprintf("#%d ", ref.DisplayID))
 		}

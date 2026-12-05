@@ -73,8 +73,12 @@ const DE = {
   /* F-856: Platzhalter für externe Bild-Ziele (ADR-0122). Der Host steht
      bewusst drin — er ist die Information, an der der Nutzer entscheidet. */
   'md.ext-img':       (host) => host
-    ? `🚫 Externes Bild von ${host} — nicht geladen. Klicken zum Laden.`
-    : '🚫 Externes Bild — nicht geladen. Klicken zum Laden.',
+    ? `🚫 Externes Bild von ${host} — nicht geladen. Klicken öffnet es in neuem Tab.`
+    : '🚫 Externes Bild — nicht geladen. Klicken öffnet es in neuem Tab.',
+  /* F-3181: Ziel nicht ladbar (kein Link-Verhalten, kein Klick-Versprechen) */
+  'md.ext-img-tot':   (host) => host
+    ? `🚫 Externes Bild von ${host} — nicht geladen.`
+    : '🚫 Externes Bild — nicht geladen.',
   /* ADR-0076: expliziter Edit-Einstieg für die Beschreibung */
   'md.edit-toggle':   '✏',
   'md.edit-hint':     'Bearbeiten (Doppelklick)',
@@ -154,6 +158,21 @@ const DE = {
   'config.accent.green':    'Grün',
   'config.accent.violet':   'Violett',
   'config.accent.graphite': 'Graphit',
+  'config.theme-file':         'Theme-Datei',
+  'config.theme-file.load':    'Laden…',
+  'config.theme-file.reset':   'Zurücksetzen',
+  'config.project-theme':      'Projekt-Theme verwenden (aboard-theme.json)',
+  'config.theme-file.none':    'Keine Theme-Datei geladen.',
+  'config.theme-file.active':  'Theme-Datei aktiv.',
+  'config.theme-file.project': 'Theme aus dem Projektordner (aboard-theme.json) aktiv.',
+  'theme.err':         (k, grund) => `Theme-Datei abgelehnt${k ? ` — „${k}“` : ''}: ${grund}. Nichts wurde geändert.`,
+  'theme.err.size':    'größer als 4 KB',
+  'theme.err.json':    'kein gültiges JSON',
+  'theme.err.form':    'Aufbau wie in der Beispiel-Datei nötig',
+  'theme.err.unknown': 'unbekannter Schlüssel',
+  'theme.err.wahl':    (l) => `erlaubt: ${l}`,
+  'theme.err.color':   'Farbe nur als #rgb oder #rrggbb',
+  'theme.kontrast':    (m) => `Achtung: wenig Kontrast zwischen Text und Hintergrund (${m}) — schwer lesbar.`,
   'config.sortierung': 'Sortierung der Karten',
   'config.sortierung.manuell': 'Manuell',
   'config.sortierung.dringlichkeit': 'Nach Dringlichkeit',
@@ -297,6 +316,10 @@ const DE = {
   'attachment.board-warn':  (used, warn) => `Hinweis: Board ist ${used} groß (Warnschwelle ${warn}). Speicherort kann träge werden.`,
   'attachment.board-hard':  (used, hard) => `Boardgröße überschritten (${used} ≥ ${hard}). Anhang abgelehnt.`,
   'attachment.write-failed': 'Datei konnte nicht gespeichert werden.',
+  'attachment.rate-limit': (min) => min ? `Zu viele Uploads in diesem Board — bitte in ${min} Min. erneut versuchen.` : 'Zu viele Uploads in diesem Board — bitte später erneut versuchen.',
+  'attachment.card-full': 'Diese Karte hat schon die Höchstzahl an Anhängen.',
+  'attachment.card-unknown': 'Die Karte ist auf dem Server noch nicht gespeichert — bitte einen Moment warten und die Datei erneut hinzufügen.',
+  'attachment.volume-limit': (min) => min ? `In diesem Board wurde in der letzten Stunde zu viel hochgeladen — bitte in ${min} Min. erneut versuchen.` : 'In diesem Board wurde in der letzten Stunde zu viel hochgeladen — bitte später erneut versuchen.',
   /* F-871: Der Eintrag bleibt dann bewusst stehen — sonst liegt die Datei
      unreferenziert in der Board-Ablage und niemand kommt mehr an sie heran. */
   'attachment.delete-failed': 'Anhang konnte nicht gelöscht werden. Der Eintrag bleibt bestehen.',
@@ -428,7 +451,7 @@ const DE = {
   'identity.label-input':          'Anzeigename',
   /* ADR-0108 (Karte #339): Brücke Identity → Server-Konto für Benachrichtigungen. */
   'identity.email-input':          'E-Mail-Adresse',
-  'identity.email-placeholder':    'name@beispiel.de',
+  'identity.email-placeholder':    'name@example.org',
   'identity.email-hint':           'Optional. Nur mit hinterlegter Adresse bekommt diese Person Benachrichtigungen zu ihren Karten. Muss der Adresse des Server-Kontos entsprechen.',
   'identity.color-picker':         'Farbe',
   'identity.icon-input':           'Symbol',
@@ -525,8 +548,11 @@ const EN = {
   'card.delete-confirm':   (title) => `Delete card "${title}"?`,
   'md.click-write':   'Click to write…',
   'md.ext-img':       (host) => host
-    ? `🚫 External image from ${host} — not loaded. Click to load.`
-    : '🚫 External image — not loaded. Click to load.',
+    ? `🚫 External image from ${host} — not loaded. Click to open it in a new tab.`
+    : '🚫 External image — not loaded. Click to open it in a new tab.',
+  'md.ext-img-tot':   (host) => host
+    ? `🚫 External image from ${host} — not loaded.`
+    : '🚫 External image — not loaded.',
   /* ADR-0076: explicit edit entry for the description */
   'md.edit-toggle':   '✏',
   'md.edit-hint':     'Edit (double-click)',
@@ -604,6 +630,21 @@ const EN = {
   'config.accent.green':    'Green',
   'config.accent.violet':   'Violet',
   'config.accent.graphite': 'Graphite',
+  'config.theme-file':         'Theme file',
+  'config.theme-file.load':    'Load…',
+  'config.theme-file.reset':   'Reset',
+  'config.project-theme':      'Use project theme (aboard-theme.json)',
+  'config.theme-file.none':    'No theme file loaded.',
+  'config.theme-file.active':  'Theme file active.',
+  'config.theme-file.project': 'Theme from the project folder (aboard-theme.json) active.',
+  'theme.err':         (k, why) => `Theme file rejected${k ? ` — “${k}”` : ''}: ${why}. Nothing was changed.`,
+  'theme.err.size':    'larger than 4 KB',
+  'theme.err.json':    'not valid JSON',
+  'theme.err.form':    'structure as in the example file required',
+  'theme.err.unknown': 'unknown key',
+  'theme.err.wahl':    (l) => `allowed: ${l}`,
+  'theme.err.color':   'color only as #rgb or #rrggbb',
+  'theme.kontrast':    (m) => `Note: low contrast between text and background (${m}) — hard to read.`,
   'config.sortierung': 'Card order',
   'config.sortierung.manuell': 'Manual',
   'config.sortierung.dringlichkeit': 'By urgency',
@@ -747,6 +788,10 @@ const EN = {
   'attachment.board-warn':  (used, warn) => `Note: board is ${used} (warning threshold ${warn}). Storage may slow down.`,
   'attachment.board-hard':  (used, hard) => `Board size exceeded (${used} ≥ ${hard}). Attachment rejected.`,
   'attachment.write-failed': 'Attachment could not be saved.',
+  'attachment.rate-limit': (min) => min ? `Too many uploads in this board — please try again in ${min} min.` : 'Too many uploads in this board — please try again later.',
+  'attachment.card-full': 'This card already has the maximum number of attachments.',
+  'attachment.card-unknown': 'The card is not saved on the server yet — please wait a moment and add the file again.',
+  'attachment.volume-limit': (min) => min ? `Too much was uploaded to this board in the last hour — please try again in ${min} min.` : 'Too much was uploaded to this board in the last hour — please try again later.',
   'attachment.delete-failed': 'Attachment could not be deleted. The entry remains.',
   'attachment.read-failed': 'Attachment could not be loaded.',
   'attachment.board-size':  (used) => `Board size: ${used}`,
@@ -3580,17 +3625,7 @@ if (IS_PROJECTOR_BUILD) {
     'activity.action.column':   (to) => `verschoben → ${to}`,
     'activity.action.field':    (field, to) => `${field} = ${to}`,
     'activity.action.sprint-activate': 'Sprint aktiviert',
-    /* Karte #290: Chat-Tail-Footer (claude-code-only) */
-    'chat-tail.section':  'Live-Chat-Tail (Footer)',
-    'chat-tail.enabled':  'Footer aktivieren',
-    'chat-tail.lines':    'Sichtbare Zeilen',
-    'chat-tail.hint':     'Zeigt die letzten Prompts und Antworten dieser Claude-Code-Session als kleinen Footer am unteren Browserrand. Nutzt projekt-lokale Hooks; nichts wird hochgeladen.',
-    'chat-tail.title':    'Letzter Chat-Verlauf',
-    'chat-tail.empty':    'Noch keine Einträge. Frag Claude etwas, sobald der Footer aktiv ist.',
-    'chat-tail.kind.user':      '📥',
-    'chat-tail.kind.assistant': '🤖',
-    /* Karte #329: Footer-Tab-Labels */
-    'chat-tail.tab':      '💬 Chat',
+    /* Karte #329: Footer-Titel des Aktivitäts-Verlaufs */
     'activity.tab':       '📋 Verlauf',
     'footer.title':       'Board-Footer',
   });
@@ -3618,17 +3653,7 @@ if (IS_PROJECTOR_BUILD) {
     'activity.action.column':   (to) => `moved → ${to}`,
     'activity.action.field':    (field, to) => `${field} = ${to}`,
     'activity.action.sprint-activate': 'Sprint activated',
-    /* Card #290: Chat-tail footer (claude-code only) */
-    'chat-tail.section':  'Live chat tail (footer)',
-    'chat-tail.enabled':  'Enable footer',
-    'chat-tail.lines':    'Visible lines',
-    'chat-tail.hint':     'Shows the latest prompts and responses of this Claude-Code session as a small footer at the bottom of the browser. Uses project-local hooks; nothing is uploaded.',
-    'chat-tail.title':    'Recent chat',
-    'chat-tail.empty':    'No entries yet. Once the footer is active, ask Claude something.',
-    'chat-tail.kind.user':      '📥',
-    'chat-tail.kind.assistant': '🤖',
-    /* Card #329: Footer tab labels */
-    'chat-tail.tab':      '💬 Chat',
+    /* Card #329: footer title of the activity tail */
     'activity.tab':       '📋 Activity',
     'footer.title':       'Board footer',
   });

@@ -40,7 +40,7 @@ func TestKritik2402_TerminAendernBestandstitelOhneInhalt(t *testing.T) {
 func TestKritik2403_FindingUndKarteAendernTitel(t *testing.T) {
 	e := newEnv671(t, true)
 	akzent := string(rune(0x301))
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"`+akzent+`","typ":"S","prioritaet":"P1"}`); s != http.StatusBadRequest || !strings.Contains(string(b), "braucht mindestens") {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"`+akzent+`","typ":"S","prioritaet":"P1"}`); s != http.StatusBadRequest || !strings.Contains(string(b), "braucht mindestens") {
 		t.Errorf("finding_anlegen nur Kombinationszeichen: %d %s, erwartet 400", s, b)
 	}
 

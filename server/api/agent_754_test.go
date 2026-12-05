@@ -17,13 +17,13 @@ import (
 func TestAgent754_SelbstbedienungUndAdmin(t *testing.T) {
 	e := newEnv608(t)
 	// Selbstbedienung aus → auch „alle“ abgelehnt (die Liste wäre leer).
-	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"alle_boards":true,"name":"anna-mehr"}`); s != http.StatusForbidden {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"alle_boards":true,"name":"anna-mehr"}`); s != http.StatusForbidden {
 		t.Fatalf("Schalter aus: %d %s", s, b)
 	}
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
-	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"boards":["b1"],"name":"anna-mehr"}`)
+	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"boards":["b1"],"name":"anna-mehr"}`)
 	if s != http.StatusCreated {
 		t.Fatalf("anlegen: %d %s", s, b)
 	}
@@ -40,11 +40,11 @@ func TestAgent754_SelbstbedienungUndAdmin(t *testing.T) {
 		t.Fatalf("Antwort: %s", b)
 	}
 	// Ein Board, das es nicht gibt, sieht aus wie eines ohne Rolle.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"boards":["b1","gibts-nicht"],"name":"anna-mehr2"}`); s != http.StatusForbidden {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"boards":["b1","gibts-nicht"],"name":"anna-mehr2"}`); s != http.StatusForbidden {
 		t.Fatalf("unbekanntes Board: %d %s", s, b)
 	}
 	// Liste: Board-Liste ohne Klartext.
-	s, b = e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.de", "")
+	s, b = e.anfrage(t, e.mensch, "GET", "/users/me/agent-tokens", "anna@firma.example.org", "")
 	if s != http.StatusOK || !strings.Contains(string(b), `"mehrere":true`) || !strings.Contains(string(b), `"boards":["b1"]`) {
 		t.Fatalf("Liste: %d %s", s, b)
 	}
@@ -53,16 +53,16 @@ func TestAgent754_SelbstbedienungUndAdmin(t *testing.T) {
 		t.Fatalf("roher Weg: %d %s", s, b)
 	}
 	// Admin-Weg mit Person und „alle“.
-	s, b = e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"fuer-anna-alle","role":"viewer","user":"anna@firma.de","alle_boards":true}`)
+	s, b = e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"fuer-anna-alle","role":"viewer","user":"anna@firma.example.org","alle_boards":true}`)
 	if s != http.StatusCreated || !strings.Contains(string(b), `"boards":["b1"]`) {
 		t.Fatalf("Admin alle: %d %s", s, b)
 	}
 	// Admin-Weg ohne Person: 400.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"ohne-person","role":"editor","boards":["b1"]}`); s != http.StatusBadRequest {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"ohne-person","role":"editor","boards":["b1"]}`); s != http.StatusBadRequest {
 		t.Fatalf("ohne Person: %d %s", s, b)
 	}
 	// Personen-Widerruf erfasst auch Mehr-Board-Tokens.
-	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/users/u-anna/agent-tokens/revoke", "admin@firma.de", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":2`) {
+	if s, b := e.anfrage(t, e.mensch, "POST", "/admin/users/u-anna/agent-tokens/revoke", "admin@firma.example.org", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":2`) {
 		t.Fatalf("Personen-Widerruf: %d %s", s, b)
 	}
 }
@@ -71,7 +71,7 @@ func TestAgent754_SelbstbedienungUndAdmin(t *testing.T) {
 // noch eine persönliche Rolle hat — nicht b2, obwohl sie dort owner ist.
 func TestAgent754_BoardsZeigtNurDieListe(t *testing.T) {
 	e := newEnv671(t, true)
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	editor, _ := mehrereTokens754(t, e.repo)
@@ -87,7 +87,7 @@ func TestAgent754_BoardsZeigtNurDieListe(t *testing.T) {
 	if err := json.Unmarshal(b, &out); err != nil || s != http.StatusOK {
 		t.Fatalf("%d %s", s, b)
 	}
-	if out.Person != "anna@firma.de" || len(out.Boards) != 1 || out.Boards[0].BoardID != "b1" || out.Boards[0].Rolle != storage.AgentRolleEditor || !out.Boards[0].DarfSchreiben {
+	if out.Person != "anna@firma.example.org" || len(out.Boards) != 1 || out.Boards[0].BoardID != "b1" || out.Boards[0].Rolle != storage.AgentRolleEditor || !out.Boards[0].DarfSchreiben {
 		t.Fatalf("boards: %s", b)
 	}
 	// Schreiben über das Werkzeug wirkt und trägt den Stempel der Person.
@@ -116,9 +116,9 @@ func TestAgent754_BodyGrenzeTraegtBoardListe(t *testing.T) {
 	for _, f := range []struct {
 		pfad, wer, body, soll string
 	}{
-		{"/admin/agent-tokens", "admin@firma.de", `{"name":"gross","role":"editor","user":"anna@firma.de","boards":[` + ids(250) + `]}`, "höchstens 200"},
-		{"/admin/agent-tokens", "admin@firma.de", `{"name":"gross","role":"editor","user":"anna@firma.de","boards":[` + ids(450) + `]}`, "invalid json body"},
-		{"/users/me/agent-tokens", "anna@firma.de", `{"name":"gross","role":"editor","boards":[` + ids(250) + `]}`, "höchstens 200"},
+		{"/admin/agent-tokens", "admin@firma.example.org", `{"name":"gross","role":"editor","user":"anna@firma.example.org","boards":[` + ids(250) + `]}`, "höchstens 200"},
+		{"/admin/agent-tokens", "admin@firma.example.org", `{"name":"gross","role":"editor","user":"anna@firma.example.org","boards":[` + ids(450) + `]}`, "invalid json body"},
+		{"/users/me/agent-tokens", "anna@firma.example.org", `{"name":"gross","role":"editor","boards":[` + ids(250) + `]}`, "höchstens 200"},
 	} {
 		s, b := e.anfrage(t, e.mensch, "POST", f.pfad, f.wer, f.body)
 		if s != http.StatusBadRequest || !strings.Contains(string(b), f.soll) {

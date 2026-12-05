@@ -197,10 +197,10 @@ func discardPath(boardID, cardID string) string {
 
 func TestLLMSend_OK_PersistsCommentAndActivity(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":      "anthropic",
 			"model":         "claude-opus-4-7",
@@ -284,8 +284,8 @@ func TestLLMSend_OK_PersistsCommentAndActivity(t *testing.T) {
 
 func TestLLMSend_Locked_BlocksSecondSend(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	// Lock manuell setzen (simuliert laufenden Send).
 	_, ok, _ := env.locks.Acquire(llm.SperrSchluessel(env.boardID, env.cardID), "u-other", "openai", "gpt-4o")
@@ -293,7 +293,7 @@ func TestLLMSend_Locked_BlocksSecondSend(t *testing.T) {
 		t.Fatal("Lock-Setup gescheitert")
 	}
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusLocked {
 		raw, _ := io.ReadAll(resp.Body)
@@ -320,11 +320,11 @@ func TestLLMSend_Locked_BlocksSecondSend(t *testing.T) {
 
 func TestLLMSend_LockReleasedAfterSuccess(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	// Erster Send: OK
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("1. Send: %d", resp.StatusCode)
@@ -334,7 +334,7 @@ func TestLLMSend_LockReleasedAfterSuccess(t *testing.T) {
 		t.Errorf("Lock noch gehalten nach erfolgreichem Send")
 	}
 	// Zweiter Send sollte ebenfalls 200 sein.
-	resp = env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp = env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("2. Send: %d", resp.StatusCode)
@@ -343,11 +343,11 @@ func TestLLMSend_LockReleasedAfterSuccess(t *testing.T) {
 
 func TestLLMSend_LockReleasedAfterProviderError(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.sendErr = llm.ErrProviderUnreachable
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Fatalf("erwartet 502 Bad Gateway, got %d", resp.StatusCode)
@@ -359,11 +359,11 @@ func TestLLMSend_LockReleasedAfterProviderError(t *testing.T) {
 
 func TestLLMSend_InvalidKey_422(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.sendErr = llm.ErrInvalidKey
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Errorf("erwartet 422, got %d", resp.StatusCode)
@@ -379,10 +379,10 @@ func TestLLMSend_InvalidKey_422(t *testing.T) {
 
 func TestLLMSend_NoStoredKey_412(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusPreconditionFailed {
 		t.Errorf("erwartet 412 ohne gespeicherten Key, got %d", resp.StatusCode)
@@ -398,10 +398,10 @@ func TestLLMSend_NoStoredKey_412(t *testing.T) {
 
 func TestLLMSend_ACL_Viewer_Forbidden(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-v", "viewer@x.de", "sk-ant")
-	env.grant(t, "viewer@x.de", storage.RoleViewer)
+	env.seedUserWithKey(t, "u-v", "viewer@x.example.org", "sk-ant")
+	env.grant(t, "viewer@x.example.org", storage.RoleViewer)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "viewer@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "viewer@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("erwartet 403 für viewer (editor+ verlangt), got %d", resp.StatusCode)
@@ -413,10 +413,10 @@ func TestLLMSend_ACL_Viewer_Forbidden(t *testing.T) {
 
 func TestLLMSend_ACL_NoEntry_Forbidden(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-x", "x@x.de", "sk-ant")
-	// Kein grant für x@x.de
+	env.seedUserWithKey(t, "u-x", "x@x.example.org", "sk-ant")
+	// Kein grant für x@x.example.org
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "x@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "x@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("erwartet 403 ohne ACL-Eintrag, got %d", resp.StatusCode)
@@ -436,10 +436,10 @@ func TestLLMSend_RequiresAuthentication(t *testing.T) {
 
 func TestLLMSend_UnknownProvider_400(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "openai", "model": "gpt-4o"}) // openai nicht registriert
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("erwartet 400 für unbekannten Provider, got %d", resp.StatusCode)
@@ -448,10 +448,10 @@ func TestLLMSend_UnknownProvider_400(t *testing.T) {
 
 func TestLLMSend_MissingProviderModel_400(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic"}) // model fehlt
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("erwartet 400 ohne model, got %d", resp.StatusCode)
@@ -463,11 +463,11 @@ func TestLLMSend_MissingProviderModel_400(t *testing.T) {
 // gefilterten Prompt zu senden.
 func TestLLMSend_UserPromptOverride_BypassesBuildPrompt(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	override := "# Karte: redactet\n\n## Beschreibung\n\n<REDACTED> und [E-Mail #1]\n"
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":           "anthropic",
 			"model":              "claude-opus-4-7",
@@ -489,11 +489,11 @@ func TestLLMSend_UserPromptOverride_BypassesBuildPrompt(t *testing.T) {
 // echte Inhalt aus dem Client-Override kam.
 func TestLLMSend_UserPromptOverride_MarksAuditTrail(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	override := "## Beschreibung\n\n<REDACTED>\n"
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":           "anthropic",
 			"model":              "claude-opus-4-7",
@@ -528,10 +528,10 @@ func TestLLMSend_UserPromptOverride_MarksAuditTrail(t *testing.T) {
 // Gegenprobe: ohne Override greift weiterhin BuildPrompt (Default-Pfad).
 func TestLLMSend_NoOverride_UsesBuildPrompt(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":      "anthropic",
 			"model":         "claude-opus-4-7",
@@ -553,10 +553,10 @@ func TestLLMSend_NoOverride_UsesBuildPrompt(t *testing.T) {
 
 func TestLLMSend_CardNotFound_404(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, "ghost-card"), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, "ghost-card"), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("erwartet 404, got %d", resp.StatusCode)
@@ -579,10 +579,10 @@ func TestLLMSend_KeysDisabled_503(t *testing.T) {
 	if _, err := boards.Insert(ctx, "b1", "T", "2", []byte(`{"version":"2","board":{"id":"b1","title":"T","sprints":[{"id":"s1","title":"S","cards":[{"id":"c1","title":"x","comments":[],"activity":[]}]}]}}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u','a@x.de','N','2026-01-01',0)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u','a@x.example.org','N','2026-01-01',0)`); err != nil {
 		t.Fatal(err)
 	}
-	_ = acl.Set(ctx, "b1", "a@x.de", storage.RoleEditor)
+	_ = acl.Set(ctx, "b1", "a@x.example.org", storage.RoleEditor)
 
 	reg := llm.NewRegistry()
 	reg.Register(&mockProvider{name: "anthropic"})
@@ -599,7 +599,7 @@ func TestLLMSend_KeysDisabled_503(t *testing.T) {
 
 	r, _ := http.NewRequest(http.MethodPost, srv.URL+"/boards/b1/cards/c1/llm-send",
 		bytes.NewReader([]byte(`{"provider":"anthropic","model":"claude-opus-4-7"}`)))
-	r.Header.Set("Remote-Email", "a@x.de")
+	r.Header.Set("Remote-Email", "a@x.example.org")
 	r.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(r)
 	if err != nil {
@@ -612,8 +612,8 @@ func TestLLMSend_KeysDisabled_503(t *testing.T) {
 
 func TestLLMSend_BodyCap_AppliedToReply(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// Antwort > 256 KB
 	huge := make([]byte, api.MaxLLMReplyBodyBytes+1024)
 	for i := range huge {
@@ -621,7 +621,7 @@ func TestLLMSend_BodyCap_AppliedToReply(t *testing.T) {
 	}
 	env.provider.sendResult = llm.SendResult{Text: string(huge), InputTokens: 1, OutputTokens: 1, Model: "claude-opus-4-7"}
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
@@ -638,7 +638,7 @@ func TestLLMSend_BodyCap_AppliedToReply(t *testing.T) {
 	var body struct {
 		ReplyText string `json:"replyText"`
 	}
-	resp2 := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp2 := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	_ = json.NewDecoder(resp2.Body).Decode(&body)
 	if len(body.ReplyText) > api.MaxLLMReplyBodyBytes+50 {
@@ -650,8 +650,8 @@ func TestLLMSend_BodyCap_AppliedToReply(t *testing.T) {
 
 func TestLLMPricing_OK(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "")
-	resp := env.do(t, http.MethodGet, "/llm/pricing", "a@x.de", nil)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "")
+	resp := env.do(t, http.MethodGet, "/llm/pricing", "a@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
 	}
@@ -689,8 +689,8 @@ func TestLLMPricing_OK(t *testing.T) {
 // Werten, die der Server beim Senden tatsächlich durchsetzt.
 func TestLLMPricing_LiefertBildGrenzen(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "")
-	resp := env.do(t, http.MethodGet, "/llm/pricing", "a@x.de", nil)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "")
+	resp := env.do(t, http.MethodGet, "/llm/pricing", "a@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
 	}
@@ -759,13 +759,13 @@ func (e *llmSendEnv) seedCardWithLLMComment(t *testing.T, commentID, provider, m
 	comments, _ := card["comments"].([]any)
 	card["comments"] = append(comments, map[string]any{
 		"id":      commentID,
-		"author":  "🤖 " + provider + "/" + model + " (im Auftrag von a@x.de)", // Server-Label (ADR-0136 Nachtrag §5)
+		"author":  "🤖 " + provider + "/" + model + " (im Auftrag von a@x.example.org)", // Server-Label (ADR-0136 Nachtrag §5)
 		"text":    "## Antwort\n\nHallo",
 		"created": "2026-05-25T10:00:00Z",
 	})
 	activity, _ := card["activity"].([]any)
 	card["activity"] = append(activity, map[string]any{
-		"ts": "2026-05-25T10:00:00Z", "actor": "a@x.de", "action": "llm-sent",
+		"ts": "2026-05-25T10:00:00Z", "actor": "a@x.example.org", "action": "llm-sent",
 		"to":   provider + "/" + model,
 		"meta": map[string]any{"commentId": commentID, "inputTokens": 100, "outputTokens": 50},
 	})
@@ -777,12 +777,12 @@ func (e *llmSendEnv) seedCardWithLLMComment(t *testing.T, commentID, provider, m
 
 func TestLLMDiscard_OK_RemovesCommentAndAppendsActivity(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	commentID := "cm-discard-1"
 	env.seedCardWithLLMComment(t, commentID, "anthropic", "claude-opus-4-7")
 
-	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"commentId": commentID,
 			"provider":  "anthropic",
@@ -825,11 +825,11 @@ func TestLLMDiscard_OK_RemovesCommentAndAppendsActivity(t *testing.T) {
 
 func TestLLMDiscard_NotFound_When_CommentMissing(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// KEIN seedCardWithLLMComment — Kommentar existiert nie
 
-	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"commentId": "cm-nicht-da", "provider": "anthropic", "model": "claude-opus-4-7",
 		})
@@ -840,10 +840,10 @@ func TestLLMDiscard_NotFound_When_CommentMissing(t *testing.T) {
 
 func TestLLMDiscard_BadRequest_When_CommentIDMissing(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("Status %d, erwartet 400", resp.StatusCode)
@@ -852,10 +852,10 @@ func TestLLMDiscard_BadRequest_When_CommentIDMissing(t *testing.T) {
 
 func TestLLMDiscard_Forbidden_When_NotEditor(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleViewer) // nur viewer
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleViewer) // nur viewer
 
-	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"commentId": "x", "provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("Status %d, erwartet 403", resp.StatusCode)
@@ -864,19 +864,19 @@ func TestLLMDiscard_Forbidden_When_NotEditor(t *testing.T) {
 
 func TestLLMDiscard_Idempotent_SecondCall404(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	commentID := "cm-1"
 	env.seedCardWithLLMComment(t, commentID, "openai", "gpt-4o")
 
 	// Erster Discard: 200 OK
-	r1 := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	r1 := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"commentId": commentID, "provider": "openai", "model": "gpt-4o"})
 	if r1.StatusCode != http.StatusOK {
 		t.Fatalf("erster Discard: %d", r1.StatusCode)
 	}
 	// Zweiter Discard mit derselben commentId: 404 (Kommentar ist weg)
-	r2 := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.de",
+	r2 := env.do(t, http.MethodPost, discardPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"commentId": commentID, "provider": "openai", "model": "gpt-4o"})
 	if r2.StatusCode != http.StatusNotFound {
 		t.Errorf("zweiter Discard: %d, erwartet 404", r2.StatusCode)
@@ -891,10 +891,10 @@ func pendingPath(boardID, cardID string) string {
 
 func TestLLMPending_NoLock_ReturnsNullHolder(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "")
-	env.grant(t, "a@x.de", storage.RoleViewer) // viewer reicht für GET
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "")
+	env.grant(t, "a@x.example.org", storage.RoleViewer) // viewer reicht für GET
 
-	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "a@x.de", nil)
+	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "a@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
 	}
@@ -913,13 +913,13 @@ func TestLLMPending_NoLock_ReturnsNullHolder(t *testing.T) {
 
 func TestLLMPending_OtherUserLock_HolderEmailMapped_IsSelfFalse(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-alice", "alice@x.de", "")
-	env.seedUserWithKey(t, "u-bob", "bob@x.de", "")
-	env.grant(t, "bob@x.de", storage.RoleViewer)
+	env.seedUserWithKey(t, "u-alice", "alice@x.example.org", "")
+	env.seedUserWithKey(t, "u-bob", "bob@x.example.org", "")
+	env.grant(t, "bob@x.example.org", storage.RoleViewer)
 	// alice hält den Lock, bob fragt ab
 	env.locks.Acquire(llm.SperrSchluessel(env.boardID, env.cardID), "u-alice", "anthropic", "claude-opus-4-7")
 
-	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "bob@x.de", nil)
+	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "bob@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
 	}
@@ -932,8 +932,8 @@ func TestLLMPending_OtherUserLock_HolderEmailMapped_IsSelfFalse(t *testing.T) {
 		t.Fatalf("erwartet holder ≠ null")
 	}
 	// User-ID → Email-Mapping
-	if body.Holder["user"].(string) != "alice@x.de" {
-		t.Errorf("Holder-User: %v, erwartet alice@x.de", body.Holder["user"])
+	if body.Holder["user"].(string) != "alice@x.example.org" {
+		t.Errorf("Holder-User: %v, erwartet alice@x.example.org", body.Holder["user"])
 	}
 	if body.Holder["provider"].(string) != "anthropic" {
 		t.Errorf("Holder-Provider: %v", body.Holder["provider"])
@@ -948,11 +948,11 @@ func TestLLMPending_OtherUserLock_HolderEmailMapped_IsSelfFalse(t *testing.T) {
 
 func TestLLMPending_SelfLock_IsSelfTrue(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-alice", "alice@x.de", "")
-	env.grant(t, "alice@x.de", storage.RoleViewer)
+	env.seedUserWithKey(t, "u-alice", "alice@x.example.org", "")
+	env.grant(t, "alice@x.example.org", storage.RoleViewer)
 	env.locks.Acquire(llm.SperrSchluessel(env.boardID, env.cardID), "u-alice", "openai", "gpt-4o")
 
-	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "alice@x.de", nil)
+	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "alice@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Status %d", resp.StatusCode)
 	}
@@ -967,10 +967,10 @@ func TestLLMPending_SelfLock_IsSelfTrue(t *testing.T) {
 
 func TestLLMPending_Forbidden_When_NoBoardAccess(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-alice", "alice@x.de", "")
+	env.seedUserWithKey(t, "u-alice", "alice@x.example.org", "")
 	// KEIN grant für alice → ACL-Guard sollte 403 liefern
 
-	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "alice@x.de", nil)
+	resp := env.do(t, http.MethodGet, pendingPath(env.boardID, env.cardID), "alice@x.example.org", nil)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("Status %d, erwartet 403", resp.StatusCode)
 	}
@@ -983,8 +983,8 @@ func TestLLMPending_Forbidden_When_NoBoardAccess(t *testing.T) {
 // Verbindung beim Schreiben ab (EOF).
 func TestLLMSend_UeberlebtServerSchreibfrist(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.sendDelay = 700 * time.Millisecond
 
 	handler := env.srv.Config.Handler
@@ -995,7 +995,7 @@ func TestLLMSend_UeberlebtServerSchreibfrist(t *testing.T) {
 	t.Cleanup(srv.Close)
 	env.srv = srv
 
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(resp.Body)
@@ -1016,15 +1016,15 @@ func TestLLMSend_UeberlebtServerSchreibfrist(t *testing.T) {
 // bekommt, eine Deadline in dieser Grössenordnung trägt.
 func TestLLMSend_GesamtfristGreift(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	var rest time.Duration
 	env.provider.pruefeKontext = func(ctx context.Context) {
 		if d, ok := ctx.Deadline(); ok {
 			rest = time.Until(d)
 		}
 	}
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	resp.Body.Close()
 	if rest <= 0 || rest > 2*time.Minute+time.Second {
@@ -1038,8 +1038,8 @@ func TestLLMSend_GesamtfristGreift(t *testing.T) {
 // 60 ms (echte Uhr), der Anbieter braucht 250 ms.
 func TestLLMSend_F1538_SperreHaeltUeberTTL(t *testing.T) {
 	env := newLLMSendEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	locks := llm.NewLockManager(60 * time.Millisecond)
 	registry := llm.NewRegistry()
@@ -1059,7 +1059,7 @@ func TestLLMSend_F1538_SperreHaeltUeberTTL(t *testing.T) {
 		_, ok, _ := locks.Acquire(llm.SperrSchluessel(env.boardID, env.cardID), "u-a", "anthropic", "claude-opus-4-7")
 		zweiterBekamSperre.Store(ok)
 	}
-	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, sendPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

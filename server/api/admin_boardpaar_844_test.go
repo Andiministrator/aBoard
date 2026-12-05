@@ -26,7 +26,7 @@ func TestBearbeitbar844_SendetSchattenEreignis(t *testing.T) {
 	pfad := "/admin/boardpaar/kopien/" + kopie831ID + "/bearbeitbar"
 
 	// Abgewiesener Aufruf (kein Admin): kein Ereignis.
-	if s, _, b := e.do(t, "PUT", pfad, "owner@firma.de", json.RawMessage(`{"bearbeitbar":true}`)); s != http.StatusForbidden {
+	if s, _, b := e.do(t, "PUT", pfad, "owner@firma.example.org", json.RawMessage(`{"bearbeitbar":true}`)); s != http.StatusForbidden {
 		t.Fatalf("ohne Admin: %d %s", s, b)
 	}
 	select {
@@ -35,7 +35,7 @@ func TestBearbeitbar844_SendetSchattenEreignis(t *testing.T) {
 	default:
 	}
 
-	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.de", json.RawMessage(`{"bearbeitbar":true}`)); s != http.StatusOK {
+	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.example.org", json.RawMessage(`{"bearbeitbar":true}`)); s != http.StatusOK {
 		t.Fatalf("an: %d %s", s, b)
 	}
 	select {
@@ -80,13 +80,13 @@ func TestKopieLoeschen844_ZaehltOffeneAenderungen(t *testing.T) {
 	const soll = 2
 
 	// Liste (gekoppelt): dieselbe Zahl, die das Löschen gleich nennt.
-	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil)
+	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil)
 	a, _ := liste["aussen"].([]any)
 	if len(a) != 1 || a[0].(map[string]any)["offene_aenderungen"] != float64(soll) {
 		t.Fatalf("Liste aussen: %s", raw)
 	}
 
-	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.de", nil)
+	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.example.org", nil)
 	if s != http.StatusOK || m["offene_aenderungen"] != float64(soll) {
 		t.Fatalf("Antwort: %d %s", s, raw)
 	}
@@ -107,13 +107,13 @@ func TestKopieLoeschen844_EntkoppeltUndOhneOffene(t *testing.T) {
 	if err := e.paar.AussenEntkoppeln(context.Background(), kopie831ID); err != nil {
 		t.Fatal(err)
 	}
-	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil)
+	_, liste, raw := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil)
 	f, _ := liste["kopien_entkoppelt"].([]any)
 	if len(f) != 1 || f[0].(map[string]any)["offene_aenderungen"] != float64(1) {
 		t.Fatalf("Liste kopien_entkoppelt: %s", raw)
 	}
 	// Frische Kopie ohne Journal: 0, nicht fehlend.
-	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.de", nil)
+	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.example.org", nil)
 	if s != http.StatusOK || m["offene_aenderungen"] != float64(1) || m["entkoppelt"] != true {
 		t.Fatalf("entkoppelt: %d %s", s, raw)
 	}
@@ -124,7 +124,7 @@ func TestKopieLoeschen844_NullOffene(t *testing.T) {
 	if _, err := e.paar.KopieAnlegen(context.Background(), kopie831ID, "Kopie", kopie831Basis, "abe:test", nil); err != nil {
 		t.Fatal(err)
 	}
-	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.de", nil)
+	s, m, raw := e.do(t, http.MethodDelete, "/admin/boardpaar/kopien/"+kopie831ID, "admin@firma.example.org", nil)
 	if v, ok := m["offene_aenderungen"]; s != http.StatusOK || !ok || v != float64(0) {
 		t.Fatalf("ohne Journal: %d %s", s, raw)
 	}

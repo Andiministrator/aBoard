@@ -58,7 +58,7 @@ func board671(id, titel string) string {
 
 func newEnv671(t *testing.T, mitBasis bool) *env671 {
 	t.Helper()
-	t.Setenv(storage.ACLDomainsEnv, "firma.de")
+	t.Setenv(storage.ACLDomainsEnv, "firma.example.org")
 	datei := filepath.Join(t.TempDir(), "owui-jwt-secret")
 	if err := os.WriteFile(datei, geheimnis669, 0o600); err != nil {
 		t.Fatal(err)
@@ -81,11 +81,11 @@ func newEnv671(t *testing.T, mitBasis bool) *env671 {
 		t.Logf("service-board: %v", err)
 	}
 	for _, e := range [][3]string{
-		{"b1", "anna@firma.de", "editor"},
-		{"b2", "anna@firma.de", "owner"},
-		{"b1", "cora@extern.de", "viewer"},
-		{"b1", "@firma.de", "editor"},
-		{storage.ServiceBoardID, "anna@firma.de", "owner"},
+		{"b1", "anna@firma.example.org", "editor"},
+		{"b2", "anna@firma.example.org", "owner"},
+		{"b1", "cora@extern.example.org", "viewer"},
+		{"b1", "@firma.example.org", "editor"},
+		{storage.ServiceBoardID, "anna@firma.example.org", "owner"},
 	} {
 		if err := acl.Set(ctx, e[0], e[1], e[2]); err != nil {
 			t.Fatal(err)
@@ -279,7 +279,7 @@ func TestAgent671_SpezifikationGleichErlaubteWege(t *testing.T) {
 	for name, k := range koerper755 {
 		koerper[name] = strings.ReplaceAll(k, "STAND", stand)
 	}
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.de', 'Anna', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-anna', 'anna@firma.example.org', 'Anna', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
 	personToken, _, err := e.repo.Anlegen(t.Context(), storage.AgentTokenAnlage{Name: "anna-b1", BoardID: "b1", UserID: "u-anna", Role: storage.AgentRolleEditor, CreatedBy: "cli"})
@@ -294,7 +294,7 @@ func TestAgent671_SpezifikationGleichErlaubteWege(t *testing.T) {
 	}
 	abfrage := map[string]string{"karten_suchen": "?q=Karte"}
 	for _, o := range ops {
-		token, person := e.token, "anna@firma.de"
+		token, person := e.token, "anna@firma.example.org"
 		if !fuerOWUI[o.opID] {
 			token, person = e.projekt, ""
 		}
@@ -327,7 +327,7 @@ func TestAgent671_SpezifikationGleichErlaubteWege(t *testing.T) {
 			if _, beschrieben := spezSatz[m+" "+pfad]; beschrieben {
 				continue
 			}
-			if s, b := e.rufe(t, e.token, "anna@firma.de", m, pfadFuer(pfad), "{}"); s < 400 {
+			if s, b := e.rufe(t, e.token, "anna@firma.example.org", m, pfadFuer(pfad), "{}"); s < 400 {
 				t.Errorf("%s %s nicht beschrieben, aber %d %s", m, pfad, s, b)
 			}
 		}
@@ -335,7 +335,7 @@ func TestAgent671_SpezifikationGleichErlaubteWege(t *testing.T) {
 	for _, pfad := range []string{"/werkzeuge", "/werkzeuge/boards/b1/karten/1/kommentare/x", "/werkzeuge/boards/b1/karten/1/x",
 		"/werkzeuge/boards/b1/findings/1", "/werkzeuge/boards/b1/karten/1/verschieben/x", "/werkzeuge/x"} {
 		for _, m := range []string{"GET", "POST"} {
-			if s, _ := e.rufe(t, e.token, "anna@firma.de", m, pfad, "{}"); s != http.StatusForbidden {
+			if s, _ := e.rufe(t, e.token, "anna@firma.example.org", m, pfad, "{}"); s != http.StatusForbidden {
 				t.Errorf("%s %s: %d, erwartet 403 (nicht in der Positivliste)", m, pfad, s)
 			}
 		}
@@ -374,7 +374,7 @@ func boardsListe671(t *testing.T, b []byte) map[string]map[string]any {
 func TestAgent671_Boards(t *testing.T) {
 	e := newEnv671(t, true)
 	// Anna: b1 (eigener Eintrag editor), b2 (owner → editor), Service-Board nie.
-	s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards", "")
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards", "")
 	if s != http.StatusOK {
 		t.Fatalf("boards: %d %s", s, b)
 	}
@@ -383,20 +383,20 @@ func TestAgent671_Boards(t *testing.T) {
 		l["b1"]["darfSchreiben"] != true || l["b1"]["link"] != basis671+"/#board=b1" {
 		t.Fatalf("anna: %s", b)
 	}
-	if json671(t, b)["person"] != "anna@firma.de" {
+	if json671(t, b)["person"] != "anna@firma.example.org" {
 		t.Fatalf("person: %s", b)
 	}
 	// Bert nur über die Domain-Freigabe; Cora als viewer.
-	_, b = e.rufe(t, e.token, "bert@firma.de", "GET", "/werkzeuge/boards", "")
+	_, b = e.rufe(t, e.token, "bert@firma.example.org", "GET", "/werkzeuge/boards", "")
 	if l := boardsListe671(t, b); len(l) != 1 || l["b1"]["rolle"] != "editor" {
 		t.Fatalf("bert: %s", b)
 	}
-	_, b = e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards", "")
+	_, b = e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards", "")
 	if l := boardsListe671(t, b); len(l) != 1 || l["b1"]["rolle"] != "viewer" || l["b1"]["darfSchreiben"] != false {
 		t.Fatalf("cora: %s", b)
 	}
 	// Ohne Freigabe: leere Liste.
-	_, b = e.rufe(t, e.token, "dora@anders.de", "GET", "/werkzeuge/boards", "")
+	_, b = e.rufe(t, e.token, "dora@anders.example.org", "GET", "/werkzeuge/boards", "")
 	if l := boardsListe671(t, b); len(l) != 0 {
 		t.Fatalf("dora: %s", b)
 	}
@@ -434,7 +434,7 @@ func kartenNummern(t *testing.T, b []byte) []int {
 
 func TestAgent671_BoardLesen(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards/b1", "")
+	s, b := e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards/b1", "")
 	if s != http.StatusOK {
 		t.Fatalf("board_lesen: %d %s", s, b)
 	}
@@ -455,21 +455,21 @@ func TestAgent671_BoardLesen(t *testing.T) {
 		t.Fatalf("finding/gekuerzt: %s", b)
 	}
 	// Filter und Erledigte. Open WebUI kodiert Python-Wahrheitswerte als „True“.
-	_, b = e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards/b1?mitErledigten=True", "")
+	_, b = e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards/b1?mitErledigten=True", "")
 	if got := fmt.Sprint(kartenNummern(t, b)); got != "[1 2 5 6]" {
 		t.Fatalf("mitErledigten: %s", got)
 	}
-	_, b = e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards/b1?swimlane=sprint%201", "")
+	_, b = e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards/b1?swimlane=sprint%201", "")
 	if got := fmt.Sprint(kartenNummern(t, b)); got != "[5 6]" {
 		t.Fatalf("swimlane: %s", got)
 	}
-	_, b = e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards/b1?spalte=In%20Arbeit", "")
+	_, b = e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards/b1?spalte=In%20Arbeit", "")
 	if got := fmt.Sprint(kartenNummern(t, b)); got != "[5]" {
 		t.Fatalf("spalte: %s", got)
 	}
 	// Kein Recht, kein Board, Service-Board: 403 mit derselben Meldung.
 	for _, pfad := range []string{"/werkzeuge/boards/b3", "/werkzeuge/boards/gibt-es-nicht", "/werkzeuge/boards/" + storage.ServiceBoardID} {
-		s, b := e.rufe(t, e.token, "anna@firma.de", "GET", pfad, "")
+		s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", pfad, "")
 		if s != http.StatusForbidden || !strings.Contains(string(b), "nicht erlaubt") {
 			t.Fatalf("%s: %d %s", pfad, s, b)
 		}
@@ -488,10 +488,10 @@ func TestAgent671_BoardLesenKuerzt(t *testing.T) {
 	if _, err := e.boards.Insert(ctx, "gross", "Gross", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.acl.Set(ctx, "gross", "anna@firma.de", "viewer"); err != nil {
+	if err := e.acl.Set(ctx, "gross", "anna@firma.example.org", "viewer"); err != nil {
 		t.Fatal(err)
 	}
-	s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/gross", "")
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/gross", "")
 	if s != http.StatusOK {
 		t.Fatalf("%d %s", s, b)
 	}
@@ -516,7 +516,7 @@ func TestAgent671_BoardLesenKuerzt(t *testing.T) {
 
 func TestAgent671_KarteAnlegen(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "Anna@Firma.de", "POST", "/werkzeuge/boards/b1/karten",
+	s, b := e.rufe(t, e.token, "Anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten",
 		`{"titel":"Messestand buchen","beschreibung":"Bis Freitag\n- Halle 3"}`)
 	if s != http.StatusOK {
 		t.Fatalf("karte_anlegen: %d %s", s, b)
@@ -556,29 +556,29 @@ func TestAgent671_KarteAnlegen(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT on_behalf_of, actor FROM activities WHERE board_id = 'b1' AND op_type = 'card.upsert'`).Scan(&fuer, &akteur); err != nil {
 		t.Fatal(err)
 	}
-	if fuer != "anna@firma.de" || akteur != "agent:open-webui" {
+	if fuer != "anna@firma.example.org" || akteur != "agent:open-webui" {
 		t.Fatalf("Protokoll: %q %q", fuer, akteur)
 	}
 
 	// Andere Swimlane per Name; archivierte gibt es für das Werkzeug nicht.
-	s, b = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"In den Sprint","swimlane":"Sprint 1"}`)
+	s, b = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"In den Sprint","swimlane":"Sprint 1"}`)
 	if s != http.StatusOK || json671(t, b)["swimlane"] != "Sprint 1" {
 		t.Fatalf("swimlane: %d %s", s, b)
 	}
-	if s, b = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"x","swimlane":"Altlasten"}`); s != http.StatusBadRequest {
+	if s, b = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"x","swimlane":"Altlasten"}`); s != http.StatusBadRequest {
 		t.Fatalf("archivierte swimlane: %d %s", s, b)
 	}
 	// Unbekannte Felder werden nicht still verworfen.
 	for _, body := range []string{`{"titel":"x","besitzer":"Chef"}`, `{"titel":""}`, `{"beschreibung":"ohne titel"}`, `[1]`, `{"titel":"a\u0007b"}`} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusBadRequest {
 			t.Fatalf("%s: %d %s", body, s, b)
 		}
 	}
 	// Leserecht reicht nicht; fremdes Board auch nicht.
-	if s, _ := e.rufe(t, e.token, "cora@extern.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"x"}`); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "cora@extern.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"x"}`); s != http.StatusForbidden {
 		t.Fatalf("cora: %d", s)
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b3/karten", `{"titel":"x"}`); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b3/karten", `{"titel":"x"}`); s != http.StatusForbidden {
 		t.Fatalf("b3: %d", s)
 	}
 	// Projekt-Token editor: eigenes Board ja, fremdes nein; viewer nein.
@@ -600,31 +600,31 @@ func TestAgent671_KarteAnlegen(t *testing.T) {
 
 func TestAgent671_Kommentieren(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"Erledige ich morgen."}`)
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"Erledige ich morgen."}`)
 	if s != http.StatusOK {
 		t.Fatalf("kommentieren: %d %s", s, b)
 	}
 	m := json671(t, b)
-	if m["autor"] != "agent:open-webui" || m["fuer"] != "anna@firma.de" || m["displayId"].(float64) != 5 || m["link"] != basis671+"/#board=b1&card=5" {
+	if m["autor"] != "agent:open-webui" || m["fuer"] != "anna@firma.example.org" || m["displayId"].(float64) != 5 || m["link"] != basis671+"/#board=b1&card=5" {
 		t.Fatalf("Antwort: %s", b)
 	}
 	st := e.stand(t, "b1")
-	if !strings.Contains(st, `"text":"Erledige ich morgen."`) || !strings.Contains(st, `"author":"agent:open-webui"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.de"`) {
+	if !strings.Contains(st, `"text":"Erledige ich morgen."`) || !strings.Contains(st, `"author":"agent:open-webui"`) || !strings.Contains(st, `"onBehalfOf":"anna@firma.example.org"`) {
 		t.Fatalf("Kommentar-Stempel: %s", st)
 	}
 	// Karte über „#1“ und über die id.
 	for _, ref := range []string{"%231", "k1"} {
-		if s, b := e.rufe(t, e.token, "bert@firma.de", "POST", "/werkzeuge/boards/b1/karten/"+ref+"/kommentare", `{"text":"über `+ref+`"}`); s != http.StatusOK {
+		if s, b := e.rufe(t, e.token, "bert@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/"+ref+"/kommentare", `{"text":"über `+ref+`"}`); s != http.StatusOK {
 			t.Fatalf("%s: %d %s", ref, s, b)
 		}
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/99/kommentare", `{"text":"x"}`); s != http.StatusNotFound {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/99/kommentare", `{"text":"x"}`); s != http.StatusNotFound {
 		t.Fatalf("unbekannte Karte: %d", s)
 	}
-	if s, _ := e.rufe(t, e.token, "cora@extern.de", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"x"}`); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "cora@extern.example.org", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"x"}`); s != http.StatusForbidden {
 		t.Fatalf("cora: %d", s)
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"x","author":"chef@firma.de"}`); s != http.StatusBadRequest {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/5/kommentare", `{"text":"x","author":"chef@firma.example.org"}`); s != http.StatusBadRequest {
 		t.Fatalf("author mitgeschickt: %d", s)
 	}
 }
@@ -664,18 +664,18 @@ func TestAgent671_KarteZeigen(t *testing.T) {
 	  "columnDefs":[{"id":"col-backlog","title":"Backlog"}],
 	  "sprints":[{"id":"__backlog__","title":"Backlog","kind":"backlog","cards":[
 	    {"id":"x1","displayId":1,"title":"<script>alert(1)</script>","description":"</div><img src=x onerror=alert(2)>\n**fett**",
-	     "columnId":"col-backlog","labels":["<i>l</i>"],"assignees":["anna@firma.de"],
-	     "comments":[{"id":"c1","author":"<svg onload=alert(3)>","onBehalfOf":"anna@firma.de","created":"2026-10-04","text":"<a href=javascript:alert(4)>klick</a>"}]}]}]}}`
+	     "columnId":"col-backlog","labels":["<i>l</i>"],"assignees":["anna@firma.example.org"],
+	     "comments":[{"id":"c1","author":"<svg onload=alert(3)>","onBehalfOf":"anna@firma.example.org","created":"2026-10-04","text":"<a href=javascript:alert(4)>klick</a>"}]}]}]}}`
 	ctx := context.Background()
 	if _, err := e.boards.Insert(ctx, "b9", "Böse", "2", []byte(boese)); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.acl.Set(ctx, "b9", "cora@extern.de", "viewer"); err != nil {
+	if err := e.acl.Set(ctx, "b9", "cora@extern.example.org", "viewer"); err != nil {
 		t.Fatal(err)
 	}
 	req, _ := http.NewRequest("GET", e.agent.URL+"/werkzeuge/boards/b9/karten/1", nil)
 	req.Header.Set("Authorization", "Bearer "+e.token)
-	req.Header.Set("X-OpenWebUI-User-Jwt", frisch669(t, "cora@extern.de"))
+	req.Header.Set("X-OpenWebUI-User-Jwt", frisch669(t, "cora@extern.example.org"))
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -696,7 +696,7 @@ func TestAgent671_KarteZeigen(t *testing.T) {
 			t.Errorf("unmaskiert in der Ansicht: %s", verboten)
 		}
 	}
-	for _, soll := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "**fett**", "anna@firma.de", "Content-Security-Policy",
+	for _, soll := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "**fett**", "anna@firma.example.org", "Content-Security-Policy",
 		`content="default-src 'none'`, "&lt;img src=x onerror=alert(2)&gt;", "&lt;a href=javascript:alert(4)&gt;", `href="https://board.example/#board=b9&amp;card=1"`, `rel="noopener noreferrer"`} {
 		if !strings.Contains(html, soll) {
 			t.Errorf("fehlt in der Ansicht: %s", soll)
@@ -706,24 +706,24 @@ func TestAgent671_KarteZeigen(t *testing.T) {
 		t.Fatalf("CSP-Kopfzeile: %q", resp.Header.Get("Content-Security-Policy"))
 	}
 	// format=json: derselbe Inhalt als Daten fürs Modell.
-	s, b := e.rufe(t, e.token, "cora@extern.de", "GET", "/werkzeuge/boards/b9/karten/1?format=json", "")
+	s, b := e.rufe(t, e.token, "cora@extern.example.org", "GET", "/werkzeuge/boards/b9/karten/1?format=json", "")
 	m := json671(t, b)
 	if s != http.StatusOK || m["titel"] != "<script>alert(1)</script>" || !strings.Contains(m["beschreibung"].(string), "**fett**") ||
 		len(m["kommentare"].([]any)) != 1 || m["link"] != basis671+"/#board=b9&card=1" {
 		t.Fatalf("json: %d %s", s, b)
 	}
 	// Finding-Felder; unbekannte Karte; falsches Format; ohne Recht.
-	_, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/6?format=json", "")
+	_, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/6?format=json", "")
 	if f, _ := json671(t, b)["finding"].(map[string]any); f == nil || f["nr"] != "F-3" || f["typ"] != "K" {
 		t.Fatalf("finding: %s", b)
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/99", ""); s != http.StatusNotFound {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/99", ""); s != http.StatusNotFound {
 		t.Fatalf("unbekannt: %d", s)
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/1?format=xml", ""); s != http.StatusBadRequest {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/1?format=xml", ""); s != http.StatusBadRequest {
 		t.Fatalf("format: %d", s)
 	}
-	if s, _ := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b9/karten/1", ""); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b9/karten/1", ""); s != http.StatusForbidden {
 		t.Fatalf("anna ohne Recht auf b9: %d", s)
 	}
 }
@@ -732,7 +732,7 @@ func TestAgent671_KarteZeigen(t *testing.T) {
 
 func TestAgent671_Verschieben(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/1/verschieben", `{"spalte":"in arbeit"}`)
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/1/verschieben", `{"spalte":"in arbeit"}`)
 	if s != http.StatusOK {
 		t.Fatalf("verschieben: %d %s", s, b)
 	}
@@ -743,20 +743,20 @@ func TestAgent671_Verschieben(t *testing.T) {
 	if !strings.Contains(e.stand(t, "b1"), `"id":"k1"`) {
 		t.Fatal("k1 weg")
 	}
-	_, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/1?format=json", "")
+	_, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/1?format=json", "")
 	if json671(t, b)["spalte"] != "In Arbeit" {
 		t.Fatalf("Stand nach verschieben: %s", b)
 	}
 	// Mit Swimlane-Wechsel.
-	if s, b = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/1/verschieben", `{"spalte":"col-ready","swimlane":"Sprint 1"}`); s != http.StatusOK {
+	if s, b = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/1/verschieben", `{"spalte":"col-ready","swimlane":"Sprint 1"}`); s != http.StatusOK {
 		t.Fatalf("mit swimlane: %d %s", s, b)
 	}
-	_, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/1?format=json", "")
+	_, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/1?format=json", "")
 	if m := json671(t, b); m["spalte"] != "Ready" || m["swimlane"] != "Sprint 1" {
 		t.Fatalf("nach swimlane-wechsel: %s", b)
 	}
 	var fuer string
-	if err := e.db.QueryRow(`SELECT on_behalf_of FROM activities WHERE board_id = 'b1' AND op_type = 'card.move' LIMIT 1`).Scan(&fuer); err != nil || fuer != "anna@firma.de" {
+	if err := e.db.QueryRow(`SELECT on_behalf_of FROM activities WHERE board_id = 'b1' AND op_type = 'card.move' LIMIT 1`).Scan(&fuer); err != nil || fuer != "anna@firma.example.org" {
 		t.Fatalf("Protokoll: %q %v", fuer, err)
 	}
 	vorher := e.stand(t, "b1")
@@ -768,11 +768,11 @@ func TestAgent671_Verschieben(t *testing.T) {
 		"lane archiv.":  {"5", `{"spalte":"Ready","swimlane":"Altlasten"}`},
 		"feld unbek.":   {"5", `{"spalte":"Ready","toColId":"col-ready"}`},
 	} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/"+f[0]+"/verschieben", f[1]); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/"+f[0]+"/verschieben", f[1]); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", name, s, b)
 		}
 	}
-	if s, _ := e.rufe(t, e.token, "cora@extern.de", "POST", "/werkzeuge/boards/b1/karten/5/verschieben", `{"spalte":"Ready"}`); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "cora@extern.example.org", "POST", "/werkzeuge/boards/b1/karten/5/verschieben", `{"spalte":"Ready"}`); s != http.StatusForbidden {
 		t.Fatalf("cora: %d", s)
 	}
 	if e.stand(t, "b1") != vorher {
@@ -784,7 +784,7 @@ func TestAgent671_Verschieben(t *testing.T) {
 
 func TestAgent671_FindingAnlegen(t *testing.T) {
 	e := newEnv671(t, true)
-	s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/findings",
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/findings",
 		`{"titel":"Login ohne Ratenbegrenzung","typ":"S","prioritaet":"P1","beleg":"20 Versuche/s gemessen"}`)
 	if s != http.StatusOK {
 		t.Fatalf("finding_anlegen: %d %s", s, b)
@@ -794,23 +794,23 @@ func TestAgent671_FindingAnlegen(t *testing.T) {
 	if m["finding"] != "F-4" || m["displayId"].(float64) != 10 || m["link"] != basis671+"/#board=b1&card=10" {
 		t.Fatalf("Antwort: %s", b)
 	}
-	_, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/10?format=json", "")
+	_, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/10?format=json", "")
 	f, _ := json671(t, b)["finding"].(map[string]any)
 	if f == nil || f["typ"] != "S" || f["prioritaet"] != "P1" || f["status"] != "offen" || f["beleg"] != "20 Versuche/s gemessen" {
 		t.Fatalf("Finding im Board: %s", b)
 	}
 	// Wortschatz prüft der Fold; seine Begründung kommt als details.
 	vorher := e.stand(t, "b1")
-	s, b = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"x","typ":"X","prioritaet":"P1"}`)
+	s, b = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"x","typ":"X","prioritaet":"P1"}`)
 	if s != http.StatusUnprocessableEntity || !strings.Contains(string(b), "finding.typ") {
 		t.Fatalf("typ X: %d %s", s, b)
 	}
 	for _, body := range []string{`{"titel":"x","typ":"S"}`, `{"titel":"x","typ":"S","prioritaet":"P1","prio":"P0"}`, `{"typ":"S","prioritaet":"P1"}`} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/findings", body); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/findings", body); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", body, s, b)
 		}
 	}
-	if s, _ := e.rufe(t, e.token, "cora@extern.de", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"x","typ":"S","prioritaet":"P1"}`); s != http.StatusForbidden {
+	if s, _ := e.rufe(t, e.token, "cora@extern.example.org", "POST", "/werkzeuge/boards/b1/findings", `{"titel":"x","typ":"S","prioritaet":"P1"}`); s != http.StatusForbidden {
 		t.Fatalf("cora: %d", s)
 	}
 	if e.stand(t, "b1") != vorher {

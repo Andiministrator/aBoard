@@ -154,7 +154,7 @@ func TestParseMail_PlainText(t *testing.T) {
 }
 
 func TestParseMail_TooLarge(t *testing.T) {
-	raw := "From: a@b.de\r\nSubject: X\r\nContent-Type: text/plain\r\n\r\n" + strings.Repeat("x", 2000)
+	raw := "From: a@b.example.org\r\nSubject: X\r\nContent-Type: text/plain\r\n\r\n" + strings.Repeat("x", 2000)
 	_, err := ParseMail(strings.NewReader(raw), 100, 100) // 100 Byte Limit
 	if err != ErrMailTooLarge {
 		t.Errorf("erwartet ErrMailTooLarge, bekam %v", err)
@@ -176,7 +176,7 @@ func TestParseMail_DisplayNameStripped(t *testing.T) {
 }
 
 func TestParseMail_MultipartAlternative_PrefersPlain(t *testing.T) {
-	raw := "From: a@b.de\r\n" +
+	raw := "From: a@b.example.org\r\n" +
 		"Subject: Test\r\n" +
 		"MIME-Version: 1.0\r\n" +
 		"Content-Type: multipart/alternative; boundary=BND\r\n" +
@@ -201,7 +201,7 @@ func TestParseMail_MultipartAlternative_PrefersPlain(t *testing.T) {
 }
 
 func TestParseMail_HTMLOnly(t *testing.T) {
-	raw := "From: a@b.de\r\n" +
+	raw := "From: a@b.example.org\r\n" +
 		"Subject: Test\r\n" +
 		"Content-Type: text/html; charset=utf-8\r\n\r\n" +
 		"<p>HTML-<b>Only</b></p>"

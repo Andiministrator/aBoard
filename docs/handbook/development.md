@@ -51,14 +51,14 @@ aBoard is built from **one** source into several versions. Two constants that Vi
 | Build configuration | Result | `__SERVER_BUILD__` | `__PROJECTOR_BUILD__` | Size limit |
 |---|---|---|---|---|
 | `vite.config.js` | `aboard.html` | `false` | `true` | none |
-| `vite.config.template.js` | `aboard.template.html` | `false` | `false` | < 360000 bytes |
+| `vite.config.template.js` | `aboard.template.html` | `false` | `false` | < 370000 bytes |
 | `vite.config.server.js` | `server/web/dist/` | `true` | `false` | none |
 
 Shared parts live in `vite.config.base.js`.
 
 ⚠️ **Not every path belongs behind `__PROJECTOR_BUILD__`.** Plain file access (choosing a folder, reading, writing, regular reloading) is present in every build. Only what really needs the op inbox belongs behind the flag.
 
-**Size limit:** `aboard.template.html` must be smaller than 360000 bytes (decimal). The limit is a target against unnoticed growth, typically server or projector code that accidentally slips into the single file; in this repository no script checks it, so measure it yourself. To measure: `wc -c aboard.template.html`.
+**Size limit:** `aboard.template.html` must be smaller than 370000 bytes (decimal). The limit is a target against unnoticed growth, typically server or projector code that accidentally slips into the single file; in this repository no script checks it, so measure it yourself. To measure: `wc -c aboard.template.html`.
 
 ## Tests
 

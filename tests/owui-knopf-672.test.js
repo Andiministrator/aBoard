@@ -85,7 +85,7 @@ describeServer('Open-WebUI-Knopf (#672)', () => {
   });
 
   it('mit owui_url ist er sichtbar; Klick öffnet submit=false + Nummer + Titel, ohne Karteninhalt', async () => {
-    const btn = await oeffne({ name: 'A', email: 'a@x.de', is_admin: false, owui_url: 'https://chat.example.de/' });
+    const btn = await oeffne({ name: 'A', email: 'a@x.example.org', is_admin: false, owui_url: 'https://chat.example.de/' });
     expect(btn.style.display).toBe('');
     btn.click();
     expect(openSpy).toHaveBeenCalledTimes(1);

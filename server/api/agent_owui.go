@@ -304,9 +304,9 @@ func sekunden(f float64) time.Time {
 // Steuerzeichen, gültig nach RFC 5322 (net/mail) OHNE Anzeigenamen,
 // Kommentar oder Quoting: Die geparste Adresse muss Zeichen für Zeichen der
 // Eingabe gleichen. Erwartet die schon normalisierte Form (klein, getrimmt).
-// Ausdrücklich KEIN Domain-Schlüssel „@firma.de“: der träfe in GetRole den
+// Ausdrücklich KEIN Domain-Schlüssel „@firma.example.org“: der träfe in GetRole den
 // Domain-Eintrag direkt und wäre keine Person. Kritiker Sprint 82, K1-2:
-// `a@b@firma.de` las die alte Prüfung (letztes `@`) als Person der Domain
+// `a@b@firma.example.org` las die alte Prüfung (letztes `@`) als Person der Domain
 // firma.de — und die Domain-Freigabe zählt den Teil nach dem LETZTEN `@`.
 func personenAdresse(e string) bool {
 	if e == "" || storage.IstDomainSubjekt(e) || strings.Count(e, "@") != 1 {

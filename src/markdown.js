@@ -76,7 +76,9 @@ function istExternesBildZiel(src) {
        eins davon: Das Protokoll allein reichte nicht (unter `file://`-Basis
        trägt ein protokoll-relatives Ziel das Protokoll `file:`), der Host
        allein auch nicht (siehe LADBARE_SCHEMATA oben). */
-    if (!LADBARE_SCHEMATA.test(url.protocol) && !s.startsWith('//')) return false;
+    /* F-3138: `file:` mit fremdem Host (`\\host\share` unter file://-Basis)
+       lädt unter Windows per SMB — ebenfalls fremd. */
+    if (!LADBARE_SCHEMATA.test(url.protocol) && !s.startsWith('//') && url.protocol !== 'file:') return false;
     return url.host !== location.host;
   } catch {
     /* Nicht auflösbar → kein ladbares Ziel, also auch kein Abfluss. */
@@ -84,8 +86,9 @@ function istExternesBildZiel(src) {
   }
 }
 
-/* Platzhalter statt Bild. Der Klick ersetzt ihn durch das echte `<img>` —
-   die Entscheidung liegt damit beim Betrachter, nicht beim Verfasser.
+/* Platzhalter statt Bild. Der Klick öffnet das Ziel in einem neuen Tab (F-3134,
+   Variante B) — die Entscheidung liegt beim Betrachter, nicht beim Verfasser;
+   in die Seite geladen wird nie (CSP `img-src`).
 
    Warum ein `<a href>` und kein `<button>`, obwohl der Klick gar nicht
    navigieren soll: Der Renderer wird auch für den Druck- und HTML-Export
@@ -93,9 +96,8 @@ function istExternesBildZiel(src) {
    neues Fenster). Dabei gehen Event-Listener verloren — ein Button ist dort
    tot und verspricht „Klicken zum Laden", ohne etwas zu tun; vor dieser
    Schranke stand im Ausdruck immerhin das Bild (Sicherheits-Kritiker
-   Sprint 61). Ein Link überlebt die Serialisierung: In der App fängt der
-   Handler den Klick mit `preventDefault` ab und lädt das Bild, im Export
-   bleibt er ein normaler Link auf das Ziel. Ein Element, zwei Umgebungen,
+   Sprint 61). Ein Link überlebt die Serialisierung: In der App und im
+   Export ist er derselbe normale Link auf das Ziel. Ein Element, zwei Umgebungen,
    kein Sonderpfad im Export. */
 /* Darf dieses Ziel in einen anklickbaren Link bzw. in ein `img.src`?
  *
@@ -140,27 +142,26 @@ function externesBildPlatzhalter(src, alt) {
 
      Gemessen wird am geparsten Protokoll, nicht am rohen String — Begründung
      bei `darfGeladenWerden`. */
-  a.href = darfGeladenWerden(src) ? src : '#';
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  a.textContent = I18n.t('md.ext-img', host);
+  /* F-3181: `target`/`rel` und das Klick-Versprechen im Text nur bei ladbarem Ziel — ein `href="#"` mit
+     `target="_blank"` öffnete die App selbst in einem neuen Tab. */
+  const ladbar = darfGeladenWerden(src);
+  a.href = ladbar ? src : '#';
+  if (ladbar) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+  a.textContent = I18n.t(ladbar ? 'md.ext-img' : 'md.ext-img-tot', host);
   /* Volle Ziel-URL zusätzlich als Tooltip: sichtbar für den, der hinsieht,
      ohne sie im Fliesstext auszubreiten. Lädt nichts. */
   a.title = src;
   a.dataset.externalSrc = src;
   if (alt) a.dataset.alt = alt;
-  a.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    const img = document.createElement('img');
-    img.className = 'md-inline-img';
-    img.alt = alt || '';
-    /* Dieselbe Prüfung wie beim `href` oben. Sie war hier nicht: Ein Ziel,
-       dessen `href` defensiv auf `'#'` gesetzt wurde, lud beim Klick
-       trotzdem — der Kommentar über dem `href` behauptete das Gegenteil. */
-    if (!darfGeladenWerden(src)) return;
-    img.src = src;
-    a.replaceWith(img);
-  });
+  /* Variante B (F-3134, Karte #1230): Der Klick lädt das Bild NICHT mehr in
+     die Seite (`img.src` auf eine fremde Adresse bräche `img-src` der
+     Content-Security-Policy), sondern folgt dem Link in einem neuen Tab
+     (`target=_blank`, `rel=noopener noreferrer`). Kein Klick-Handler: der
+     Browser-Standard öffnet den Link; bei einem nicht ladbaren Ziel steht
+     `href` auf `#`, ohne `target` (F-3181), und der Klick tut nichts. Gilt in allen Modi gleich. */
   return a;
 }
 
@@ -187,8 +188,8 @@ const INLINE_RE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|~~[^~\n]+~~|\[!\[[^\]\
 /* ── Modus `sicher` (ADR-0137 §6, Karte #739) ─────────────────────────
    Für Texte aus der Wissensquelle: Beim Anzeigen darf NICHTS laden. Der
    Normalmodus erfüllt das nicht (Bilder gleicher Herkunft und `attachment:`
-   laden sofort, rohes HTML läuft durch den Sanitizer, der `img`, `class`
-   und `id` erlaubt). Der Aufrufer wählt den Modus ausdrücklich:
+   laden sofort, rohes HTML läuft durch den Sanitizer, der `img` und `class`
+   (nur `md-`/`language-`, seit F-3138 kein `id`) erlaubt). Der Aufrufer wählt den Modus ausdrücklich:
    `Markdown.render(text, null, { sicher: true })`.
      - Bilder → nur der Alt-Text, als Text. Kein `attachment:`-Auflösen.
      - Rohes HTML → als Text.
@@ -240,6 +241,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function renderInline(text) {
   const nodes = [];
+  /* F-3140: INLINE_RE ist je `[` bis Zeilenende quadratisch — überlange Zeilen nur als Text. */
+  if (text.length > 10000) return [document.createTextNode(text)];
   let last = 0;
   let m;
   INLINE_RE.lastIndex = 0;
@@ -349,7 +352,13 @@ const HTML_INLINE_TAGS = new Set([
 
 const HTML_TAG_ALLOWLIST = new Set([...HTML_BLOCK_TAGS, ...HTML_INLINE_TAGS]);
 
-const ATTR_UNIVERSAL = new Set(['class','id','title','lang','dir']);
+/* F-3138: `id` und freie `class` sind raus. Mit `class="modal-overlay
+   modal-overlay--open"` legte Kartentext eine Vollfläche im App-Design über
+   die Oberfläche (falsche „Bitte neu anmelden“-Seite), mit `id` doppelte er
+   App-IDs, die `querySelector('#…')` dann zuerst traf. `class` bleibt nur mit
+   den Präfixen `md-` und `language-` (Code-Hervorhebung). */
+const ATTR_UNIVERSAL = new Set(['class','title','lang','dir']);
+const ERLAUBTE_KLASSE_RE = /^(md|language)-[\w-]+$/;
 const ATTR_BY_TAG = {
   a:       new Set(['href','target','rel']),
   img:     new Set(['src','alt','width','height']),
@@ -359,17 +368,48 @@ const ATTR_BY_TAG = {
   details: new Set(['open']),
 };
 
-/* Unsichere URL-Schemas (data:image/<bitmap> ist OK; data:image/svg+xml NICHT,
-   weil SVG scriptfähig ist; alles andere data:/javascript:/vbscript: weg). */
-const UNSAFE_URL_RE = /^\s*(javascript|vbscript):/i;
-const SAFE_DATA_IMG_RE = /^\s*data:image\/(png|jpeg|jpg|gif|webp)(;|,)/i;
-const ANY_DATA_RE = /^\s*data:/i;
+/* F-3136: Positivliste am Schema, so wie der Browser es liest — nicht am
+   rohen Attributwert. Vorher stand hier eine Sperrliste
+   `/^\s*(javascript|vbscript):/i` auf dem rohen String. Der WHATWG-URL-Parser
+   entfernt aber Tab, CR und LF an JEDER Stelle sowie führende/abschließende
+   C0-Steuerzeichen und Leerzeichen; `jav&#9;ascript:`, `java&#10;script:` und
+   `&#1;javascript:` passten nicht auf die Sperrliste und waren für den
+   Browser trotzdem `javascript:` — ein Klick führte Skript in der
+   App-Herkunft aus, erreichbar auch über den Mail-Eingang des Servers.
+   Deshalb: erst so bereinigen wie der Parser, dann gegen eine Positivliste.
+   data: nur als Bild-Bitmap (SVG ist scriptfähig) und nur für `img src`. */
+const SAFE_DATA_IMG_RE = /^data:image\/(png|jpeg|jpg|gif|webp)(;|,)/i;
+const SCHEMA_RE = /^([a-z][a-z0-9+.-]*):/i;
+const HREF_SCHEMATA = new Set(['http', 'https', 'mailto']);
+const SRC_SCHEMATA = new Set(['http', 'https']);
 
-function isSafeUrl(value) {
+function urlWieDerParser(value) {
+  /* eslint-disable-next-line no-control-regex */
+  return String(value).replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, '');
+}
+
+function isSafeUrl(value, fuerBild = false) {
   if (!value) return false;
-  if (UNSAFE_URL_RE.test(value)) return false;
-  if (ANY_DATA_RE.test(value)) return SAFE_DATA_IMG_RE.test(value);
-  return true; /* http:, https:, mailto:, #fragment, relative — alle OK */
+  const v = urlWieDerParser(value);
+  if (!v) return false;
+  const schema = SCHEMA_RE.exec(v);
+  if (schema) {
+    const name = schema[1].toLowerCase();
+    if (name === 'data') return fuerBild && SAFE_DATA_IMG_RE.test(v);
+    return (fuerBild ? SRC_SCHEMATA : HREF_SCHEMATA).has(name);
+  }
+  if (v.startsWith('#')) return true;
+  /* Relativ (auch `//host/x` und `\\host\share`): erlaubt. Löst es unter
+     einer `file://`-Basis auf einen fremden Rechner auf (F-3138: unter
+     Windows baut der Browser dafür eine SMB-Verbindung auf), fällt der Link
+     weg; ein Bild wird von istExternesBildZiel zum Platzhalter. */
+  try {
+    const url = new URL(v, document.baseURI);
+    if (!fuerBild && url.protocol === 'file:' && url.host && url.host !== location.host) return false;
+  } catch {
+    return false;
+  }
+  return true;
 }
 
 /* Sanitizer: HTML-String → DocumentFragment mit ausschließlich erlaubten
@@ -406,16 +446,22 @@ function sanitizeHtml(raw) {
         el.removeAttribute(attr.name);
         continue;
       }
+      if (name === 'class') {
+        const klassen = attr.value.split(/\s+/).filter((k) => ERLAUBTE_KLASSE_RE.test(k));
+        if (klassen.length) el.setAttribute('class', klassen.join(' '));
+        else el.removeAttribute('class');
+        continue;
+      }
       /* URL-Attribute auf sichere Schemas einschränken */
       if ((tag === 'a' && name === 'href') || (tag === 'img' && name === 'src')) {
-        if (!isSafeUrl(attr.value)) el.removeAttribute(attr.name);
+        if (!isSafeUrl(attr.value, tag === 'img')) el.removeAttribute(attr.name);
         /* F-856: Der HTML-Weg ist der ZWEITE Weg zu einem <img src> — der
            Markdown-Bild-Inline ist der erste. Ein Schutz an nur einer der
            beiden Stellen wäre der halbe Fix: `<img src="https://…">` steht
            in jedem Karten-Text genauso zur Verfügung wie `![](…)`.
            Beachte, dass isSafeUrl hier grosszügiger ist als der Inline-Weg
-           (protokoll-relative `//host/x`, `http:` und exotische Schemata
-           kommen durch) — istExternesBildZiel fängt sie, weil es Host UND
+           (protokoll-relative `//host/x` und `http:` kommen durch; seit F-3136
+           gilt eine Positivliste, exotische Schemata fallen heraus) — istExternesBildZiel fängt sie, weil es Host UND
            ladbares Schema prüft. Der erste Anlauf prüfte nur das Protokoll und
            liess `//host/x` unter einer `file://`-Basis durch; der zweite nur
            den Host und liess dafür `javascript://host/x` in den Platzhalter-
@@ -424,9 +470,15 @@ function sanitizeHtml(raw) {
           externeBilder.push(el);
         }
       }
-      /* a-target=_blank: rel=noopener noreferrer erzwingen (ADR-0089) */
-      if (tag === 'a' && name === 'target' && attr.value === '_blank') {
-        el.setAttribute('rel', 'noopener noreferrer');
+      /* a-target: nur `_blank` bleibt (Groß-/Kleinschreibung egal), alles andere fliegt raus; bei bleibendem target
+         wird rel=noopener noreferrer erzwungen und überschreibt ein Autoren-rel (z. B. `opener`) — ADR-0089, F-3201. */
+      if (tag === 'a' && name === 'target') {
+        if (attr.value.trim().toLowerCase() === '_blank') {
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          el.removeAttribute('target');
+        }
       }
     }
   }
@@ -629,9 +681,9 @@ function renderCsvTable(content) {
     row.forEach(cell => {
       const td = document.createElement(ri === 0 ? 'th' : 'td');
       td.textContent = cell;
-      tr.appendChild(td);
+      tr.append(td);
     });
-    table.appendChild(tr);
+    table.append(tr);
   });
   return table;
 }
@@ -642,28 +694,28 @@ function renderBlock(block, container, onCheckboxToggle) {
   switch (block.type) {
 
     case 'hr':
-      container.appendChild(document.createElement('hr'));
+      container.append(document.createElement('hr'));
       break;
 
     case 'heading': {
       const h = document.createElement(`h${block.level}`);
       h.className = `md-h${block.level}`;
       appendInline(h, block.text);
-      container.appendChild(h);
+      container.append(h);
       break;
     }
 
     case 'code': {
       if (block.lang === 'csv') {
-        container.appendChild(renderCsvTable(block.content));
+        container.append(renderCsvTable(block.content));
       } else {
         const pre = document.createElement('pre');
         pre.className = 'md-pre';
         const code = document.createElement('code');
         if (block.lang) code.className = `language-${block.lang}`;
         code.textContent = block.content;
-        pre.appendChild(code);
-        container.appendChild(pre);
+        pre.append(code);
+        container.append(pre);
       }
       break;
     }
@@ -674,9 +726,9 @@ function renderBlock(block, container, onCheckboxToggle) {
       block.lines.forEach(line => {
         const p = document.createElement('p');
         appendInline(p, line);
-        bq.appendChild(p);
+        bq.append(p);
       });
-      container.appendChild(bq);
+      container.append(bq);
       break;
     }
 
@@ -699,11 +751,11 @@ function renderBlock(block, container, onCheckboxToggle) {
         const label = document.createElement('span');
         label.className = item.checked ? 'md-checklist-done' : '';
         appendInline(label, item.text);
-        li.appendChild(cb);
-        li.appendChild(label);
-        ul.appendChild(li);
+        li.append(cb);
+        li.append(label);
+        ul.append(li);
       });
-      container.appendChild(ul);
+      container.append(ul);
       break;
     }
 
@@ -713,9 +765,9 @@ function renderBlock(block, container, onCheckboxToggle) {
       block.items.forEach(text => {
         const li = document.createElement('li');
         appendInline(li, text);
-        ul.appendChild(li);
+        ul.append(li);
       });
-      container.appendChild(ul);
+      container.append(ul);
       break;
     }
 
@@ -725,19 +777,19 @@ function renderBlock(block, container, onCheckboxToggle) {
       block.items.forEach(text => {
         const li = document.createElement('li');
         appendInline(li, text);
-        ol.appendChild(li);
+        ol.append(li);
       });
-      container.appendChild(ol);
+      container.append(ol);
       break;
     }
 
     case 'paragraph': {
       const p = document.createElement('p');
       block.lines.forEach((line, idx) => {
-        if (idx > 0) p.appendChild(document.createElement('br'));
+        if (idx > 0) p.append(document.createElement('br'));
         appendInline(p, line);
       });
-      container.appendChild(p);
+      container.append(p);
       break;
     }
 
@@ -749,9 +801,9 @@ function renderBlock(block, container, onCheckboxToggle) {
       if (_sicher) {
         const p = document.createElement('p');
         p.textContent = block.raw;
-        container.appendChild(p);
+        container.append(p);
       } else {
-        container.appendChild(sanitizeHtml(block.raw));
+        container.append(sanitizeHtml(block.raw));
       }
       break;
     }
@@ -768,10 +820,10 @@ function renderBlock(block, container, onCheckboxToggle) {
         const th = document.createElement('th');
         if (block.aligns[idx]) th.style.textAlign = block.aligns[idx];
         appendInline(th, cell);
-        headTr.appendChild(th);
+        headTr.append(th);
       });
-      thead.appendChild(headTr);
-      table.appendChild(thead);
+      thead.append(headTr);
+      table.append(thead);
       if (block.rows.length) {
         const tbody = document.createElement('tbody');
         block.rows.forEach(row => {
@@ -780,13 +832,13 @@ function renderBlock(block, container, onCheckboxToggle) {
             const td = document.createElement('td');
             if (block.aligns[idx]) td.style.textAlign = block.aligns[idx];
             appendInline(td, cell);
-            tr.appendChild(td);
+            tr.append(td);
           });
-          tbody.appendChild(tr);
+          tbody.append(tr);
         });
-        table.appendChild(tbody);
+        table.append(tbody);
       }
-      container.appendChild(table);
+      container.append(table);
       break;
     }
   }

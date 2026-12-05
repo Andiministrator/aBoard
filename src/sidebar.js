@@ -82,8 +82,8 @@ function buildShell() {
   _sidebar.setAttribute('aria-hidden', 'true');
   _sidebar.tabIndex = -1;
 
-  document.body.appendChild(_backdrop);
-  document.body.appendChild(_sidebar);
+  document.body.append(_backdrop);
+  document.body.append(_sidebar);
 }
 
 function buildHeader() {
@@ -94,8 +94,8 @@ function buildHeader() {
                                    text: '×' });
   closeBtn.setAttribute('aria-label', I18n.t('btn.close-modal'));
   closeBtn.addEventListener('click', close);
-  head.appendChild(title);
-  head.appendChild(closeBtn);
+  head.append(title);
+  head.append(closeBtn);
   return head;
 }
 
@@ -103,7 +103,7 @@ function buildSection(titleKey) {
   const section = el('section', { cls: 'app-sidebar-section' });
   const title   = el('div', { cls: 'app-sidebar-section-title',
                               text: I18n.t(titleKey) });
-  section.appendChild(title);
+  section.append(title);
   return section;
 }
 
@@ -112,10 +112,10 @@ function makeRow(label, onClick, opts = {}) {
   if (opts.icon) {
     const ico = el('span', { cls: 'app-sidebar-row-icon', text: opts.icon });
     ico.setAttribute('aria-hidden', 'true');
-    btn.appendChild(ico);
+    btn.append(ico);
   }
   const lbl = el('span', { cls: 'app-sidebar-row-label', text: label });
-  btn.appendChild(lbl);
+  btn.append(lbl);
   btn.addEventListener('click', () => {
     if (!opts.keepOpen) close();
     if (typeof onClick === 'function') onClick();
@@ -125,9 +125,9 @@ function makeRow(label, onClick, opts = {}) {
 
 function buildFileSection() {
   const section = buildSection('sidebar.file');
-  section.appendChild(makeRow(I18n.t('btn.open'),
+  section.append(makeRow(I18n.t('btn.open'),
     () => EventBus.emit('board:open'), { icon: '📂' }));
-  section.appendChild(makeRow(I18n.t('btn.export-json'),
+  section.append(makeRow(I18n.t('btn.export-json'),
     () => EventBus.emit('board:export-json'), { icon: '⤓' }));
   return section;
 }
@@ -155,9 +155,9 @@ if (IS_SERVER_BUILD) {
     } catch { /* Lookup-Fehler — kein Knopf */ }
     if (user?.anmeldung !== 'oidc') return null;
     const section = el('section', { cls: 'app-sidebar-section' }); /* ohne Titel: gehört optisch zu den Einstellungen */
-    section.appendChild(makeRow(KontoEinstellungen.text('titel'),
+    section.append(makeRow(KontoEinstellungen.text('titel'),
       () => EventBus.emit('konto:open'), { icon: '👤' }));
-    section.appendChild(makeRow(Sitzung.text('abmelden'),
+    section.append(makeRow(Sitzung.text('abmelden'),
       () => { Sitzung.abmelden(); }, { icon: '⎋' }));
     return section;
   };
@@ -170,7 +170,7 @@ if (IS_SERVER_BUILD) {
     const name = typeof user?.wissen === 'string' ? user.wissen : '';
     if (!name) return null;
     const section = buildSection('sidebar.wissen');
-    section.appendChild(makeRow(name,
+    section.append(makeRow(name,
       () => EventBus.emit('wissen-view:open', name), { icon: '📚' }));
     return section;
   };
@@ -183,7 +183,7 @@ if (IS_SERVER_BUILD) {
     } catch { /* Lookup-Fehler — Section unsichtbar lassen */ }
     if (!user || !user.is_admin) return null;
     const section = buildSection('sidebar.admin');
-    section.appendChild(makeRow(I18n.t('admin.menu'),
+    section.append(makeRow(I18n.t('admin.menu'),
       () => EventBus.emit('admin:open'), { icon: '🔧' }));
     return section;
   };
@@ -205,11 +205,11 @@ if (IS_SERVER_BUILD) {
     if (!projEnabled && !clientEnabled) return null;
     const section = buildSection('sidebar.clients-projects');
     if (clientEnabled) {
-      section.appendChild(makeRow(I18n.t('sidebar.clients'),
+      section.append(makeRow(I18n.t('sidebar.clients'),
         () => EventBus.emit('clients-view:open'), { icon: '🏢' }));
     }
     if (projEnabled) {
-      section.appendChild(makeRow(I18n.t('sidebar.projects'),
+      section.append(makeRow(I18n.t('sidebar.projects'),
         () => EventBus.emit('projects-view:open'), { icon: '📁' }));
     }
     return section;
@@ -221,7 +221,7 @@ if (IS_SERVER_BUILD) {
    Cross-Board-/iCal-Teile (Etappen 5/6) sind server-only. */
 function buildCalendarSection() {
   const section = buildSection('sidebar.views');
-  section.appendChild(makeRow(I18n.t('sidebar.calendar'),
+  section.append(makeRow(I18n.t('sidebar.calendar'),
     () => EventBus.emit('calendar-view:open'), { icon: '📅' }));
   return section;
 }
@@ -230,9 +230,9 @@ function buildSettingsSection() {
   /* ADR-0065 §3: Zwei Menüpunkte — Menü-Labels via config.menu.* (F-281).
      config.title.* bleibt für die Dialog-Titel (ADR-0065 §2), hier nur Menü-Zeilen. */
   const section = buildSection('sidebar.settings');
-  section.appendChild(makeRow(I18n.t('config.menu.user'),
+  section.append(makeRow(I18n.t('config.menu.user'),
     () => EventBus.emit('config:open-user'), { icon: '👤' }));
-  section.appendChild(makeRow(I18n.t('config.menu.board'),
+  section.append(makeRow(I18n.t('config.menu.board'),
     () => EventBus.emit('config:open-board'), { icon: '⚙' }));
   return section;
 }
@@ -270,7 +270,7 @@ function _ensureDocViewerStyles() {
   const style = document.createElement('style');
   style.setAttribute('data-aboard', 'doc-viewer');
   style.textContent = '.doc-viewer-overlay{display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:24px}.doc-viewer-overlay--open{display:flex}.doc-viewer-panel{background:var(--surface);border-radius:var(--radius);box-shadow:0 8px 32px rgba(0,0,0,.22);display:flex;flex-direction:column;width:min(720px,100%);max-height:calc(100vh - 48px);opacity:0;transform:translateY(12px);transition:opacity 180ms ease-out,transform 180ms ease-out}.doc-viewer-panel--open{opacity:1;transform:translateY(0)}.doc-viewer-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0}.doc-viewer-title{font-weight:600;font-size:15px}.doc-viewer-body{overflow-y:auto;padding:16px 20px;flex:1}.doc-viewer-loading,.doc-viewer-empty{color:var(--text-muted);font-size:13px;font-style:italic;padding:8px 0}.doc-knowledge-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.doc-knowledge-entry{display:block;width:100%;text-align:left;background:none;border:none;border-radius:var(--radius);padding:7px 10px;font-size:13px;color:var(--text);cursor:pointer;transition:background 120ms}.doc-knowledge-entry:hover,.doc-knowledge-entry:focus-visible{background:var(--btn-bg-hover);outline:none}';
-  document.head.appendChild(style);
+  document.head.append(style);
 }
 
 /* Liest eine Textdatei aus dem aktiven FSA-Projektverzeichnis.
@@ -371,7 +371,7 @@ async function openDocViewer(opts) {
     _docOverlay.setAttribute('aria-modal', 'true');
     _docOverlay.setAttribute('aria-hidden', 'true');
     _docOverlay.tabIndex = -1;
-    document.body.appendChild(_docOverlay);
+    document.body.append(_docOverlay);
   }
 
   /* Inhalt aufbauen */
@@ -392,9 +392,9 @@ async function openDocViewer(opts) {
   closeBtn.textContent = '×';
   closeBtn.setAttribute('aria-label', I18n.t('btn.close-modal'));
   closeBtn.addEventListener('click', closeDocViewer);
-  header.appendChild(titleEl);
-  header.appendChild(closeBtn);
-  panel.appendChild(header);
+  header.append(titleEl);
+  header.append(closeBtn);
+  panel.append(header);
 
   /* Inhalt-Bereich — Lade-Spinner zunächst */
   const body = document.createElement('div');
@@ -402,9 +402,9 @@ async function openDocViewer(opts) {
   const loadingEl = document.createElement('div');
   loadingEl.className = 'doc-viewer-loading';
   loadingEl.textContent = I18n.t('doc.loading');
-  body.appendChild(loadingEl);
-  panel.appendChild(body);
-  _docOverlay.appendChild(panel);
+  body.append(loadingEl);
+  panel.append(body);
+  _docOverlay.append(panel);
 
   /* Backdrop-Klick schließt */
   _docOverlay.addEventListener('click', (e) => {
@@ -436,11 +436,11 @@ async function openDocViewer(opts) {
     const fallback = document.createElement('div');
     fallback.className = 'doc-viewer-empty';
     fallback.textContent = I18n.t('doc.not-found', opts.path || opts.filename);
-    body.appendChild(fallback);
+    body.append(fallback);
     return;
   }
   /* Bestehenden Markdown-Renderer verwenden (ADR-0009/0010 — kein neues Surface) */
-  body.appendChild(Markdown.render(ohneHtmlKommentare(text)));
+  body.append(Markdown.render(ohneHtmlKommentare(text)));
 }
 
 /* F-3109 (Karte #1186): HTML-Kommentare blendet ein Markdown-Leser aus — hier vor allem die
@@ -491,7 +491,7 @@ async function openKnowledgeIndex() {
     _docOverlay.setAttribute('aria-modal', 'true');
     _docOverlay.setAttribute('aria-hidden', 'true');
     _docOverlay.tabIndex = -1;
-    document.body.appendChild(_docOverlay);
+    document.body.append(_docOverlay);
   }
   _docOverlay.textContent = '';
 
@@ -510,9 +510,9 @@ async function openKnowledgeIndex() {
   closeBtn.textContent = '×';
   closeBtn.setAttribute('aria-label', I18n.t('btn.close-modal'));
   closeBtn.addEventListener('click', closeDocViewer);
-  header.appendChild(titleEl);
-  header.appendChild(closeBtn);
-  panel.appendChild(header);
+  header.append(titleEl);
+  header.append(closeBtn);
+  panel.append(header);
 
   /* Body — zunächst Lade-Spinner */
   const body = document.createElement('div');
@@ -520,9 +520,9 @@ async function openKnowledgeIndex() {
   const loadingEl = document.createElement('div');
   loadingEl.className = 'doc-viewer-loading';
   loadingEl.textContent = I18n.t('doc.loading');
-  body.appendChild(loadingEl);
-  panel.appendChild(body);
-  _docOverlay.appendChild(panel);
+  body.append(loadingEl);
+  panel.append(body);
+  _docOverlay.append(panel);
 
   /* Backdrop- und Esc-Handler */
   _docOverlay.addEventListener('click', (e) => {
@@ -551,7 +551,7 @@ async function openKnowledgeIndex() {
     const empty = document.createElement('div');
     empty.className = 'doc-viewer-empty';
     empty.textContent = I18n.t('doc.knowledge-empty');
-    body.appendChild(empty);
+    body.append(empty);
     return;
   }
 
@@ -568,10 +568,10 @@ async function openKnowledgeIndex() {
       const title = _knowledgePathToLabel(path);
       openDocViewer({ titleKey: null, titleText: title, path });
     });
-    item.appendChild(btn);
-    list.appendChild(item);
+    item.append(btn);
+    list.append(item);
   }
-  body.appendChild(list);
+  body.append(list);
 }
 
 /* Erzeugt den Sidebar-Abschnitt mit Dokumentations-Einträgen.
@@ -579,13 +579,13 @@ async function openKnowledgeIndex() {
 function buildDocEntriesSection() {
   const section = buildSection('sidebar.docs');
   /* README-Eintrag */
-  section.appendChild(makeRow(
+  section.append(makeRow(
     I18n.t('doc.readme'),
     () => openDocViewer({ titleKey: 'doc.readme', filename: 'README.md' }),
     { icon: '📖', keepOpen: true },
   ));
   /* Knowledge-Index-Eintrag (Karte #275) */
-  section.appendChild(makeRow(
+  section.append(makeRow(
     I18n.t('doc.knowledge'),
     () => openKnowledgeIndex(),
     { icon: '🧠', keepOpen: true },
@@ -617,7 +617,7 @@ export const __testingDocs__ = IS_PROJECTOR_BUILD
    („zieht der Container das neue Image?").
 
    Bewusst am FLOW-Ende der Sidebar statt als floating Overlay: ein
-   positioniertes Element würde mit dem Chat-Tail-Footer kollidieren
+   positioniertes Element würde mit dem Verlauf-Footer kollidieren
    (#283-Lehre). `margin-top: auto` schiebt die Zeile bei kurzem Inhalt nach
    unten, bei langem läuft sie einfach mit.
 
@@ -641,20 +641,20 @@ function buildVersionFooter() {
 async function renderContent(board) {
   /* Bestehenden Inhalt leeren (außer Header). */
   while (_sidebar.lastChild) _sidebar.removeChild(_sidebar.lastChild);
-  _sidebar.appendChild(buildHeader());
+  _sidebar.append(buildHeader());
   /* Board-Umschalter: seit Karte #704 am Titel im Kopf (board-menu.js). */
   const isServerMode = Profile.has('feature.restStorage');
   /* ADR-0063: ui.open-file → dangerous → im Server-Modus verstecken.
      Standalone-/Projektmodus bleibt unverändert (ADR-0059-Invariante). */
   if (!SettingsScope.isServerHidden('ui.open-file', isServerMode)) {
-    _sidebar.appendChild(buildFileSection());
+    _sidebar.append(buildFileSection());
   }
   /* Karte #274: Dokumentations-Abschnitt (README + ggf. Folgekarten).
      Nur im Projektor-Build (aboard.html) sichtbar — nur dort ist ein
      FSA-Projektverzeichnis mit README.md verfügbar.
      IS_PROJECTOR_BUILD=false → esbuild eliminiert diesen Aufruf per DCE. */
   if (IS_PROJECTOR_BUILD && Sync.getDirectoryHandle?.()) {
-    _sidebar.appendChild(buildDocEntriesSection());
+    _sidebar.append(buildDocEntriesSection());
   }
   /* #306/ADR-0101: Server-Administration-Section (server-Modus + is_admin).
      (Karte #706: „Konto“ liegt in den Benutzer-Einstellungen.)
@@ -662,23 +662,23 @@ async function renderContent(board) {
   if (IS_SERVER_BUILD) {
     /* Karte #739/ADR-0137: Wissen (an + sichtbar laut /me, sonst null). */
     const wissenSection = await buildWissenSection();
-    if (wissenSection) _sidebar.appendChild(wissenSection);
+    if (wissenSection) _sidebar.append(wissenSection);
     /* #307/ADR-0102: Clients-+Projekte-Section (toggle-gated, sonst null). */
     const cpSection = await buildClientsProjectsSection();
-    if (cpSection) _sidebar.appendChild(cpSection);
+    if (cpSection) _sidebar.append(cpSection);
     const adminSection = await buildAdminSection();
-    if (adminSection) _sidebar.appendChild(adminSection);
+    if (adminSection) _sidebar.append(adminSection);
   }
   /* #308/ADR-0103: Kalender-Ansicht — in allen Builds sichtbar (nicht gegated). */
-  _sidebar.appendChild(buildCalendarSection());
-  _sidebar.appendChild(buildSettingsSection());
+  _sidebar.append(buildCalendarSection());
+  _sidebar.append(buildSettingsSection());
   if (IS_SERVER_BUILD) {
     const abmelden = await buildAbmeldenSection();
-    if (abmelden) _sidebar.appendChild(abmelden);
+    if (abmelden) _sidebar.append(abmelden);
   }
   /* Karte #347: immer als LETZTES — die Zeile ist Fussnote, kein Menüpunkt. */
   const version = buildVersionFooter();
-  if (version) _sidebar.appendChild(version);
+  if (version) _sidebar.append(version);
 }
 
 function onKey(e) {

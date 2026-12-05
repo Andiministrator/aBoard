@@ -43,7 +43,7 @@ func altUnveraendert(t *testing.T, e *envLoesch, fall string) {
 func TestKommentarLoeschrecht_UmgehungUeberOps(t *testing.T) {
 	faelle := map[string]string{
 		"card.fieldIf leert":        `[{"type":"card.fieldIf","payload":{"cardId":"k1","field":"comments","expect":[` + altKommentar + `],"value":[]}}]`,
-		"card.fieldIf stempelt":     `[{"type":"card.fieldIf","payload":{"cardId":"k1","field":"comments","expect":[` + altKommentar + `],"value":[{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.de"}]}}]`,
+		"card.fieldIf stempelt":     `[{"type":"card.fieldIf","payload":{"cardId":"k1","field":"comments","expect":[` + altKommentar + `],"value":[{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.example.org"}]}}]`,
 		"card.listRemove":           `[{"type":"card.listRemove","payload":{"cardId":"k1","field":"comments","item":` + altKommentar + `}}]`,
 		"card.field Zeichenkette":   `[{"type":"card.field","payload":{"cardId":"k1","field":"comments","value":"x"}}]`,
 		"card.field ohne value":     `[{"type":"card.field","payload":{"cardId":"k1","field":"comments"}}]`,
@@ -65,7 +65,7 @@ func TestKommentarLoeschrecht_UmgehungUeberOps(t *testing.T) {
 	for fall, ops := range faelle {
 		t.Run(fall, func(t *testing.T) {
 			e := newEnvLoesch(t)
-			code, b := e.ops(t, "anna@firma.de", ops)
+			code, b := e.ops(t, "anna@firma.example.org", ops)
 			if code == http.StatusOK && !wirkungslos[fall] {
 				t.Errorf("%s: 200, erwartet Ablehnung (%s)", fall, b)
 			}
@@ -81,13 +81,13 @@ func TestKommentarLoeschrecht_DoppelteIdStempeltNichtUm(t *testing.T) {
 	e := newEnvLoesch(t)
 	vorbereitung := `[{"type":"card.upsert","payload":{"card":{"id":"k2","title":"Z","columnId":"col-ready","comments":[]},"sprintId":"s1"}},` +
 		`{"type":"comment.add","payload":{"cardId":"k2","comment":{"id":"alt1","author":"A","text":"x","created":"2026-10-04"}}}]`
-	if code, b := e.ops(t, "anna@firma.de", vorbereitung); code != 200 {
+	if code, b := e.ops(t, "anna@firma.example.org", vorbereitung); code != 200 {
 		t.Fatalf("Vorbereitung: %d %s", code, b)
 	}
 	// Vollständige Karte, damit keine andere Prüfung (Entkernung) vorgreift;
 	// mitgeschickt wird Annas Stempel an alt1.
-	code, b := e.ops(t, "anna@firma.de", `[{"type":"card.upsert","payload":{"card":{"id":"k1","displayId":1,"title":"Karte eins","columnId":"col-ready","activity":[],"comments":[`+
-		`{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.de"}]}}}]`)
+	code, b := e.ops(t, "anna@firma.example.org", `[{"type":"card.upsert","payload":{"card":{"id":"k1","displayId":1,"title":"Karte eins","columnId":"col-ready","activity":[],"comments":[`+
+		`{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.example.org"}]}}}]`)
 	// Der Server stempelt alt1 mit dem Wert derselben Karte (keiner) — die Op
 	// ist dann wirkungslos (200) oder abgelehnt; umgestempelt wird nie.
 	if code != http.StatusOK && code != 422 {
@@ -100,11 +100,11 @@ func TestKommentarLoeschrecht_DoppelteIdStempeltNichtUm(t *testing.T) {
 // jeder Kommentar „frei“. Beides wird abgelehnt.
 func TestKommentarLoeschrecht_Schattenschluessel(t *testing.T) {
 	e := newEnvLoesch(t)
-	code1, b1 := e.ops(t, "anna@firma.de", `[{"type":"card.field","payload":{"cardId":"k1","field":"Comments","value":[]}}]`)
+	code1, b1 := e.ops(t, "anna@firma.example.org", `[{"type":"card.field","payload":{"cardId":"k1","field":"Comments","value":[]}}]`)
 	if code1 != 422 || !strings.Contains(b1, "schattenschluessel") {
 		t.Errorf("card.field Comments: %d %s, erwartet 422 schattenschluessel", code1, b1)
 	}
-	code2, b2 := e.ops(t, "anna@firma.de", kommentarDelete("alt1"))
+	code2, b2 := e.ops(t, "anna@firma.example.org", kommentarDelete("alt1"))
 	if code2 != 422 {
 		t.Errorf("Löschen danach: %d %s, erwartet 422", code2, b2)
 	}
@@ -115,8 +115,8 @@ func TestKommentarLoeschrecht_Schattenschluessel(t *testing.T) {
 // nicht ab (früher: Go-Struct unlesbar → fail-open).
 func TestKommentarLoeschrecht_TypfehlerSchaltetNichtAb(t *testing.T) {
 	e := newEnvLoesch(t)
-	e.ops(t, "anna@firma.de", `[{"type":"card.field","payload":{"cardId":"k1","field":"title","value":123}}]`)
-	code, b := e.ops(t, "anna@firma.de", kommentarDelete("alt1"))
+	e.ops(t, "anna@firma.example.org", `[{"type":"card.field","payload":{"cardId":"k1","field":"title","value":123}}]`)
+	code, b := e.ops(t, "anna@firma.example.org", kommentarDelete("alt1"))
 	if code != 422 || !strings.Contains(b, "fremder-kommentar") {
 		t.Errorf("Löschen nach title:123: %d %s, erwartet 422 fremder-kommentar", code, b)
 	}
@@ -130,20 +130,20 @@ func TestKommentarLoeschrecht_FremdenKommentarBearbeiten(t *testing.T) {
 	edit := func(id, text string) string {
 		return `[{"type":"comment.edit","payload":{"cardId":"k1","commentId":"` + id + `","text":"` + text + `"}}]`
 	}
-	if code, b := e.ops(t, "anna@firma.de", edit("alt1", "")); code != 422 || !strings.Contains(b, "fremder-kommentar") {
+	if code, b := e.ops(t, "anna@firma.example.org", edit("alt1", "")); code != 422 || !strings.Contains(b, "fremder-kommentar") {
 		t.Errorf("editor leert fremden Kommentar: %d %s, erwartet 422", code, b)
 	}
 	altUnveraendert(t, e, "comment.edit")
-	if code, b := e.ops(t, "anna@firma.de", kommentarAdd("a1", "von Anna", "")); code != 200 {
+	if code, b := e.ops(t, "anna@firma.example.org", kommentarAdd("a1", "von Anna", "")); code != 200 {
 		t.Fatalf("add: %d %s", code, b)
 	}
-	if code, b := e.ops(t, "anna@firma.de", edit("a1", "neu von Anna")); code != 200 {
+	if code, b := e.ops(t, "anna@firma.example.org", edit("a1", "neu von Anna")); code != 200 {
 		t.Errorf("eigenen bearbeiten: %d %s", code, b)
 	}
-	if code, b := e.ops(t, "bert@firma.de", edit("a1", "Bert war hier")); code != 422 {
+	if code, b := e.ops(t, "bert@firma.example.org", edit("a1", "Bert war hier")); code != 422 {
 		t.Errorf("Bert bearbeitet Annas Kommentar: %d %s, erwartet 422", code, b)
 	}
-	if code, b := e.ops(t, "olga@firma.de", edit("alt1", "vom Owner berichtigt")); code != 200 {
+	if code, b := e.ops(t, "olga@firma.example.org", edit("alt1", "vom Owner berichtigt")); code != 200 {
 		t.Errorf("Owner bearbeitet fremden: %d %s", code, b)
 	}
 }
@@ -153,22 +153,22 @@ func TestKommentarLoeschrecht_FremdenKommentarBearbeiten(t *testing.T) {
 // sie hängen am Ergebnis, nicht am Op-Typ.
 func TestKommentarLoeschrecht_OwnerUeberFieldIfMitVerlauf(t *testing.T) {
 	e := newEnvLoesch(t)
-	if code, b := e.ops(t, "anna@firma.de", kommentarAdd("a1", "von Anna", "")); code != 200 {
+	if code, b := e.ops(t, "anna@firma.example.org", kommentarAdd("a1", "von Anna", "")); code != 200 {
 		t.Fatalf("add: %d %s", code, b)
 	}
 	stand, _ := json.Marshal(e.karte(t)["comments"])
 	ops := `[{"type":"card.fieldIf","payload":{"cardId":"k1","field":"comments","expect":` + string(stand) + `,"value":[` + altKommentar + `]}}]`
-	if code, b := e.ops(t, "olga@firma.de", ops); code != 200 {
+	if code, b := e.ops(t, "olga@firma.example.org", ops); code != 200 {
 		t.Fatalf("Owner per fieldIf: %d %s", code, b)
 	}
 	if e.kommentar(t, "a1") != nil {
 		t.Fatal("a1 steht noch")
 	}
 	act, _ := e.karte(t)["activity"].([]any)
-	if len(act) != 1 || act[0].(map[string]any)["action"] != "comment-deleted-by-owner" || act[0].(map[string]any)["from"] != "anna@firma.de" {
+	if len(act) != 1 || act[0].(map[string]any)["action"] != "comment-deleted-by-owner" || act[0].(map[string]any)["from"] != "anna@firma.example.org" {
 		t.Fatalf("Verlauf: %v", act)
 	}
-	if len(e.hinweise) != 1 || e.hinweise[0].AutorEmail != "anna@firma.de" {
+	if len(e.hinweise) != 1 || e.hinweise[0].AutorEmail != "anna@firma.example.org" {
 		t.Fatalf("Hinweis: %+v", e.hinweise)
 	}
 }
@@ -177,11 +177,11 @@ func TestKommentarLoeschrecht_OwnerUeberFieldIfMitVerlauf(t *testing.T) {
 // Server-Label) darf die Person verwerfen, die gefragt hat — niemand sonst.
 func TestKommentarLoeschrecht_AlteKIAntwort(t *testing.T) {
 	e := newEnvLoesch(t)
-	e.setzeKommentare(t, `[`+altKommentar+`,{"id":"ki1","author":"🤖 anthropic/claude (im Auftrag von anna@firma.de)","text":"Antwort","created":"2026-09-01"}]`)
-	if code, b := e.ops(t, "bert@firma.de", kommentarDelete("ki1")); code != 422 {
+	e.setzeKommentare(t, `[`+altKommentar+`,{"id":"ki1","author":"🤖 anthropic/claude (im Auftrag von anna@firma.example.org)","text":"Antwort","created":"2026-09-01"}]`)
+	if code, b := e.ops(t, "bert@firma.example.org", kommentarDelete("ki1")); code != 422 {
 		t.Errorf("Bert verwirft Annas alte KI-Antwort: %d %s, erwartet 422", code, b)
 	}
-	if code, b := e.ops(t, "anna@firma.de", kommentarDelete("ki1")); code != 200 {
+	if code, b := e.ops(t, "anna@firma.example.org", kommentarDelete("ki1")); code != 200 {
 		t.Errorf("Anna verwirft ihre alte KI-Antwort: %d %s", code, b)
 	}
 	if e.kommentar(t, "ki1") != nil {
@@ -197,15 +197,15 @@ func TestKommentarLoeschrecht_PUT(t *testing.T) {
 	e := newEnvLoesch(t)
 	ohneAlt := `{"version":"2","board":{"id":"b1","title":"B","nextDisplayId":2,"columnDefs":[{"id":"col-ready","title":"Ready"}],` +
 		`"sprints":[{"id":"s1","title":"S","kind":"sprint","cards":[{"id":"k1","displayId":1,"title":"Karte eins","columnId":"col-ready","comments":[],"activity":[]}]}]}}`
-	if code, b := e.put(t, "anna@firma.de", ohneAlt); code != 422 || !strings.Contains(b, "comments of other people") {
+	if code, b := e.put(t, "anna@firma.example.org", ohneAlt); code != 422 || !strings.Contains(b, "comments of other people") {
 		t.Errorf("editor entfernt per PUT: %d %s, erwartet 422", code, b)
 	}
 	altUnveraendert(t, e, "PUT")
-	gestempelt := strings.Replace(ohneAlt, `"comments":[]`, `"comments":[{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.de"}]`, 1)
+	gestempelt := strings.Replace(ohneAlt, `"comments":[]`, `"comments":[{"id":"alt1","author":"Altbestand","text":"alter Text","created":"2026-01-01","authorEmail":"anna@firma.example.org"}]`, 1)
 	// Verify VB-1: Der PUT stempelt wie die Ops — ein mitgeschickter
 	// authorEmail zählt nicht, der gespeicherte bleibt (hier: keiner). Die
 	// Fälschung kommt also gar nicht erst an; 200 ist richtig.
-	if code, b := e.put(t, "anna@firma.de", gestempelt); code != 200 {
+	if code, b := e.put(t, "anna@firma.example.org", gestempelt); code != 200 {
 		t.Errorf("editor fälscht per PUT: %d %s, erwartet 200 (Stempel neutralisiert)", code, b)
 	}
 	altUnveraendert(t, e, "PUT-Stempel")
@@ -214,27 +214,27 @@ func TestKommentarLoeschrecht_PUT(t *testing.T) {
 	// Ops) — ohne authorEmail, wie der Browser ihn schickt — wird angenommen
 	// und auf den Schreiber gestempelt.
 	mitNeu := strings.Replace(ohneAlt, `"comments":[]`, `"comments":[`+altKommentar+`,{"id":"n1","author":"Anna","text":"neu per PUT","created":"2026-10-05"}]`, 1)
-	if code, b := e.put(t, "anna@firma.de", mitNeu); code != 200 {
+	if code, b := e.put(t, "anna@firma.example.org", mitNeu); code != 200 {
 		t.Fatalf("neuer Kommentar per PUT: %d %s, erwartet 200", code, b)
 	}
-	if k := e.kommentar(t, "n1"); k == nil || k["authorEmail"] != "anna@firma.de" {
+	if k := e.kommentar(t, "n1"); k == nil || k["authorEmail"] != "anna@firma.example.org" {
 		t.Fatalf("neuer Kommentar per PUT nicht gestempelt: %v", k)
 	}
 
 	// KA-1: „Meine Version behalten“ mit veraltetem Stand — Berts neuer
 	// Kommentar fehlt darin. Er darf nicht still verschwinden.
-	if code, b := e.ops(t, "bert@firma.de", kommentarAdd("b1", "von Bert", "")); code != 200 {
+	if code, b := e.ops(t, "bert@firma.example.org", kommentarAdd("b1", "von Bert", "")); code != 200 {
 		t.Fatalf("add: %d %s", code, b)
 	}
 	veraltet := strings.Replace(ohneAlt, `"comments":[]`, `"comments":[`+altKommentar+`]`, 1)
-	if code, b := e.put(t, "anna@firma.de", veraltet); code != 422 {
+	if code, b := e.put(t, "anna@firma.example.org", veraltet); code != 422 {
 		t.Errorf("veralteter PUT ohne Berts Kommentar: %d %s, erwartet 422", code, b)
 	}
 	if e.kommentar(t, "b1") == nil {
 		t.Error("Berts Kommentar ist weg")
 	}
 	// Der Owner darf (ADR-0136 §2).
-	if code, b := e.put(t, "olga@firma.de", ohneAlt); code != 200 {
+	if code, b := e.put(t, "olga@firma.example.org", ohneAlt); code != 200 {
 		t.Errorf("Owner per PUT: %d %s", code, b)
 	}
 }

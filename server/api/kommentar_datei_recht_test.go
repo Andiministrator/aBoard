@@ -41,8 +41,8 @@ func newEnvDatei(t *testing.T) *envDatei {
 	  "columnDefs":[{"id":"col-ready","title":"Ready"}],
 	  "sprints":[{"id":"s1","title":"S","kind":"sprint","cards":[{"id":"k1","displayId":1,"title":"Karte eins",
 	    "columnId":"col-ready",
-	    "comments":[{"id":"c-anna","author":"Anna","authorEmail":"anna@firma.de","text":"Beleg","created":"2026-10-01"},
-	                {"id":"c-bert","author":"Bert","authorEmail":"bert@firma.de","text":"Meins","created":"2026-10-01"}],
+	    "comments":[{"id":"c-anna","author":"Anna","authorEmail":"anna@firma.example.org","text":"Beleg","created":"2026-10-01"},
+	                {"id":"c-bert","author":"Bert","authorEmail":"bert@firma.example.org","text":"Meins","created":"2026-10-01"}],
 	    "attachments":[{"id":"att-anna","filename":"beleg.txt","commentId":"c-anna"},
 	                   {"id":"att-karte","filename":"karte.txt"},
 	                   {"id":"att-bert","filename":"bert.txt","commentId":"c-bert"}],
@@ -50,12 +50,12 @@ func newEnvDatei(t *testing.T) *envDatei {
 	if _, err := boards.Insert(ctx, "b1", "B", "2", []byte(state)); err != nil {
 		t.Fatal(err)
 	}
-	for _, u := range [][]any{{"u-anna", "anna@firma.de", 0}, {"u-bert", "bert@firma.de", 0}, {"u-olga", "olga@firma.de", 0}} {
+	for _, u := range [][]any{{"u-anna", "anna@firma.example.org", 0}, {"u-bert", "bert@firma.example.org", 0}, {"u-olga", "olga@firma.example.org", 0}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for email, rolle := range map[string]string{"anna@firma.de": "editor", "bert@firma.de": "editor", "olga@firma.de": "owner"} {
+	for email, rolle := range map[string]string{"anna@firma.example.org": "editor", "bert@firma.example.org": "editor", "olga@firma.example.org": "owner"} {
 		if err := acl.Set(ctx, "b1", email, rolle); err != nil {
 			t.Fatal(err)
 		}
@@ -115,7 +115,7 @@ func TestKF3_DeleteDateiFremderKommentar(t *testing.T) {
 	if !e.dateiDa("att-anna") {
 		t.Fatal("Testaufbau: Datei att-anna nicht gefunden")
 	}
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "bert@firma.de", ""); code != http.StatusForbidden {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "bert@firma.example.org", ""); code != http.StatusForbidden {
 		t.Fatalf("Bert löscht Annas Kommentar-Datei: %d %s, erwartet 403", code, b)
 	}
 	if !e.dateiDa("att-anna") {
@@ -123,19 +123,19 @@ func TestKF3_DeleteDateiFremderKommentar(t *testing.T) {
 	}
 	// Eigene Kommentar-Datei und Karten-Datei: frei.
 	for _, id := range []string{"att-bert", "att-karte"} {
-		if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/"+id, "bert@firma.de", ""); code != http.StatusNoContent {
+		if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/"+id, "bert@firma.example.org", ""); code != http.StatusNoContent {
 			t.Fatalf("Bert löscht %s: %d %s", id, code, b)
 		}
 	}
 	// Autorin selbst und Owner: erlaubt.
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "anna@firma.de", ""); code != http.StatusNoContent {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "anna@firma.example.org", ""); code != http.StatusNoContent {
 		t.Fatalf("Anna löscht eigene: %d %s", code, b)
 	}
 }
 
 func TestKF3_OwnerDarfFremdeDateiLoeschen(t *testing.T) {
 	e := newEnvDatei(t)
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "olga@firma.de", ""); code != http.StatusNoContent {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1/att-anna", "olga@firma.example.org", ""); code != http.StatusNoContent {
 		t.Fatalf("Owner: %d %s", code, b)
 	}
 	if e.dateiDa("att-anna") {
@@ -146,7 +146,7 @@ func TestKF3_OwnerDarfFremdeDateiLoeschen(t *testing.T) {
 func TestKF3_PurgeLaesstFremdeKommentarDateiStehen(t *testing.T) {
 	e := newEnvDatei(t)
 	// F-3013 (#1141): 200 mit der Anzahl der stehen gebliebenen Dateien statt 204.
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "bert@firma.de", ""); code != http.StatusOK || !strings.Contains(b, `"geschuetztGeblieben":1`) {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "bert@firma.example.org", ""); code != http.StatusOK || !strings.Contains(b, `"geschuetztGeblieben":1`) {
 		t.Fatalf("Purge: %d %s, erwartet 200 mit geschuetztGeblieben 1", code, b)
 	}
 	if !e.dateiDa("att-anna") {
@@ -160,25 +160,25 @@ func TestKF3_PurgeLaesstFremdeKommentarDateiStehen(t *testing.T) {
 func TestKF3_StandEntfernenUmhaengenAnheften(t *testing.T) {
 	e := newEnvDatei(t)
 	ohneAnna := `[{"type":"card.field","payload":{"cardId":"k1","field":"attachments","value":[{"id":"att-karte","filename":"karte.txt"},{"id":"att-bert","filename":"bert.txt","commentId":"c-bert"}]}}]`
-	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.de", `{"ops":`+ohneAnna+`}`); code != 422 || !strings.Contains(b, "fremder-kommentar") {
+	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.example.org", `{"ops":`+ohneAnna+`}`); code != 422 || !strings.Contains(b, "fremder-kommentar") {
 		t.Fatalf("Entfernen aus dem Stand: %d %s, erwartet 422 fremder-kommentar", code, b)
 	}
 	umgehaengt := `[{"type":"card.field","payload":{"cardId":"k1","field":"attachments","value":[{"id":"att-anna","filename":"beleg.txt","commentId":"c-bert"},{"id":"att-karte","filename":"karte.txt"},{"id":"att-bert","filename":"bert.txt","commentId":"c-bert"}]}}]`
-	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.de", `{"ops":`+umgehaengt+`}`); code != 422 {
+	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.example.org", `{"ops":`+umgehaengt+`}`); code != 422 {
 		t.Fatalf("Umhängen: %d %s, erwartet 422", code, b)
 	}
 	angeheftet := `[{"type":"card.field","payload":{"cardId":"k1","field":"attachments","value":[{"id":"att-anna","filename":"beleg.txt","commentId":"c-anna"},{"id":"att-karte","filename":"karte.txt","commentId":"c-anna"},{"id":"att-bert","filename":"bert.txt","commentId":"c-bert"}]}}]`
-	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.de", `{"ops":`+angeheftet+`}`); code != 422 {
+	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.example.org", `{"ops":`+angeheftet+`}`); code != 422 {
 		t.Fatalf("Anheften unter fremden Kommentar: %d %s, erwartet 422", code, b)
 	}
 	// Eigene Kommentar-Datei aus dem Stand nehmen: frei.
 	ohneBert := `[{"type":"card.field","payload":{"cardId":"k1","field":"attachments","value":[{"id":"att-anna","filename":"beleg.txt","commentId":"c-anna"},{"id":"att-karte","filename":"karte.txt"}]}}]`
-	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.de", `{"ops":`+ohneBert+`}`); code != 200 {
+	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "bert@firma.example.org", `{"ops":`+ohneBert+`}`); code != 200 {
 		t.Fatalf("Eigene Datei aus dem Stand: %d %s", code, b)
 	}
 	// Owner darf Annas Datei aus dem Stand nehmen.
 	nurKarte := `[{"type":"card.field","payload":{"cardId":"k1","field":"attachments","value":[{"id":"att-karte","filename":"karte.txt"}]}}]`
-	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "olga@firma.de", `{"ops":`+nurKarte+`}`); code != 200 {
+	if code, b := e.anfrage(t, "POST", "/boards/b1/ops", "olga@firma.example.org", `{"ops":`+nurKarte+`}`); code != 200 {
 		t.Fatalf("Owner: %d %s", code, b)
 	}
 }
@@ -195,8 +195,8 @@ func TestSR1_PutMeldetVeraendertenStand(t *testing.T) {
 	etag := ""
 	{
 		req, _ := http.NewRequest(http.MethodGet, e.srv.URL+"/boards/b1", nil)
-		req.Header.Set("Remote-Email", "bert@firma.de")
-		req.Header.Set("Remote-User", "bert@firma.de")
+		req.Header.Set("Remote-Email", "bert@firma.example.org")
+		req.Header.Set("Remote-User", "bert@firma.example.org")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
@@ -208,8 +208,8 @@ func TestSR1_PutMeldetVeraendertenStand(t *testing.T) {
 		t.Helper()
 		req, _ := http.NewRequest(http.MethodPut, e.srv.URL+"/boards/b1", strings.NewReader(body))
 		req.Header.Set("If-Match", etag)
-		req.Header.Set("Remote-Email", "bert@firma.de")
-		req.Header.Set("Remote-User", "bert@firma.de")
+		req.Header.Set("Remote-Email", "bert@firma.example.org")
+		req.Header.Set("Remote-User", "bert@firma.example.org")
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {

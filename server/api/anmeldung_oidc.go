@@ -96,7 +96,7 @@ func NeueZulassung(liste, bootstrap string) (*Zulassung, error) {
 		case strings.HasPrefix(e, "@"):
 			d := strings.TrimPrefix(e, "@")
 			if d == "" || strings.Contains(d, "@") || !strings.Contains(d, ".") {
-				return nil, fmt.Errorf("Vorab-Liste (ABOARD_OIDC_ALLOWED/ABOARD_OIDC_ZUGELASSEN): %q ist keine Domain (erwartet @firma.de)", f)
+				return nil, fmt.Errorf("Vorab-Liste (ABOARD_OIDC_ALLOWED/ABOARD_OIDC_ZUGELASSEN): %q ist keine Domain (erwartet @firma.example.org)", f)
 			}
 			z.domains[d] = true
 		case strings.Count(e, "@") == 1 && !strings.HasSuffix(e, "@"):

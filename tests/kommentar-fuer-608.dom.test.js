@@ -28,11 +28,11 @@ describe('Kommentar „für“ eine Person (Karte #608)', () => {
 
   it('mit onBehalfOf: Autor plus „(für …)“, E-Mail im title', () => {
     EventBus.emit('card:edit', karte([
-      { id: 'k1', author: 'agent:annas-claude', onBehalfOf: 'anna@firma.de', text: 'hallo', created: '2026-10-01' },
+      { id: 'k1', author: 'agent:annas-claude', onBehalfOf: 'anna@firma.example.org', text: 'hallo', created: '2026-10-01' },
       { id: 'k2', author: 'Andi', text: 'selbst', created: '2026-10-01' },
     ]));
     const tags = [...document.querySelectorAll('.comment-author-tag')].map(t => [t.textContent, t.title]);
-    expect(tags).toContainEqual([expect.stringMatching(/^agent:annas-claude \((für|for) anna\)$/), 'anna@firma.de']);
+    expect(tags).toContainEqual([expect.stringMatching(/^agent:annas-claude \((für|for) anna\)$/), 'anna@firma.example.org']);
     expect(tags.map(t => t[0])).toContain('Andi');
   });
 });

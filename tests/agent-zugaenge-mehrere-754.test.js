@@ -127,7 +127,7 @@ describeServer('Agenten-Zugang für mehrere Boards (Karte #754)', () => {
 
   it('Admin-Dialog zeigt die Board-Liste mit Titeln', async () => {
     adminTokens = [{ id: 'x', name: 'anna-mehr', board_id: '', mehrere: true, boards: ['b1', 'b9'], role: 'editor',
-      user_email: 'anna@firma.de', expires_at: ZUKUNFT }];
+      user_email: 'anna@firma.example.org', expires_at: ZUKUNFT }];
     AdminDialog.open();
     await ruhe();
     document.querySelector('.admin-tab[data-section="agents"]').click();

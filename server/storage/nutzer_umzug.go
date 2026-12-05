@@ -56,7 +56,7 @@ const AuditActionUserUmzug = "user-umzug"
 
 var (
 	// ErrUmzugAdresse: --von/--nach ist keine Personenadresse (Domain-Subjekt
-	// "@firma.de", kein '@', Leerraum) oder beide sind gleich.
+	// "@firma.example.org", kein '@', Leerraum) oder beide sind gleich.
 	ErrUmzugAdresse = errors.New("storage: ungültige adresse für den umzug")
 	// ErrUmzugQuelleFehlt: Die alte Adresse hat kein Konto.
 	ErrUmzugQuelleFehlt = errors.New("storage: die alte adresse hat kein konto")

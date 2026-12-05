@@ -424,8 +424,10 @@ func TestEmit_RecipientScope_MergesWithExplicit(t *testing.T) {
 	for _, id := range ev.ExplicitRecipientUserIDs {
 		got[id] = true
 	}
-	if !got[ownerID] || !got[extraID] {
-		t.Errorf("Merge unvollständig: ev.Recipients=%v (owner=%s extra=%s)", ev.ExplicitRecipientUserIDs, ownerID, extraID)
+	// F-3133: Ein Empfänger ohne Rolle an diesem Board (extra liegt auf OTHER)
+	// wird nicht mehr durchgereicht; der Scope-Anteil (owner) bleibt.
+	if !got[ownerID] || got[extraID] {
+		t.Errorf("erwartet: owner drin, extra (fremdes Board) verworfen: ev.Recipients=%v (owner=%s extra=%s)", ev.ExplicitRecipientUserIDs, ownerID, extraID)
 	}
 }
 

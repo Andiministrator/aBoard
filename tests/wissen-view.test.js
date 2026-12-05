@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { describeServer } from './helpers/build-flags.js'
 
-let currentUser = { name: 'Anna', email: 'anna@x.de' }
+let currentUser = { name: 'Anna', email: 'anna@x.example.org' }
 vi.mock('../src/storage-plugin.js', () => ({
   StoragePlugin: {
     getActivePlugin: () => ({
@@ -316,7 +316,7 @@ describeServer('Seitenleiste: Eintrag Wissen', () => {
   })
 
   it('/me nennt wissen → Eintrag mit diesem Namen, Klick öffnet die Lesesicht', async () => {
-    currentUser = { name: 'Anna', email: 'anna@x.de', wissen: 'Team-Wissen' }
+    currentUser = { name: 'Anna', email: 'anna@x.example.org', wissen: 'Team-Wissen' }
     const gehoert = vi.fn()
     EventBus.on('wissen-view:open', gehoert)
     await Sidebar.open()
@@ -327,7 +327,7 @@ describeServer('Seitenleiste: Eintrag Wissen', () => {
   })
 
   it('/me ohne wissen → kein Eintrag', async () => {
-    currentUser = { name: 'Anna', email: 'anna@x.de' }
+    currentUser = { name: 'Anna', email: 'anna@x.example.org' }
     await Sidebar.open()
     const titel = [...document.querySelectorAll('.app-sidebar-section-title')].map(t => t.textContent)
     expect(titel).not.toContain('Wissen')

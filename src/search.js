@@ -101,9 +101,9 @@ export const Search = (() => {
         const mark = document.createElement('mark');
         mark.className = 'search-hit';
         mark.textContent = seg.text;
-        frag.appendChild(mark);
+        frag.append(mark);
       } else {
-        frag.appendChild(document.createTextNode(seg.text));
+        frag.append(document.createTextNode(seg.text));
       }
     }
     return frag;

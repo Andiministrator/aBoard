@@ -44,7 +44,7 @@ const MASS_DELETE_SWIMLANE_THRESHOLD  = 2;   /* mehr als N swimlane.delete → G
    false → Public-Distributable aboard.template.html + Server-Frontend:
            esbuild eliminiert die Projektor-Funktionsrümpfe per DCE und
            tree-shaked die FUNKTIONEN aus ops.js/diff.js/inbox.js aus dem
-           Bundle (Hartlimit < 360000 B, ADR-0114 samt Nachträgen
+           Bundle (Hartlimit < 370000 B, ADR-0114 samt Nachträgen
            2026-10-06/2026-10-12). NICHT „komplett": exportierte
            `Object.freeze`-KONSTANTEN (OP_TYPES, OP_PAYLOAD_SPEC) überleben DCE,
            solange sie keine PURE-Annotation tragen — genau daran hingen 886 B
@@ -243,14 +243,6 @@ export const Sync = (() => {
      schreiben. */
   let pickedPrevious = null;
   let pickInProgress = false;
-
-  /* Karte #290 (Chat-Tail, claude-code-only): Live-Chat-Sicht via Hook +
-     FSA-Tail. Read-Pfad ist hinter IS_PROJECTOR_BUILD gegated — der slim
-     Public-Distributable enthält keinen Tail-Code. */
-  let chatTailEntries  = [];
-  let chatTailListener = null;
-  let chatTailLastHash = '';
-  let chatTailEnabled  = false;
 
   /* ── Ordner-Handle ──────────────────────────────────────────────── */
 
@@ -1561,75 +1553,7 @@ export const Sync = (() => {
         lastAdopted = proj;
         onUpdate?.(klonBezug(proj));       /* F-814: nie das Bezugsobjekt selbst herausgeben */
       }
-      /* Chat-Tail-Tick (Karte #290) am SELBEN Polling-Intervall — kein eigener
-         Timer, kein eigener Heartbeat-Effekt. Lesefehler dürfen den Poll nicht
-         killen, daher .catch — readChatTail ist intern bereits tolerant. */
-      if (chatTailEnabled) await readChatTail().catch(() => {});
     } catch { /* IO transient — nächster Tick versöhnt */ }
-  }
-
-  /* ── Chat-Tail (Karte #290, claude-code-only) ──────────────────────
-     Marker-gated auf Hook-Seite (aboard-sync.chat-tail.enabled) und in
-     diesem Modul zusätzlich per `chatTailEnabled`-Flag, das Settings setzt.
-     Funktionsrümpfe hinter IS_PROJECTOR_BUILD → DCE im slim. */
-
-  const CHAT_TAIL_FILE   = 'aboard-sync.chat-tail.jsonl';
-  const CHAT_TAIL_MARKER = 'aboard-sync.chat-tail.enabled';
-
-  function getChatTail() { return chatTailEntries.slice(); }
-  function setChatTailListener(fn) { chatTailListener = (typeof fn === 'function') ? fn : null; }
-
-  /* Settings-Toggle ruft das auf: enabled=true legt Marker an + startet
-     Tail-Lesung. enabled=false löscht Marker (Hook ist dann no-op) +
-     leert den lokalen State. Lines wandert als JSON `{"lines": N}` in
-     den Marker — der Hook respektiert das beim Append/Rotate. */
-  async function setChatTailEnabled(enabled, lines) {
-    if (!IS_PROJECTOR_BUILD) return;
-    if (!isActive()) { chatTailEnabled = !!enabled; return; }
-    try {
-      if (enabled) {
-        const payload = JSON.stringify({ lines: Number(lines) || 20 });
-        await fsaWriteText(dirHandle, CHAT_TAIL_MARKER, payload);
-        chatTailEnabled = true;
-        await readChatTail().catch(() => {});
-      } else {
-        try { await dirHandle.removeEntry(CHAT_TAIL_MARKER); } catch { /* fehlt schon */ }
-        chatTailEnabled = false;
-        chatTailEntries = [];
-        chatTailLastHash = '';
-        chatTailListener?.([]);
-      }
-    } catch { /* FSA transient — beim nächsten Toggle erneut versuchen */ }
-  }
-
-  async function readChatTail() {
-    if (!IS_PROJECTOR_BUILD) return;
-    if (!isActive()) return;
-    const raw = await fsaReadText(dirHandle, CHAT_TAIL_FILE);
-    if (raw === null) {
-      /* Datei fehlt = noch kein Hook-Append → leerer Tail. Bei vorherigem
-         Inhalt aber leerer Wechsel-Lesung trotzdem Listener feuern, damit
-         der Footer das „leer"-Update erfasst. */
-      if (chatTailLastHash !== '') {
-        chatTailLastHash = '';
-        chatTailEntries  = [];
-        chatTailListener?.([]);
-      }
-      return;
-    }
-    if (raw === chatTailLastHash) return;
-    chatTailLastHash = raw;
-    const next = [];
-    for (const line of raw.split('\n')) {
-      const s = line.trim();
-      if (!s) continue;
-      try {
-        const obj = JSON.parse(s);
-        if (obj && typeof obj === 'object' && typeof obj.kind === 'string') next.push(obj);
-      } catch { /* poisoned line — überspringen */ }
-    }
-    chatTailEntries = next;
-    chatTailListener?.(chatTailEntries.slice());
   }
 
   /* Markiert den Stand, den der Browser jetzt anzeigt, als Diff-Bezug.
@@ -1793,8 +1717,6 @@ export const Sync = (() => {
     getInboxOpCount, getInboxBloatInfo, requestCompaction, haengeOpsAn,
     projectorPersist, projectorPoll, projectorReconcile, markAdopted,
     isMigrated, migrate, setLocalStateProvider,
-    /* Chat-Tail (Karte #290, claude-code-only — slim DCE't die Rümpfe) */
-    getChatTail, setChatTailListener, setChatTailEnabled, readChatTail,
     getDirectoryName, getDirectoryHandle, getActiveBoardId,
     isPermissionNeeded, isActive, clearActiveHandle, setBoardId, listKnownBoards,
     setPending, takePending, hasPending,

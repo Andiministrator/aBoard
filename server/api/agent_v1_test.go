@@ -22,7 +22,7 @@ import (
 func TestAgentV1_SicherheitshinweisZuerst(t *testing.T) {
 	e := newEnv671(t, true)
 	for _, pfad := range []string{"/werkzeuge/boards", "/werkzeuge/boards/b1", "/werkzeuge/boards/b1/karten/1?format=json"} {
-		s, b := e.rufe(t, e.token, "anna@firma.de", "GET", pfad, "")
+		s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", pfad, "")
 		if s != http.StatusOK {
 			t.Fatalf("%s: %d %s", pfad, s, b)
 		}
@@ -83,12 +83,12 @@ func TestAgentV1_NeuanlageNachLoeschenOderArchivieren(t *testing.T) {
 		t.Run(fall.name, func(t *testing.T) {
 			e := newEnv671(t, true)
 			body := `{"titel":"Messestand buchen","beschreibung":"Halle 3"}`
-			s1, b1 := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body)
+			s1, b1 := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body)
 			if s1 != http.StatusOK {
 				t.Fatalf("erste Anlage: %d %s", s1, b1)
 			}
 			e.aendereKarte(t, "Messestand buchen", fall.loeschen)
-			s2, b2 := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body)
+			s2, b2 := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body)
 			m2 := json671(t, b2)
 			if s2 != http.StatusOK || m2["wiederholt"] != nil || m2["displayId"] == json671(t, b1)["displayId"] {
 				t.Fatalf("erneute Anlage nach %s: %d %s — erwartet neue Karte", fall.name, s2, b2)
@@ -101,7 +101,7 @@ func TestAgentV1_NeuanlageNachLoeschenOderArchivieren(t *testing.T) {
 				t.Fatalf("%d Karten im Stand, erwartet %d", n, erwartet)
 			}
 			// Die Wiederholung DIESES Aufrufs ist wieder eine Wiederholung.
-			s3, b3 := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body)
+			s3, b3 := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body)
 			if m3 := json671(t, b3); s3 != http.StatusOK || m3["wiederholt"] != true || m3["displayId"] != m2["displayId"] {
 				t.Fatalf("Wiederholung der Neuanlage: %d %s", s3, b3)
 			}
@@ -123,7 +123,7 @@ func TestAgentV1_ParalleleAnlageEineKarte(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			status[i], koerper[i] = e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body)
+			status[i], koerper[i] = e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body)
 		}(i)
 	}
 	wg.Wait()

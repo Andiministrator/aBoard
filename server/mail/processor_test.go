@@ -36,7 +36,7 @@ func TestIngestMessage_LoopHeaderDropped(t *testing.T) {
 	}
 	for _, h := range cases {
 		parsed := &ParsedMail{
-			Subject: "Test", From: "x@y.de", Headers: h,
+			Subject: "Test", From: "x@y.example.org", Headers: h,
 		}
 		res, err := IngestMessage(ctx, repo, parsed, IngestOptions{ServiceBoardEnabled: true})
 		if err != nil {
@@ -53,7 +53,7 @@ func TestIngestMessage_AutoSubmittedNo_NotDropped(t *testing.T) {
 	defer done()
 	seedServiceBoardForTest(t, repo)
 	parsed := &ParsedMail{
-		Subject: "Echte Mail", From: "x@y.de",
+		Subject: "Echte Mail", From: "x@y.example.org",
 		Headers: map[string][]string{"auto-submitted": {"no"}},
 		Body:    "Inhalt",
 	}
@@ -73,15 +73,15 @@ func TestIngestMessage_TicketMatch_AddsComment(t *testing.T) {
 	ctx := context.Background()
 
 	// Erst No-Match-Mail → erzeugt Karte #1 im Service-Board
-	parsed1 := &ParsedMail{Subject: "Original", From: "u@x.de", Body: "1st"}
+	parsed1 := &ParsedMail{Subject: "Original", From: "u@x.example.org", Body: "1st"}
 	_, _ = IngestMessage(ctx, repo, parsed1, IngestOptions{ServiceBoardEnabled: true})
 
 	// Jetzt Reply mit [aBoard #1]
 	parsed2 := &ParsedMail{
 		Subject:   "Re: [aBoard #1] Original",
-		From:      "u@x.de",
+		From:      "u@x.example.org",
 		Body:      "Antwort",
-		MessageID: "<reply-1@x.de>",
+		MessageID: "<reply-1@x.example.org>",
 		Date:      time.Date(2026, 5, 21, 10, 0, 0, 0, time.UTC),
 	}
 	res, err := IngestMessage(ctx, repo, parsed2, IngestOptions{ServiceBoardEnabled: true})
@@ -113,7 +113,7 @@ func TestIngestMessage_TicketMatch_AddsComment(t *testing.T) {
 func TestIngestMessage_NoServiceBoard_Drops(t *testing.T) {
 	repo, done := newProcessorTestBoards(t)
 	defer done()
-	parsed := &ParsedMail{Subject: "Random", From: "u@x.de", Body: ""}
+	parsed := &ParsedMail{Subject: "Random", From: "u@x.example.org", Body: ""}
 	res, err := IngestMessage(context.Background(), repo, parsed, IngestOptions{ServiceBoardEnabled: false})
 	if err != ErrNoServiceBoard {
 		t.Errorf("erwartet ErrNoServiceBoard, bekam %v", err)
@@ -127,10 +127,10 @@ func TestIngestMessage_PreFilter(t *testing.T) {
 	repo, done := newProcessorTestBoards(t)
 	defer done()
 	seedServiceBoardForTest(t, repo)
-	parsed := &ParsedMail{Subject: "X", From: "blocked@x.de", Body: "B"}
+	parsed := &ParsedMail{Subject: "X", From: "blocked@x.example.org", Body: "B"}
 
 	blockingFilter := func(p *ParsedMail) (string, bool) {
-		if p.From == "blocked@x.de" {
+		if p.From == "blocked@x.example.org" {
 			return "blocklist", true
 		}
 		return "", false
@@ -151,7 +151,7 @@ func TestIngestMessage_TicketNotFound_FallsBackToService(t *testing.T) {
 	repo, done := newProcessorTestBoards(t)
 	defer done()
 	seedServiceBoardForTest(t, repo)
-	parsed := &ParsedMail{Subject: "[aBoard #999] never-existed", From: "u@x.de", Body: "B"}
+	parsed := &ParsedMail{Subject: "[aBoard #999] never-existed", From: "u@x.example.org", Body: "B"}
 	res, err := IngestMessage(context.Background(), repo, parsed, IngestOptions{ServiceBoardEnabled: true})
 	if err != nil {
 		t.Fatalf("IngestMessage: %v", err)
@@ -217,7 +217,7 @@ func TestIngestMessage_AttachmentPipelineFiltersBlockedMIME(t *testing.T) {
 	defer done()
 	seedServiceBoardForTest(t, repo)
 	parsed := &ParsedMail{
-		Subject: "Mit Anhang", From: "u@x.de", Body: "Body",
+		Subject: "Mit Anhang", From: "u@x.example.org", Body: "Body",
 		Attachments: []ParsedAttachment{
 			{Filename: "harmless.pdf", ContentType: "application/pdf", Data: []byte("PDF")},
 			{Filename: "evil.exe", ContentType: "application/octet-stream", Data: []byte("EXE")},
@@ -334,14 +334,14 @@ func TestIngestMessage_PersistsKeptAttachments_CommentPath(t *testing.T) {
 
 	// Karte vorbereiten (No-Match → Service-Karte #1)
 	_, _ = IngestMessage(ctx, repo, &ParsedMail{
-		Subject: "Original", From: "u@x.de", Body: "Erste Mail",
+		Subject: "Original", From: "u@x.example.org", Body: "Erste Mail",
 	}, IngestOptions{ServiceBoardEnabled: true})
 
 	// Reply mit Anhang
 	saver := newFakeAttachmentSaver()
 	reply := &ParsedMail{
-		Subject: "Re: [aBoard #1] Original", From: "u@x.de", Body: "Antwort mit PDF",
-		MessageID: "<reply-1@x.de>",
+		Subject: "Re: [aBoard #1] Original", From: "u@x.example.org", Body: "Antwort mit PDF",
+		MessageID: "<reply-1@x.example.org>",
 		Attachments: []ParsedAttachment{
 			{Filename: "scan.pdf", ContentType: "application/pdf", Data: []byte("PDF-2")},
 		},
@@ -398,13 +398,13 @@ func TestIngestMessage_AutoReply_OnNewCard(t *testing.T) {
 	// aber der Ingest-Flow darf trotzdem nicht abbrechen. Der Log-Eintrag
 	// wird VOR dem SMTP-Versuch angelegt (TryRecord), daher prüfen wir den Log.
 	autoDeps := &AutoReplyDeps{
-		SMTP:    Config{Host: "localhost", Port: 25, From: "aboard@test.de", User: "u", Pass: "p"},
+		SMTP:    Config{Host: "localhost", Port: 25, From: "aboard@test.example.org", User: "u", Pass: "p"},
 		AutoCfg: AutoReplyConfig{Enabled: true},
 		LogRepo: logRepo,
 		Logger:  func(string, ...any) {},
 	}
 
-	parsed := &ParsedMail{From: "extern@x.de", Subject: "Neues Thema", Body: "Details"}
+	parsed := &ParsedMail{From: "extern@x.example.org", Subject: "Neues Thema", Body: "Details"}
 	res, err := IngestMessage(ctx, repo, parsed, IngestOptions{
 		ServiceBoardEnabled: true,
 		AutoReply:           autoDeps,
@@ -417,7 +417,7 @@ func TestIngestMessage_AutoReply_OnNewCard(t *testing.T) {
 		t.Fatalf("erwartet service-card, bekam %s", res.Action)
 	}
 	// Log-Eintrag prüfen: TryRecord muss ausgelöst worden sein.
-	inserted, err := logRepo.TryRecord(ctx, "extern@x.de", res.CardID)
+	inserted, err := logRepo.TryRecord(ctx, "extern@x.example.org", res.CardID)
 	if err != nil {
 		t.Fatalf("TryRecord: %v", err)
 	}
@@ -442,14 +442,14 @@ func TestIngestMessage_AutoReply_NotOnMatch(t *testing.T) {
 	logRepo := storage.NewAutoReplyLogRepo(db3)
 
 	autoDeps := &AutoReplyDeps{
-		SMTP:    Config{Host: "localhost", Port: 25, From: "aboard@test.de", User: "u", Pass: "p"},
+		SMTP:    Config{Host: "localhost", Port: 25, From: "aboard@test.example.org", User: "u", Pass: "p"},
 		AutoCfg: AutoReplyConfig{Enabled: true},
 		LogRepo: logRepo,
 		Logger:  func(string, ...any) {},
 	}
 
 	// Erst Karte anlegen
-	parsed1 := &ParsedMail{From: "extern@x.de", Subject: "Original", Body: "1st"}
+	parsed1 := &ParsedMail{From: "extern@x.example.org", Subject: "Original", Body: "1st"}
 	res1, _ := IngestMessage(ctx, repo, parsed1, IngestOptions{
 		ServiceBoardEnabled: true,
 		AutoReply:           autoDeps,
@@ -457,8 +457,8 @@ func TestIngestMessage_AutoReply_NotOnMatch(t *testing.T) {
 
 	// Dann Reply auf die Karte → Match-Pfad
 	parsed2 := &ParsedMail{
-		Subject: "Re: [aBoard #1] Original", From: "extern@x.de",
-		Body: "Follow-up", MessageID: "<reply2@x.de>",
+		Subject: "Re: [aBoard #1] Original", From: "extern@x.example.org",
+		Body: "Follow-up", MessageID: "<reply2@x.example.org>",
 		Date: time.Date(2026, 5, 21, 12, 0, 0, 0, time.UTC),
 	}
 	res2, err := IngestMessage(ctx, repo, parsed2, IngestOptions{
@@ -476,12 +476,12 @@ func TestIngestMessage_AutoReply_NotOnMatch(t *testing.T) {
 	// Beim Match-Pfad (res2) darf kein zweiter Eintrag entstehen, weil
 	// isNewCard=false → SendAutoReply ist no-op.
 	// Wir versuchen, einen zweiten Eintrag für die comment-Karte zu inserieren:
-	ins2, _ := logRepo.TryRecord(ctx, "extern@x.de", res2.CardID)
+	ins2, _ := logRepo.TryRecord(ctx, "extern@x.example.org", res2.CardID)
 	if !ins2 {
 		t.Log("Match-Pfad: kein Log-Eintrag — korrekt (Auto-Reply wurde nicht gesendet)")
 	}
 	// Für die service-card (No-Match) ist der Eintrag bereits drin:
-	ins1b, _ := logRepo.TryRecord(ctx, "extern@x.de", res1.CardID)
+	ins1b, _ := logRepo.TryRecord(ctx, "extern@x.example.org", res1.CardID)
 	if ins1b {
 		t.Error("AK_no_autoreply_on_match: service-card-Log-Eintrag fehlt — hätte beim No-Match-Pfad angelegt werden sollen")
 	}

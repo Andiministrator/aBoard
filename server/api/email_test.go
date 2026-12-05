@@ -218,12 +218,12 @@ func newEmailEnv(t *testing.T) *emailEnv {
 
 	// User mit Lese-Recht aufs Board.
 	if _, err := db.Exec(
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','sender@x.de','S','2026-01-01',0)`); err != nil {
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u1','sender@x.example.org','S','2026-01-01',0)`); err != nil {
 		t.Fatalf("seed user: %v", err)
 	}
 	// editor+ am Board: Mail-Versand mutiert formal nichts, aber der POST-
 	// Pfad geht durch die ACL-Gate (editor+ für Mutationen, ADR-0091 §4).
-	if err := acl.Set(ctx, "b1", "sender@x.de", storage.RoleEditor); err != nil {
+	if err := acl.Set(ctx, "b1", "sender@x.example.org", storage.RoleEditor); err != nil {
 		t.Fatalf("seed acl: %v", err)
 	}
 
@@ -261,7 +261,7 @@ func TestEmail_OK(t *testing.T) {
 	env := newEmailEnv(t)
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": []string{"recv@example.org"}, "subject": "Test"})
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(resp.Body)
@@ -289,12 +289,12 @@ func TestEmail_RejectsNonEditorACL(t *testing.T) {
 	env := newEmailEnv(t)
 	// Anderer User OHNE ACL-Eintrag.
 	if _, err := env.db.Exec(
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','noaccess@x.de','N','2026-01-01',0)`); err != nil {
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u2','noaccess@x.example.org','N','2026-01-01',0)`); err != nil {
 		t.Fatal(err)
 	}
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"noaccess@x.de",
+		"noaccess@x.example.org",
 		map[string]any{"to": []string{"recv@example.org"}})
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("erwartet 403 ohne ACL, got %d", resp.StatusCode)
@@ -305,11 +305,11 @@ func TestEmail_TooManyRecipients(t *testing.T) {
 	env := newEmailEnv(t)
 	too := make([]string, 11)
 	for i := range too {
-		too[i] = fmt.Sprintf("u%d@x.de", i)
+		too[i] = fmt.Sprintf("u%d@x.example.org", i)
 	}
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": too})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("11 Empfänger sollten 400 ergeben, got %d", resp.StatusCode)
@@ -320,7 +320,7 @@ func TestEmail_InvalidEmail_400(t *testing.T) {
 	env := newEmailEnv(t)
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": []string{"not-an-email"}})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("ungültige Email: erwartet 400, got %d", resp.StatusCode)
@@ -333,7 +333,7 @@ func TestEmail_NoSMTPConfig_503(t *testing.T) {
 	_ = env.cfg.Delete(context.Background(), "smtp.host", "")
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": []string{"recv@example.org"}})
 	if resp.StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("ohne SMTP-Config: erwartet 503, got %d", resp.StatusCode)
@@ -344,7 +344,7 @@ func TestEmail_CardNotFound_404(t *testing.T) {
 	env := newEmailEnv(t)
 	resp := env.do(t, http.MethodPost,
 		"/boards/"+env.boardID+"/cards/ghost/email",
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": []string{"recv@example.org"}})
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("Ghost-Card: erwartet 404, got %d", resp.StatusCode)
@@ -356,7 +356,7 @@ func TestEmail_RateLimit_10PerMinute(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		resp := env.do(t, http.MethodPost,
 			fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-			"sender@x.de",
+			"sender@x.example.org",
 			map[string]any{"to": []string{"recv@example.org"}})
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("Lauf %d: %d", i, resp.StatusCode)
@@ -364,7 +364,7 @@ func TestEmail_RateLimit_10PerMinute(t *testing.T) {
 	}
 	resp := env.do(t, http.MethodPost,
 		fmt.Sprintf("/boards/%s/cards/%s/email", env.boardID, env.cardID),
-		"sender@x.de",
+		"sender@x.example.org",
 		map[string]any{"to": []string{"recv@example.org"}})
 	if resp.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("11. Mail: erwartet 429, got %d", resp.StatusCode)

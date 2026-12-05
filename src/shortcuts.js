@@ -136,7 +136,7 @@ export const Shortcuts = (() => {
     title.id = 'shortcuts-title';
     title.className = 'shortcuts-title';
     title.textContent = I18n.t('shortcuts.help.title');
-    box.appendChild(title);
+    box.append(title);
 
     const table = document.createElement('table');
     table.className = 'shortcuts-table';
@@ -145,22 +145,22 @@ export const Shortcuts = (() => {
       const tdKey  = document.createElement('td');
       const kbd = document.createElement('kbd');
       kbd.textContent = key;
-      tdKey.appendChild(kbd);
+      tdKey.append(kbd);
       const tdDesc = document.createElement('td');
       tdDesc.textContent = I18n.t(descKey);
-      tr.appendChild(tdKey);
-      tr.appendChild(tdDesc);
-      table.appendChild(tr);
+      tr.append(tdKey);
+      tr.append(tdDesc);
+      table.append(tr);
     });
-    box.appendChild(table);
+    box.append(table);
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn shortcuts-close';
     closeBtn.textContent = I18n.t('btn.close-modal');
     closeBtn.addEventListener('click', closeHelp);
-    box.appendChild(closeBtn);
+    box.append(closeBtn);
 
-    ov.appendChild(box);
+    ov.append(box);
 
     /* Hintergrund-Klick schließt */
     ov.addEventListener('click', (e) => { if (e.target === ov) closeHelp(); });
@@ -183,7 +183,7 @@ export const Shortcuts = (() => {
     if (helpOverlay) { closeHelp(); return; }
     const { ov, closeBtn } = buildHelpOverlay();
     helpOverlay = ov;
-    document.body.appendChild(ov);
+    document.body.append(ov);
     /* Einblend-Animation */
     requestAnimationFrame(() => ov.classList.add('shortcuts-overlay--open'));
     closeBtn.focus();

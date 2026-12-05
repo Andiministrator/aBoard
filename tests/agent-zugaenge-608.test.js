@@ -46,9 +46,9 @@ const ZUKUNFT = '2099-01-01T00:00:00Z';
 
 describe('nameForEmail', () => {
   it('Label der Identität mit dieser E-Mail, sonst der Teil vor dem @', () => {
-    const board = { identities: [{ kind: 'user', label: 'Andi', email: 'Andi@Firma.de' }] };
-    expect(nameForEmail('andi@firma.de', board)).toBe('Andi');
-    expect(nameForEmail('bert@firma.de', board)).toBe('bert');
+    const board = { identities: [{ kind: 'user', label: 'Andi', email: 'Andi@firma.example.org' }] };
+    expect(nameForEmail('andi@firma.example.org', board)).toBe('Andi');
+    expect(nameForEmail('bert@firma.example.org', board)).toBe('bert');
     expect(nameForEmail('', board)).toBe('');
   });
 });
@@ -130,7 +130,7 @@ describeServer('Admin-Abschnitt Agenten-Zugänge (Karte #608)', () => {
     document.body.innerHTML = '';
     revokeTokenSpy.mockClear(); revokePersonSpy.mockClear(); setSelbstSpy.mockClear();
     adminTokens = [
-      { id: 't1', name: 'annas-claude', board_id: 'b1', role: 'editor', user_id: 'u-anna', user_email: 'anna@firma.de', kennung: 'aaaaaaaaaa', expires_at: ZUKUNFT },
+      { id: 't1', name: 'annas-claude', board_id: 'b1', role: 'editor', user_id: 'u-anna', user_email: 'anna@firma.example.org', kennung: 'aaaaaaaaaa', expires_at: ZUKUNFT },
       { id: 't2', name: 'agent-container', board_id: 'b1', role: 'editor', created_at: '2026-01-01' },
       { id: 't3', name: 'alt', board_id: 'b1', role: 'viewer', revoked_at: '2026-02-01', expires_at: ZUKUNFT },
     ];
@@ -149,7 +149,7 @@ describeServer('Admin-Abschnitt Agenten-Zugänge (Karte #608)', () => {
   it('Tabelle mit Person, Kennung, Ablauf und Status; Widerruf nur für aktive', async () => {
     const b = await oeffne();
     const text = b.textContent;
-    expect(text).toContain('anna@firma.de');
+    expect(text).toContain('anna@firma.example.org');
     expect(text).toContain('abt_aaaaaaaaaa_…');
     expect(text).toContain('2099-01-01');
     expect(text).toMatch(/unbefristet|no expiry/);
@@ -163,7 +163,7 @@ describeServer('Admin-Abschnitt Agenten-Zugänge (Karte #608)', () => {
 
   it('alle Zugänge einer Person widerrufen, und der Selbstbedienungs-Schalter', async () => {
     const b = await oeffne();
-    const personBtn = [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.de'));
+    const personBtn = [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.example.org'));
     expect(personBtn).toBeTruthy();
     personBtn.click();
     await ruhe();

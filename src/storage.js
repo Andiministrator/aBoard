@@ -1,6 +1,6 @@
 import { idbPut, idbGet, idbDelete, idbListWithPrefix } from './idb.js';
 import { Model } from './model.js';
-import { defaultUserIdentity } from './identity.js';
+import { defaultUserIdentity, sichereFarbe } from './identity.js';
 import { awaitingAlsAbbildung, awaitingOderNull } from './awaiting.js';
 import { istUhrzeit } from './calendar/date-helpers.js';
 
@@ -493,7 +493,7 @@ function migrateIdentities(state) {
     if (typeof idn.id !== 'string') idn.id = `identity-${idn.kind || crypto.randomUUID()}`;
     if (typeof idn.kind !== 'string') idn.kind = 'user';
     if (typeof idn.label !== 'string') idn.label = 'User';
-    if (typeof idn.color !== 'string') idn.color = '#7c3aed';
+    idn.color = sichereFarbe(idn.color); /* F-3139 */
     if (idn.icon !== null && typeof idn.icon !== 'string') idn.icon = null;
     if (idn.imageAttachmentId !== null && typeof idn.imageAttachmentId !== 'string') {
       idn.imageAttachmentId = null;
@@ -1044,14 +1044,48 @@ function versionAlsText(state) {
   return state && (state.version === 1 || state.version === 2) ? { ...state, version: String(state.version) } : state;
 }
 
+/* F-3140: Import mit falschen Feldtypen/null-Einträgen — null-Elemente verwerfen,
+   Textfelder zu String, labels/assignees zu String-Arrays. Läuft vor den Migrationen. */
+function normalisiereTypen(state) {
+  const obj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const liste = a => (Array.isArray(a) ? a.filter(obj) : []);
+  const text = (o, ...ks) => ks.forEach(k => {
+    if (k in o && typeof o[k] !== 'string') o[k] = obj(o[k]) || Array.isArray(o[k]) || o[k] == null ? '' : String(o[k]);
+  });
+  const b = state.board;
+  if (!obj(b)) return;
+  text(b, 'title');
+  b.sprints = liste(b.sprints);
+  b.columnDefs = liste(b.columnDefs);
+  if ('identities' in b) b.identities = liste(b.identities);
+  b.columnDefs.forEach(c => text(c, 'title'));
+  b.sprints.forEach(sp => {
+    text(sp, 'title');
+    sp.cards = liste(sp.cards);
+    sp.cards.forEach(c => {
+      text(c, 'title', 'description', 'owner');
+      ['labels', 'assignees'].forEach(k => {
+        if (k in c) c[k] = Array.isArray(c[k]) ? c[k].filter(x => typeof x === 'string') : [];
+      });
+    });
+  });
+}
+
 function checkVersion(state) {
   if (!state) return state;
   state = versionAlsText(state);
-  if (state.version === '1') {
-    return fahreMigrationen(migrateV1toV2(klonZustand(state)), MIGRATIONEN_ALLE);
-  }
-  if (state.version === '2') {
-    return fahreMigrationen(klonZustand(state), MIGRATIONEN_ALLE);
+  try {
+    if (state.version === '1') {
+      return fahreMigrationen(migrateV1toV2(klonZustand(state)), MIGRATIONEN_ALLE);
+    }
+    if (state.version === '2') {
+      state = klonZustand(state);
+      normalisiereTypen(state);
+      return fahreMigrationen(state, MIGRATIONEN_ALLE);
+    }
+  } catch (e) {
+    console.error('Board-Daten fehlerhaft — Laden abgebrochen', e);
+    return null;
   }
   console.error(`Board-Schema-Version "${state.version}" inkompatibel — Laden abgebrochen`);
   return null;
@@ -1176,12 +1210,16 @@ function load() {
     return { state, fromLocalStorage: false };
   }
   try {
+    /* F-3140: je Schlüssel einzeln absichern — ein defekter Eintrag (kaputtes JSON,
+       inkompatible Version) verdeckt nicht die übrigen. */
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.startsWith(PREFIX)) {
+      if (!key?.startsWith(PREFIX)) continue;
+      try {
         const raw = localStorage.getItem(key);
-        if (raw) return { state: checkVersion(JSON.parse(raw)), fromLocalStorage: true };
-      }
+        const state = raw ? checkVersion(JSON.parse(raw)) : null;
+        if (state) return { state, fromLocalStorage: true };
+      } catch {}
     }
   } catch {}
   return { state: null, fromLocalStorage: false };
@@ -1202,12 +1240,21 @@ function discardAutosave(boardId) {
   try { localStorage.removeItem(LS_LEGACY_PREFIX + boardId); } catch {}
 }
 
+/* F-3137: JSON für den Einbau in ein <script>-Element maskieren. Der Inhalt eines
+   <script> wird bei outerHTML roh ausgegeben; ein `</script>` im Board (Titel,
+   Beschreibung, Import, Mail) würde den Datenblock beenden. `<` wird zu \u003c
+   (JSON.parse liest es wieder als `<`), ebenso U+2028/2029 (Zeilenende in JS).
+   Steht nur innerhalb von JSON-Strings, deshalb als Escape gültig. */
+function maskiereJsonFuerScript(json) {
+  return json.replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
 /* projectDirHandle: im Projekt-Modus den bereits freigegebenen Verzeichnis-Handle übergeben
    → kein separater Datei-Picker nötig, da Verzeichnis-Berechtigung already granted */
 async function save(state, projectDirHandle = null) {
   const root = document.documentElement.cloneNode(true);
   root.querySelector('#app-data').textContent =
-    JSON.stringify({ version: '2', board: state.board }, null, 2);
+    maskiereJsonFuerScript(JSON.stringify({ version: '2', board: state.board }, null, 2));
   root.querySelectorAll('.recovery-banner, .modal-overlay, .col-add-popover, .overflow-menu, .sync-toast, .export-toast, .sync-badge, .sync-permission-banner').forEach(el => el.remove());
 
   const html = '<!DOCTYPE html>\n' + root.outerHTML;

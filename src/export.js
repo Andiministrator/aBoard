@@ -288,12 +288,12 @@ function buildPrintHtml(card, board) {
     if (cls) el.className = cls;
     return el;
   };
-  if (!head.querySelector('title')) head.appendChild(mk('title', card.title || 'Karte'));
+  if (!head.querySelector('title')) head.append(mk('title', card.title || 'Karte'));
   head.appendChild(mk('style')).textContent = PRINT_CSS;
-  const m = doc.createElement('meta'); m.setAttribute('charset', 'utf-8'); head.appendChild(m);
+  const m = doc.createElement('meta'); m.setAttribute('charset', 'utf-8'); head.append(m);
 
   const prefix = card.displayId != null ? `#${card.displayId} — ` : '';
-  body.appendChild(mk('h1', `${prefix}${card.title || ''}`));
+  body.append(mk('h1', `${prefix}${card.title || ''}`));
 
   const metaBits = [];
   if (card.owner)               metaBits.push(['owner', card.owner]);
@@ -307,26 +307,26 @@ function buildPrintHtml(card, board) {
     const p = mk('p', null, 'meta');
     metaBits.forEach(([k, v]) => {
       const sp = doc.createElement('span');
-      sp.appendChild(mk('b', `${k}: `));
-      sp.appendChild(doc.createTextNode(String(v)));
-      p.appendChild(sp);
+      sp.append(mk('b', `${k}: `));
+      sp.append(doc.createTextNode(String(v)));
+      p.append(sp);
     });
-    body.appendChild(p);
+    body.append(p);
   }
 
   /* Markdown.render erzeugt sanitisiertes DOM (ADR-0089) — importNode, da
      Quell-Doc ein anderes Document ist. */
   if (card.description?.trim()) {
-    body.appendChild(mk('h2', I18n.t('card.export.section.description')));
-    body.appendChild(doc.importNode(Markdown.render(card.description), true));
+    body.append(mk('h2', I18n.t('card.export.section.description')));
+    body.append(doc.importNode(Markdown.render(card.description), true));
   }
   if (card.comments?.length) {
-    body.appendChild(mk('h2', I18n.t('card.export.section.comments')));
+    body.append(mk('h2', I18n.t('card.export.section.comments')));
     card.comments.forEach(c => {
       const w = mk('div', null, 'comment');
-      w.appendChild(mk('div', `${c.author || 'unbekannt'} — ${c.created || ''}`, 'comment-head'));
-      w.appendChild(doc.importNode(Markdown.render(c.text || ''), true));
-      body.appendChild(w);
+      w.append(mk('div', `${c.author || 'unbekannt'} — ${c.created || ''}`, 'comment-head'));
+      w.append(doc.importNode(Markdown.render(c.text || ''), true));
+      body.append(w);
     });
   }
 

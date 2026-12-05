@@ -53,7 +53,7 @@ func TestAgentToken_AnlegenUndNachschlagen(t *testing.T) {
 
 func TestAgentToken_Eingaben(t *testing.T) {
 	ctx, repo, _, _ := openAgentTestDB(t)
-	for _, name := range []string{"", "Projekt", "a b", "x@y.de", "-start", strings.Repeat("a", 64),
+	for _, name := range []string{"", "Projekt", "a b", "x@y.example.org", "-start", strings.Repeat("a", 64),
 		"3f2b8c1e-0a4d-4e5f-9a7b-1c2d3e4f5a6b"} { /* V-3: Form einer Token-id */
 		if _, _, err := repo.Create(ctx, name, "b1", "editor", ""); !errors.Is(err, ErrAgentEingabe) {
 			t.Errorf("Name %q: %v", name, err)

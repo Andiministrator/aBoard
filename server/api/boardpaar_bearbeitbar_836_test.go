@@ -149,47 +149,47 @@ func TestBearbeitbar836_AdminWeg(t *testing.T) {
 	pfad := "/admin/boardpaar/kopien/" + kopie831ID + "/bearbeitbar"
 	an := json.RawMessage(`{"bearbeitbar":true}`)
 
-	if s, _, b := e.do(t, "PUT", pfad, "owner@firma.de", an); s != http.StatusForbidden {
+	if s, _, b := e.do(t, "PUT", pfad, "owner@firma.example.org", an); s != http.StatusForbidden {
 		t.Errorf("ohne Admin: %d %s", s, b)
 	}
 	if k, _ := e.paar.AussenGekoppelt(ctx, kopie831ID); k == nil || k.Bearbeitbar {
 		t.Fatalf("Voreinstellung (auch nach dem abgewiesenen Aufruf): %+v", k)
 	}
-	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.de", an); s != http.StatusOK || !strings.Contains(b, `"bearbeitbar":true`) {
+	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.example.org", an); s != http.StatusOK || !strings.Contains(b, `"bearbeitbar":true`) {
 		t.Fatalf("an: %d %s", s, b)
 	}
 	if k, _ := e.paar.AussenGekoppelt(ctx, kopie831ID); k == nil || !k.Bearbeitbar {
 		t.Errorf("nach an: %+v", k)
 	}
-	if s, _, b := e.do(t, "GET", "/admin/boardpaar", "admin@firma.de", nil); s != http.StatusOK || !strings.Contains(b, `"bearbeitbar":true`) {
+	if s, _, b := e.do(t, "GET", "/admin/boardpaar", "admin@firma.example.org", nil); s != http.StatusOK || !strings.Contains(b, `"bearbeitbar":true`) {
 		t.Errorf("Partnerliste: %d %s", s, b)
 	}
-	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.de", json.RawMessage(`{"bearbeitbar":false}`)); s != http.StatusOK {
+	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.example.org", json.RawMessage(`{"bearbeitbar":false}`)); s != http.StatusOK {
 		t.Fatalf("aus: %d %s", s, b)
 	}
 	if k, _ := e.paar.AussenGekoppelt(ctx, kopie831ID); k == nil || k.Bearbeitbar {
 		t.Errorf("nach aus: %+v", k)
 	}
 	for _, rumpf := range []string{`{}`, `{"bearbeitbar":"ja"}`, `{"bearbeitbar":1}`} {
-		if s, _, b := e.do(t, "PUT", pfad, "admin@firma.de", json.RawMessage(rumpf)); s != http.StatusBadRequest {
+		if s, _, b := e.do(t, "PUT", pfad, "admin@firma.example.org", json.RawMessage(rumpf)); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", rumpf, s, b)
 		}
 	}
-	if s, _, b := e.do(t, "PUT", "/admin/boardpaar/kopien/b2/bearbeitbar", "admin@firma.de", an); s != http.StatusNotFound {
+	if s, _, b := e.do(t, "PUT", "/admin/boardpaar/kopien/b2/bearbeitbar", "admin@firma.example.org", an); s != http.StatusNotFound {
 		t.Errorf("nicht gekoppelt: %d %s", s, b)
 	}
 	// Stufe-1-Kopplung (kopie = 0): kein Schalter.
 	if _, err := e.paar.AussenKoppeln(ctx, "b1", kopie831Basis, "admin"); err != nil {
 		t.Fatal(err)
 	}
-	if s, _, b := e.do(t, "PUT", "/admin/boardpaar/kopien/b1/bearbeitbar", "admin@firma.de", an); s != http.StatusConflict {
+	if s, _, b := e.do(t, "PUT", "/admin/boardpaar/kopien/b1/bearbeitbar", "admin@firma.example.org", an); s != http.StatusConflict {
 		t.Errorf("Stufe 1: %d %s", s, b)
 	}
 	// Seite innen: kein Schalter.
 	if err := e.cfg.Set(ctx, api.KonfigBoardpaarSeite, "innen", false, "t"); err != nil {
 		t.Fatal(err)
 	}
-	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.de", an); s != http.StatusConflict {
+	if s, _, b := e.do(t, "PUT", pfad, "admin@firma.example.org", an); s != http.StatusConflict {
 		t.Errorf("Seite innen: %d %s", s, b)
 	}
 }

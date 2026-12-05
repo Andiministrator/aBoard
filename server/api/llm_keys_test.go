@@ -129,17 +129,17 @@ func TestLLMKeys_RequiresAuthentication(t *testing.T) {
 
 func TestLLMKeys_SetAndList(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusOK
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.de",
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.example.org",
 		map[string]any{"key": "sk-ant-key"})
 	if resp.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(resp.Body)
 		t.Fatalf("POST: %d (%s)", resp.StatusCode, raw)
 	}
 
-	resp = env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+	resp = env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET: %d", resp.StatusCode)
 	}
@@ -162,13 +162,13 @@ func TestLLMKeys_SetAndList(t *testing.T) {
 
 func TestLLMKeys_KeyResponseNeverLeaksPlaintext(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusOK
 
-	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.de",
+	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.example.org",
 		map[string]any{"key": "sk-LEAK-INDICATOR-VERY-UNIQUE"})
 
-	resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+	resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 	raw, _ := io.ReadAll(resp.Body)
 	if bytes.Contains(raw, []byte("LEAK-INDICATOR")) {
 		t.Errorf("GET response leakt Klartext: %s", raw)
@@ -177,10 +177,10 @@ func TestLLMKeys_KeyResponseNeverLeaksPlaintext(t *testing.T) {
 
 func TestLLMKeys_InvalidKey_422_OhneSchreiben(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusUnauthorized
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.de",
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.example.org",
 		map[string]any{"key": "sk-bad"})
 	if resp.StatusCode != http.StatusUnprocessableEntity {
 		t.Errorf("erwartet 422, got %d", resp.StatusCode)
@@ -195,10 +195,10 @@ func TestLLMKeys_InvalidKey_422_OhneSchreiben(t *testing.T) {
 
 func TestLLMKeys_ProviderUnreachable_502_OhneSchreiben(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusInternalServerError
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.de",
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.example.org",
 		map[string]any{"key": "sk-anything"})
 	if resp.StatusCode != http.StatusBadGateway {
 		t.Errorf("erwartet 502, got %d", resp.StatusCode)
@@ -211,9 +211,9 @@ func TestLLMKeys_ProviderUnreachable_502_OhneSchreiben(t *testing.T) {
 
 func TestLLMKeys_UnknownProvider_400(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/twitter", "a@x.de",
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/twitter", "a@x.example.org",
 		map[string]any{"key": "x"})
 	if resp.StatusCode != http.StatusBadRequest {
 		t.Errorf("erwartet 400 für unbekannten Provider, got %d", resp.StatusCode)
@@ -222,16 +222,16 @@ func TestLLMKeys_UnknownProvider_400(t *testing.T) {
 
 func TestLLMKeys_Delete(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusOK
 
-	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.de",
+	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.example.org",
 		map[string]any{"key": "sk-ant"})
-	resp := env.do(t, http.MethodDelete, "/users/me/llm-keys/anthropic", "a@x.de", nil)
+	resp := env.do(t, http.MethodDelete, "/users/me/llm-keys/anthropic", "a@x.example.org", nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("Delete Status: %d", resp.StatusCode)
 	}
-	resp = env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+	resp = env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 	var body struct {
 		Providers []string `json:"providers"`
 	}
@@ -243,9 +243,9 @@ func TestLLMKeys_Delete(t *testing.T) {
 
 func TestLLMKeys_Test_NoStoredKey_404(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic/test", "a@x.de", map[string]any{})
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic/test", "a@x.example.org", map[string]any{})
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("erwartet 404 ohne gespeicherten Key, got %d", resp.StatusCode)
 	}
@@ -253,12 +253,12 @@ func TestLLMKeys_Test_NoStoredKey_404(t *testing.T) {
 
 func TestLLMKeys_Test_StoredKey_OK(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusOK
-	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.de",
+	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.example.org",
 		map[string]any{"key": "sk-ant"})
 
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic/test", "a@x.de", map[string]any{})
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic/test", "a@x.example.org", map[string]any{})
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("Test Status: %d", resp.StatusCode)
 	}
@@ -266,15 +266,15 @@ func TestLLMKeys_Test_StoredKey_OK(t *testing.T) {
 
 func TestLLMKeys_PerUserIsolation_KeineCrossLeaks(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-a", "a@x.de")
-	env.seedUser(t, "u-b", "b@x.de")
+	env.seedUser(t, "u-a", "a@x.example.org")
+	env.seedUser(t, "u-b", "b@x.example.org")
 	env.stubStat = http.StatusOK
 
-	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.de", map[string]any{"key": "A-only"})
-	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "b@x.de", map[string]any{"key": "B-only"})
+	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/anthropic", "a@x.example.org", map[string]any{"key": "A-only"})
+	_ = env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "b@x.example.org", map[string]any{"key": "B-only"})
 
 	// User A sieht nur sein Provider (anthropic), nicht Bs (openai).
-	resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+	resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 	var body struct {
 		Providers []string `json:"providers"`
 	}
@@ -286,17 +286,17 @@ func TestLLMKeys_PerUserIsolation_KeineCrossLeaks(t *testing.T) {
 
 func TestLLMKeys_RateLimit_10PerHour(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	env.stubStat = http.StatusOK
 
 	for i := 0; i < 10; i++ {
-		resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.de",
+		resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.example.org",
 			map[string]any{"key": "sk-loop"})
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("Lauf %d: %d", i, resp.StatusCode)
 		}
 	}
-	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.de",
+	resp := env.do(t, http.MethodPost, "/users/me/llm-keys/openai", "a@x.example.org",
 		map[string]any{"key": "sk-loop"})
 	if resp.StatusCode != http.StatusTooManyRequests {
 		t.Errorf("11. Mutation: erwartet 429, got %d", resp.StatusCode)
@@ -314,7 +314,7 @@ func TestLLMKeys_503_WhenBoxMissing(t *testing.T) {
 	defer db.Close()
 	users := storage.NewUserRepo(db)
 	if _, err := db.Exec(
-		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u','a@x.de','N','2026-01-01',0)`); err != nil {
+		`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u','a@x.example.org','N','2026-01-01',0)`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	reg := llm.NewRegistry()
@@ -329,7 +329,7 @@ func TestLLMKeys_503_WhenBoxMissing(t *testing.T) {
 	defer srv.Close()
 
 	r, _ := http.NewRequest(http.MethodGet, srv.URL+"/users/me/llm-keys", nil)
-	r.Header.Set("Remote-Email", "a@x.de")
+	r.Header.Set("Remote-Email", "a@x.example.org")
 	resp, err := http.DefaultClient.Do(r)
 	if err != nil {
 		t.Fatalf("Do: %v", err)
@@ -344,10 +344,10 @@ func TestLLMKeys_503_WhenBoxMissing(t *testing.T) {
 // Feld ganz.
 func TestLLMKeys_List_MeldetOpenAIKompatibel(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 
 	lies := func() map[string]any {
-		resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+		resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 		defer resp.Body.Close()
 		var body map[string]any
 		_ = json.NewDecoder(resp.Body).Decode(&body)
@@ -371,12 +371,12 @@ func TestLLMKeys_List_MeldetOpenAIKompatibel(t *testing.T) {
 // (Antwort bit-identisch zu vorher).
 func TestLLMKeys_List_MeldetWerkzeugeAus(t *testing.T) {
 	env := newLLMKeysEnv(t)
-	env.seedUser(t, "u-1", "a@x.de")
+	env.seedUser(t, "u-1", "a@x.example.org")
 	vorher := llm.SetzeOpenAIWerkzeugeAus(false)
 	t.Cleanup(func() { llm.SetzeOpenAIWerkzeugeAus(vorher) })
 
 	lies := func() map[string]any {
-		resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.de", nil)
+		resp := env.do(t, http.MethodGet, "/users/me/llm-keys", "a@x.example.org", nil)
 		defer resp.Body.Close()
 		var body map[string]any
 		_ = json.NewDecoder(resp.Body).Decode(&body)

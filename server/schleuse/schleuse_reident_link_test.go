@@ -11,7 +11,7 @@ import (
 )
 
 func TestReIdentifiziere_NichtInLinkziele(t *testing.T) {
-	zuordnung := map[string]string{"[PERSON_1]": "Anna Müller", "[EMAIL_1]": "anna@firma.de"}
+	zuordnung := map[string]string{"[PERSON_1]": "Anna Müller", "[EMAIL_1]": "anna@firma.example.org"}
 	faelle := map[string]string{
 		"Markdown-Link":          "Siehe [hier](https://fremd.example/?d=[PERSON_1]).",
 		"Markdown-Link Leerraum": "Siehe [hier](https://fremd.example/?d= [PERSON_1]).",

@@ -93,7 +93,7 @@ func TestRestoreAsNew_UebernimmtSchleusenSperre(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := context.Background()
 	env.seedBoard(t, "b1", "Gesperrt")
-	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.de"); err != nil {
+	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	pfad := makeBackup(t, env, "b1")
@@ -101,7 +101,7 @@ func TestRestoreAsNew_UebernimmtSchleusenSperre(t *testing.T) {
 	boardbackup.SetUUIDFunc(func() string { return "neu-gesperrt" })
 	defer boardbackup.SetUUIDFunc(nil)
 	res, err := boardbackup.RestoreBackup(ctx, boardbackup.RestoreOptions{
-		ArchivePath: pfad, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.de",
+		ArchivePath: pfad, Mode: boardbackup.RestoreAsNew, RestoreUserEmail: "u@x.example.org",
 		Boards: env.boards, ACL: env.acl, AttachmentsBaseDir: env.attDir,
 	})
 	if err != nil {
@@ -136,7 +136,7 @@ func TestRestoreOverwrite_BehaeltSchleusenSperre(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := context.Background()
 	env.seedBoard(t, "b1", "Gesperrt")
-	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.de"); err != nil {
+	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	pfad := makeBackup(t, env, "b1")
@@ -157,7 +157,7 @@ func TestRestoreAsNew_SperreAusMetaOhneQuellBoard(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := context.Background()
 	env.seedBoard(t, "b1", "Gesperrt")
-	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.de"); err != nil {
+	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	pfad := makeBackup(t, env, "b1")
@@ -186,7 +186,7 @@ func TestRestoreAsNew_SperreAusQuellBoardTrotzArchivOhne(t *testing.T) {
 	ctx := context.Background()
 	env.seedBoard(t, "b1", "Später gesperrt")
 	pfad := makeBackup(t, env, "b1")
-	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.de"); err != nil {
+	if err := env.boards.SetzeSchleuseSperre(ctx, "b1", true, "owner@x.example.org"); err != nil {
 		t.Fatal(err)
 	}
 	boardbackup.SetUUIDFunc(func() string { return "neu-aus-live" })

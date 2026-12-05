@@ -147,7 +147,7 @@ func TestClientsAPI_CreateAndList(t *testing.T) {
 	env.seedUser(t, "a1", "admin@example.com", true)
 
 	resp := env.do(t, http.MethodPost, "/clients", "admin@example.com", map[string]any{
-		"name": "Acme GmbH", "description": "Test", "contact": "x@acme.de",
+		"name": "Acme GmbH", "description": "Test", "contact": "x@acme.example.org",
 	})
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("POST status=%d, erwartet 201; body=%s", resp.StatusCode, mustReadAll(t, resp.Body))

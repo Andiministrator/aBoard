@@ -461,7 +461,7 @@ Im Reiter **„Mail-Server (SMTP)"** oder als Startwerte über die Umgebung:
 | `SMTP_PASS` | `smtp.pass` | — | Passwort (Pflicht, geheim, braucht `ABOARD_SECRET_KEY`) |
 | `SMTP_FROM` | `smtp.from` | — | Absenderadresse, z. B. `board@example.org` (Pflicht) |
 | `SMTP_FROM_NAME` | `smtp.from_name` | — | Anzeigename des Absenders |
-| `SMTP_STARTTLS` | `smtp.starttls` | an | `false` schaltet STARTTLS ab |
+| `SMTP_STARTTLS` | `smtp.starttls` | an | `false` schaltet STARTTLS ab; das geht nur mit einem Mailserver auf demselben Rechner (`localhost`), zu jedem anderen verweigert der Versand die Anmeldung ohne Verschlüsselung; mit `true` und ohne STARTTLS-Angebot bricht der Versand ab (außer bei einem Mailserver auf demselben Rechner) |
 
 „Verbindung testen" baut eine Verbindung auf, verschlüsselt sie per STARTTLS
 und meldet sich an — **ohne** eine Mail zu senden.
@@ -497,17 +497,22 @@ SMTP-Konfiguration antwortet der Endpunkt mit `503`.
 Der Server kann ein Postfach regelmäßig abrufen und eingehende Mails in Karten
 verwandeln:
 
-- **Antwort auf eine Karte:** Steht im Betreff (ersatzweise im Text) eine
-  Kennung der Form `[aBoard #123]`, wird die Mail als Kommentar an Karte 123
-  gehängt. Kartennummern sind je Board fortlaufend; gibt es dieselbe Nummer auf
-  mehreren Boards, gewinnt das Board mit der alphabetisch ersten Board-ID.
+- **Antwort auf eine Karte:** Steht im **Betreff** eine Kennung der Form
+  `[aBoard #123]`, wird die Mail als Kommentar an Karte 123 des
+  **Service-Boards** gehängt — aber nur, wenn sie von derselben Adresse kommt,
+  mit der das Ticket eröffnet wurde (Groß-/Kleinschreibung egal). Eine
+  Kennung im Mail-Text zählt nicht, Karten anderer Boards werden per Mail nie
+  kommentiert.
 - **Neue Anfrage:** Alle anderen Mails werden neue Karten im **Service-Board**
-  (Spalte „Inbox"). Das Service-Board legt der Server beim Start selbst an,
-  solange es nicht abgeschaltet ist.
+  (Spalte „Inbox"). Das gilt auch für eine Antwort von einer anderen Adresse
+  als der des Tickets — sie wird eine eigene Karte, die jemand von Hand
+  zuordnet. Das Service-Board legt der Server beim Start selbst an, solange es
+  nicht abgeschaltet ist.
 - **Spam:** Absender auf der Sperrliste oder Absender, die mehr als
   `imap.rate_limit_per_hour` Mails pro Stunde schicken, landen in der Spalte
   „Spam" — oder werden verworfen, wenn im Reiter „Service-Board" das Verwerfen
-  eingestellt ist (`service-board.spam_drop`).
+  eingestellt ist (`service-board.spam_drop`). Das gilt auch für Antworten auf
+  Karten; Mails ohne gültigen Absender teilen sich ein gemeinsames Kontingent.
 
 ### Einrichten
 
@@ -520,7 +525,7 @@ Im Reiter **„Mail-Eingang (IMAP)"** oder als Startwerte über die Umgebung:
 | `IMAP_PORT` | `993` | Port |
 | `IMAP_USER` | — | Anmeldename (Pflicht) |
 | `IMAP_PASS` | — | Passwort (Pflicht, geheim, braucht `ABOARD_SECRET_KEY`) |
-| `IMAP_TLS` | `true` | `true` = TLS von Anfang an (993), `false` = STARTTLS |
+| `IMAP_TLS` | `true` | `true` = TLS von Anfang an (993), `false` = STARTTLS; bietet der Mailserver kein STARTTLS an, bricht der Abruf vor der Anmeldung ab (Ausnahme: Mailserver auf demselben Rechner, jede Loopback-Adresse wie `localhost`, `127.0.0.2` oder `::1`; bei SMTP gilt nur genau `localhost`, `127.0.0.1`, `::1`) |
 | `IMAP_FOLDER` | `INBOX` | abgerufener Ordner |
 | `IMAP_PROCESSED_FOLDER` | `Processed` | Ziel für verarbeitete Mails |
 | `IMAP_ERROR_FOLDER` | `Errors` | Ziel für Mails, die nicht verarbeitet werden konnten |
@@ -576,7 +581,8 @@ Einstellungen im Reiter **„Mail-Auto-Reply"**:
 | `mail_auto_reply.reply_to` | Absender | Antwortadresse |
 
 Der Betreff der Bestätigung trägt die Kennung `[aBoard #…]` — antwortet der
-Absender, landet seine Antwort als Kommentar an derselben Karte.
+Absender von derselben Adresse, landet seine Antwort als Kommentar an derselben
+Karte.
 
 Schutz vor Schleifen und Mehrfachversand:
 

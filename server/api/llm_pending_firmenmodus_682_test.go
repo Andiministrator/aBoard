@@ -49,7 +49,7 @@ func TestPending682_PersonUndModellNurFuerFragende(t *testing.T) {
 			for _, wer := range []struct {
 				email  string
 				selbst bool
-			}{{"a@x.de", true}, {"b@x.de", false}, {"c@x.de", false}} {
+			}{{"a@x.example.org", true}, {"b@x.example.org", false}, {"c@x.example.org", false}} {
 				status, body, _ := env.rufe(t, wer.email, http.MethodGet, pfad682Pending, nil)
 				if status != http.StatusOK {
 					t.Fatalf("%s: Status %d %s", wer.email, status, body)
@@ -63,7 +63,7 @@ func TestPending682_PersonUndModellNurFuerFragende(t *testing.T) {
 				}
 				offen := wer.selbst || !fall.firma
 				if offen {
-					if h["user"] != "a@x.de" || h["model"] != firmenModell || h["provider"] != "openai" {
+					if h["user"] != "a@x.example.org" || h["model"] != firmenModell || h["provider"] != "openai" {
 						t.Errorf("%s: Halter unvollständig: %s", wer.email, body)
 					}
 					continue
@@ -73,7 +73,7 @@ func TestPending682_PersonUndModellNurFuerFragende(t *testing.T) {
 						t.Errorf("%s: Feld %q im Firmenmodus sichtbar: %s", wer.email, feld, body)
 					}
 				}
-				if strings.Contains(body, "a@x.de") || strings.Contains(body, "u-a") || strings.Contains(body, firmenModell) {
+				if strings.Contains(body, "a@x.example.org") || strings.Contains(body, "u-a") || strings.Contains(body, firmenModell) {
 					t.Errorf("%s: Antwort nennt Person oder Modell: %s", wer.email, body)
 				}
 			}
@@ -101,7 +101,7 @@ func TestSend682_GesperrtOhnePersonImFirmenmodus(t *testing.T) {
 			if _, ok, _ := env.locks.Acquire(llm.SperrSchluessel("b1", "c1"), "u-a", "openai", firmenModell); !ok {
 				t.Fatal("Sperre nicht erhalten")
 			}
-			status, body, _ := env.rufe(t, "b@x.de", http.MethodPost, fall.pfad,
+			status, body, _ := env.rufe(t, "b@x.example.org", http.MethodPost, fall.pfad,
 				map[string]any{"provider": "openai", "model": firmenModell})
 			if status != http.StatusLocked {
 				t.Fatalf("Status %d %s, erwartet 423", status, body)

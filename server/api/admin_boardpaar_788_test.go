@@ -37,7 +37,7 @@ func newBoardpaarAdminEnv(t *testing.T) *boardpaarAdminEnv {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
-	for _, u := range [][]any{{"u-owner", "owner@firma.de", 0}, {"u-admin", "admin@firma.de", 1}} {
+	for _, u := range [][]any{{"u-owner", "owner@firma.example.org", 0}, {"u-admin", "admin@firma.example.org", 1}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', ?)`, u...); err != nil {
 			t.Fatal(err)
 		}
@@ -48,7 +48,7 @@ func newBoardpaarAdminEnv(t *testing.T) *boardpaarAdminEnv {
 		if _, err := boards.Insert(ctx, id, "B", "2", []byte(`{"version":"2","board":{"id":"`+id+`","sprints":[]}}`)); err != nil {
 			t.Fatal(err)
 		}
-		if err := acl.Set(ctx, id, "owner@firma.de", storage.RoleOwner); err != nil {
+		if err := acl.Set(ctx, id, "owner@firma.example.org", storage.RoleOwner); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -109,7 +109,7 @@ func TestBoardpaarAdmin788_NurAdmin(t *testing.T) {
 	}
 	for _, w := range wege {
 		// Owner aller Boards, aber kein Server-Admin.
-		if code, _, raw := e.do(t, w.m, w.p, "owner@firma.de", w.body); code != http.StatusForbidden {
+		if code, _, raw := e.do(t, w.m, w.p, "owner@firma.example.org", w.body); code != http.StatusForbidden {
 			t.Errorf("%s %s als Board-Owner: %d %s, erwartet 403", w.m, w.p, code, raw)
 		}
 	}
@@ -128,34 +128,34 @@ func TestBoardpaarAdmin788_NurAdmin(t *testing.T) {
 func TestBoardpaarAdmin788_Seite(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	if code, m, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil); code != 200 || m["seite"] != "aus" {
+	if code, m, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil); code != 200 || m["seite"] != "aus" {
 		t.Fatalf("GET: %d %v", code, m)
 	}
 	for _, schlecht := range []map[string]any{{"value": "draussen"}, {"value": "innen", "is_secret": true}, {"value": "innen extern"}} {
-		if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.de", schlecht); code != http.StatusBadRequest {
+		if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.example.org", schlecht); code != http.StatusBadRequest {
 			t.Errorf("PUT %v: %d %s, erwartet 400", schlecht, code, raw)
 		}
 	}
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.de", map[string]any{"value": "  INNEN "}); code != 200 {
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.example.org", map[string]any{"value": "  INNEN "}); code != 200 {
 		t.Fatalf("PUT innen: %d %s", code, raw)
 	}
 	if v, err := e.cfg.Get(ctx, api.KonfigBoardpaarSeite); err != nil || v.Value != "innen" {
 		t.Errorf("gespeichert: %+v, %v — erwartet Normalform innen", v, err)
 	}
-	if code, m, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.de", nil); code != 200 || m["seite"] != "innen" {
+	if code, m, _ := e.do(t, http.MethodGet, "/admin/boardpaar", "admin@firma.example.org", nil); code != 200 || m["seite"] != "innen" {
 		t.Errorf("GET nach PUT: %d %v", code, m)
 	}
-	if code, _, _ := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.de", map[string]any{"value": ""}); code != 200 {
+	if code, _, _ := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.example.org", map[string]any{"value": ""}); code != 200 {
 		t.Fatal("PUT leer")
 	}
 	if s := api.BoardpaarSeite(ctx, e.cfg); s != api.BoardpaarSeiteAus {
 		t.Errorf("leer gespeichert, Seite %s, erwartet aus", s)
 	}
 	// Kritiker K-6: Löschen des Schlüssels heisst „aus“.
-	if code, _, _ := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.de", map[string]any{"value": "aussen"}); code != 200 {
+	if code, _, _ := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.example.org", map[string]any{"value": "aussen"}); code != 200 {
 		t.Fatal("PUT aussen")
 	}
-	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.seite", "admin@firma.de", nil); code != 200 {
+	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.seite", "admin@firma.example.org", nil); code != 200 {
 		t.Fatalf("DELETE: %d %s", code, raw)
 	}
 	if s := api.BoardpaarSeite(ctx, e.cfg); s != api.BoardpaarSeiteAus {
@@ -166,7 +166,7 @@ func TestBoardpaarAdmin788_Seite(t *testing.T) {
 func TestBoardpaarAdmin788_Koppeln(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	if code, _, _ := e.do(t, http.MethodPost, "/admin/boardpaar/innen", admin, map[string]string{"board_id": "gibtsnicht"}); code != http.StatusNotFound {
 		t.Errorf("innen unbekannt: %d", code)
 	}
@@ -205,7 +205,7 @@ func TestBoardpaarAdmin788_Koppeln(t *testing.T) {
 
 func TestBoardpaarAdmin788_Zugaenge(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
-	const admin = "admin@firma.de"
+	const admin = "admin@firma.example.org"
 	if code, _, _ := e.do(t, http.MethodPost, "/admin/boardpaar/zugaenge", admin, map[string]string{"typ": "abk", "name": "x"}); code != http.StatusBadRequest {
 		t.Errorf("falscher Typ: %d", code)
 	}
@@ -250,7 +250,7 @@ func TestBoardpaarAdmin788_Zugaenge(t *testing.T) {
 func TestBoardpaarAdmin2021_SeiteAusOhneSchatten(t *testing.T) {
 	e := newBoardpaarAdminEnv(t)
 	ctx := context.Background()
-	admin := "admin@firma.de"
+	admin := "admin@firma.example.org"
 	seite := func(wert string) (int, string) {
 		code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", admin, map[string]any{"value": wert})
 		return code, raw
@@ -317,7 +317,7 @@ func TestBoardpaarAdmin2021_SeiteNichtLesbar503(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-admin', 'admin@firma.de', 'N', '2026-01-01', 1)`); err != nil {
+	if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-admin', 'admin@firma.example.org', 'N', '2026-01-01', 1)`); err != nil {
 		t.Fatal(err)
 	}
 	users := storage.NewUserRepo(db)
@@ -333,10 +333,10 @@ func TestBoardpaarAdmin2021_SeiteNichtLesbar503(t *testing.T) {
 	srv := httptest.NewServer(api.WithForwardAuthIfEnabled(mux))
 	t.Cleanup(srv.Close)
 	e := &boardpaarAdminEnv{srv: srv}
-	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.de", map[string]any{"value": "innen"}); code != http.StatusServiceUnavailable {
+	if code, _, raw := e.do(t, http.MethodPut, "/admin/config/boardpaar.seite", "admin@firma.example.org", map[string]any{"value": "innen"}); code != http.StatusServiceUnavailable {
 		t.Errorf("PUT bei unlesbarer Seite: %d %s, erwartet 503", code, raw)
 	}
-	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.seite", "admin@firma.de", nil); code != http.StatusServiceUnavailable {
+	if code, _, raw := e.do(t, http.MethodDelete, "/admin/config/boardpaar.seite", "admin@firma.example.org", nil); code != http.StatusServiceUnavailable {
 		t.Errorf("DELETE bei unlesbarer Seite: %d %s, erwartet 503", code, raw)
 	}
 	_ = db.Close()

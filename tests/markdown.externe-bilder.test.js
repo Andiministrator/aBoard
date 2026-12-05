@@ -36,15 +36,21 @@ describe('Externe Bild-Ziele — Markdown-Weg', () => {
     expect(platz.title).toBe(url)
   })
 
-  it('ein Klick lädt das Bild bewusst nach — die Entscheidung liegt beim Betrachter', () => {
+  it('ein Klick lädt das Bild NICHT in die Seite — der Link öffnet es in neuem Tab (F-3134, Variante B)', () => {
     const url = 'https://fremder-host.example/x.png'
     const el = render(`![Alt-Text](${url})`)
-    el.querySelector('a.md-ext-img').click()
-    const img = el.querySelector('img')
-    expect(img).not.toBeNull()
-    expect(img.getAttribute('src')).toBe(url)
-    expect(img.getAttribute('alt')).toBe('Alt-Text')
-    expect(el.querySelector('a.md-ext-img')).toBeNull()
+    const platz = el.querySelector('a.md-ext-img')
+    /* Klick-Ereignis ohne Standardaktion des Browsers (kein echtes Öffnen im Test). */
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+    platz.addEventListener('click', (e) => e.preventDefault())
+    platz.dispatchEvent(ev)
+    expect(el.querySelector('img'), 'ein <img> mit fremder Quelle bräche img-src der CSP').toBeNull()
+    expect(bildQuellen(el)).toEqual([])
+    expect(el.querySelector('a.md-ext-img')).toBe(platz)
+    expect(platz.getAttribute('href')).toBe(url)
+    expect(platz.getAttribute('target')).toBe('_blank')
+    expect(platz.getAttribute('rel')).toBe('noopener noreferrer')
+    expect(platz.textContent).toMatch(/neuem Tab|new tab/)
   })
 
   it('http: (ohne TLS) wird genauso behandelt wie https:', () => {
@@ -146,14 +152,15 @@ describe('Externe Bild-Ziele — der Platzhalter überlebt die Export-Serialisie
     expect(html).not.toContain(`<img src="${url}"`)
   })
 
-  it('in der App navigiert der Klick NICHT, sondern lädt das Bild', () => {
+  it('in der App hat der Platzhalter keinen eigenen Klick-Handler — der Browser öffnet den Link in neuem Tab', () => {
     const url = 'https://fremder-host.example/x.png'
     const el = render(`![Alt](${url})`)
     const platz = el.querySelector('a.md-ext-img')
     const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+    /* Bleibt defaultPrevented false, folgt der Browser dem Link (neuer Tab). */
     platz.dispatchEvent(ev)
-    expect(ev.defaultPrevented, 'ohne preventDefault navigiert der Klick weg').toBe(true)
-    expect(el.querySelector('img')?.getAttribute('src')).toBe(url)
+    expect(ev.defaultPrevented, 'der Platzhalter selbst darf den Klick nicht abfangen').toBe(false)
+    expect(el.querySelector('img')).toBeNull()
   })
 })
 
@@ -284,7 +291,7 @@ describe('Externe Bild-Ziele — Platzhalter sind benutzbar, nicht nur da', () =
     ['ein Schrägstrich',  'https:/fremd.example/a.png'],
     ['gar kein Schrägstrich', 'https:fremd.example/a.png'],
     ['zwei, der Normalfall',  'https://fremd.example/a.png'],
-  ])('%s — Platzhalter mit ladbarem href, Klick zeigt das Bild', (_name, url) => {
+  ])('%s — Platzhalter mit ladbarem href, Klick lädt nichts in die Seite', (_name, url) => {
     const el = render(`![x](${url})`)
     const platz = el.querySelector('a.md-ext-img')
     expect(platz, `kein Platzhalter fuer ${url} — dann prueft der Rest nichts`).not.toBeNull()
@@ -294,9 +301,25 @@ describe('Externe Bild-Ziele — Platzhalter sind benutzbar, nicht nur da', () =
       + `eine tote Attrappe (und im Export ein Link ins Leere)`).toBe(url)
 
     expect(bildQuellen(el), 'vor dem Klick darf nichts geladen sein').toEqual([])
+    platz.addEventListener('click', (e) => e.preventDefault()) /* kein echtes Öffnen im Test */
     platz.click()
-    expect(bildQuellen(el), 'nach dem Klick fehlt das Bild — der Klick lief ins Leere')
-      .toEqual([url])
+    expect(bildQuellen(el), 'auch nach dem Klick lädt nichts in die Seite (CSP img-src)').toEqual([])
+    expect(platz.getAttribute('target')).toBe('_blank')
+  })
+
+  it('F-3181: Platzhalter mit href="#" (//host unter file://-Basis) trägt kein target und verspricht keinen Klick', () => {
+    const platz = (() => {
+      const base = document.createElement('base')
+      base.href = 'file:///home/nutzer/aboard.html'
+      document.head.appendChild(base)
+      try { return render('<p><img src="//fremd.example/a.png"></p>') } finally { base.remove() }
+    })().querySelector('a.md-ext-img')
+    expect(platz, 'kein Platzhalter — Test prüft nichts').not.toBeNull()
+    expect(platz.getAttribute('href')).toBe('#')
+    expect(platz.hasAttribute('target'), 'target=_blank auf href="#" öffnet die App selbst in neuem Tab').toBe(false)
+    expect(platz.hasAttribute('rel')).toBe(false)
+    expect(platz.textContent).not.toMatch(/Klick|click/i)
+    expect(platz.textContent).toContain('fremd.example')
   })
 
   it('ein nicht ladbares Schema bleibt aussen vor — die Lockerung geht nicht zu weit', () => {

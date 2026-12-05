@@ -157,7 +157,7 @@ describeServer('Agenten-Reiter: Rückmeldung (Karte #627)', () => {
     I18n.setLang('de');
     document.body.innerHTML = '';
     adminTokens = [
-      { id: 't1', name: 'annas-claude', board_id: 'b1', role: 'editor', user_id: 'u-anna', user_email: 'anna@firma.de', kennung: 'aaaaaaaaaa', expires_at: ZUKUNFT },
+      { id: 't1', name: 'annas-claude', board_id: 'b1', role: 'editor', user_id: 'u-anna', user_email: 'anna@firma.example.org', kennung: 'aaaaaaaaaa', expires_at: ZUKUNFT },
     ];
     revokePersonAntwort = { ok: true, status: 200, body: {} };
     setSelbstAntwort = { ok: true, status: 200, body: {} };
@@ -169,7 +169,7 @@ describeServer('Agenten-Reiter: Rückmeldung (Karte #627)', () => {
   it('„alle einer Person widerrufen“ scheitert: Fehler sichtbar (früher stumm)', async () => {
     revokePersonAntwort = { ok: false, status: 500, body: null };
     const b = await oeffneSektion('agents');
-    const btn = [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.de'));
+    const btn = [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.example.org'));
     btn.click();
     await ruhe(); await ruhe();
     expect(revokePersonSpy).toHaveBeenCalled();
@@ -182,7 +182,7 @@ describeServer('Agenten-Reiter: Rückmeldung (Karte #627)', () => {
   it('Widerruf abgebrochen (Rückfrage verneint): Hinweis „Abgebrochen“, kein Request', async () => {
     globalThis.confirm = vi.fn(() => false);
     const b = await oeffneSektion('agents');
-    [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.de')).click();
+    [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.example.org')).click();
     await ruhe();
     expect(revokePersonSpy).not.toHaveBeenCalled();
     expect(b.querySelector('.admin-row-msg--busy').textContent).toMatch(/Abgebrochen/);
@@ -190,11 +190,11 @@ describeServer('Agenten-Reiter: Rückmeldung (Karte #627)', () => {
 
   it('Widerruf gelungen: Bestätigung steht nach dem Neuaufbau der Liste da', async () => {
     const b = await oeffneSektion('agents');
-    [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.de')).click();
+    [...b.querySelectorAll('button')].find(x => x.textContent.includes('anna@firma.example.org')).click();
     await ruhe(); await ruhe(); await ruhe();
     const ok = document.querySelector('.admin-body .admin-flash--ok');
     expect(ok).toBeTruthy();
-    expect(ok.textContent).toContain('anna@firma.de');
+    expect(ok.textContent).toContain('anna@firma.example.org');
   });
 
   it('Einzel-Widerruf sendet die Token-id, nicht den Namen (Server-Nacharbeit A, F-1434)', async () => {

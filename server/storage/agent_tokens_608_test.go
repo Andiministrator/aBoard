@@ -18,7 +18,7 @@ func personenDB(t *testing.T) (context.Context, *AgentTokenRepo, *AclRepo, *User
 	}
 	users := NewUserRepo(repo.db)
 	acl := NewAclRepo(repo.db)
-	for _, u := range [][3]string{{"u-anna", "anna@firma.de", "editor"}, {"u-vera", "vera@firma.de", "viewer"}, {"u-olga", "olga@firma.de", "owner"}} {
+	for _, u := range [][3]string{{"u-anna", "anna@firma.example.org", "editor"}, {"u-vera", "vera@firma.example.org", "viewer"}, {"u-olga", "olga@firma.example.org", "owner"}} {
 		if _, err := repo.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, u[0], u[1]); err != nil {
 			t.Fatal(err)
 		}
@@ -42,16 +42,16 @@ func TestAgentToken608_RolleSinktMitACL(t *testing.T) {
 	ctx, repo, acl, _ := personenDB(t)
 	klartext, tok := mitPerson(t, ctx, repo, "annas-claude", "u-anna", AgentRolleEditor)
 	got, err := repo.Lookup(ctx, klartext)
-	if err != nil || got.WirksameRolle != RoleEditor || got.UserEmail != "anna@firma.de" {
+	if err != nil || got.WirksameRolle != RoleEditor || got.UserEmail != "anna@firma.example.org" {
 		t.Fatalf("Lookup: %+v %v", got, err)
 	}
-	if err := acl.Set(ctx, "b1", "anna@firma.de", RoleViewer); err != nil {
+	if err := acl.Set(ctx, "b1", "anna@firma.example.org", RoleViewer); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := repo.Lookup(ctx, klartext); err != nil || got.WirksameRolle != RoleViewer || got.Role != RoleEditor {
 		t.Fatalf("nach Herabstufung: %+v %v", got, err)
 	}
-	if err := acl.Set(ctx, "b1", "anna@firma.de", RoleOwner); err != nil {
+	if err := acl.Set(ctx, "b1", "anna@firma.example.org", RoleOwner); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := repo.Lookup(ctx, klartext); got.WirksameRolle != RoleEditor {
@@ -66,10 +66,10 @@ func TestAgentToken608_RolleSinktMitACL(t *testing.T) {
 func TestAgentToken608_PersonVomBoardEntfernt(t *testing.T) {
 	ctx, repo, acl, users := personenDB(t)
 	klartext, tok := mitPerson(t, ctx, repo, "annas-claude", "u-anna", AgentRolleEditor)
-	if err := acl.Delete(ctx, "b1", "anna@firma.de"); err != nil {
+	if err := acl.Delete(ctx, "b1", "anna@firma.example.org"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := users.GetByEmail(ctx, "anna@firma.de"); err != nil {
+	if _, err := users.GetByEmail(ctx, "anna@firma.example.org"); err != nil {
 		t.Fatalf("Nutzer muss bleiben: %v", err)
 	}
 	if _, err := repo.Lookup(ctx, klartext); !errors.Is(err, ErrAgentTokenUnbekannt) {
@@ -79,7 +79,7 @@ func TestAgentToken608_PersonVomBoardEntfernt(t *testing.T) {
 		t.Fatalf("IstAktiv nach Entfernen: %v %v", aktiv, err)
 	}
 	// Wieder aufgenommen → wieder gültig (das Token ist nicht widerrufen).
-	if err := acl.Set(ctx, "b1", "anna@firma.de", RoleEditor); err != nil {
+	if err := acl.Set(ctx, "b1", "anna@firma.example.org", RoleEditor); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.Lookup(ctx, klartext); err != nil {
@@ -89,7 +89,7 @@ func TestAgentToken608_PersonVomBoardEntfernt(t *testing.T) {
 
 func TestAgentToken608_PersonGeloescht(t *testing.T) {
 	ctx, repo, _, users := personenDB(t)
-	if _, err := repo.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-admin', 'admin@firma.de', 'A', '2026-01-01', 1)`); err != nil {
+	if _, err := repo.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-admin', 'admin@firma.example.org', 'A', '2026-01-01', 1)`); err != nil {
 		t.Fatal(err)
 	}
 	klartext, tok := mitPerson(t, ctx, repo, "annas-claude", "u-anna", AgentRolleEditor)
@@ -97,7 +97,7 @@ func TestAgentToken608_PersonGeloescht(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	erg, err := users.Loeschen(ctx, LoeschAnweisung{UserID: "u-anna", AdminID: "u-admin", AdminEmail: "admin@firma.de"})
+	erg, err := users.Loeschen(ctx, LoeschAnweisung{UserID: "u-anna", AdminID: "u-admin", AdminEmail: "admin@firma.example.org"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,10 +154,10 @@ func TestAgentToken608_AnlageRegeln(t *testing.T) {
 	if _, _, err := repo.Anlegen(ctx, selbst); err != nil {
 		t.Fatalf("Selbstbedienung an: %v", err)
 	}
-	if bs, _ := repo.SelbstbedienungsBoardsFuer(ctx, "anna@firma.de"); len(bs) != 1 || bs[0].ID != "b1" {
+	if bs, _ := repo.SelbstbedienungsBoardsFuer(ctx, "anna@firma.example.org"); len(bs) != 1 || bs[0].ID != "b1" {
 		t.Fatalf("Boards für Anna: %v", bs)
 	}
-	if bs, _ := repo.SelbstbedienungsBoardsFuer(ctx, "vera@firma.de"); len(bs) != 0 {
+	if bs, _ := repo.SelbstbedienungsBoardsFuer(ctx, "vera@firma.example.org"); len(bs) != 0 {
 		t.Fatalf("Viewer darf keine: %v", bs)
 	}
 	if err := repo.SetzeSelbstbedienung(ctx, "gibtsnicht", true, "admin"); !errors.Is(err, ErrBoardNotFound) {
@@ -245,7 +245,7 @@ func TestAgentToken608_Widerrufe(t *testing.T) {
 		t.Fatal("Olgas Token darf nicht betroffen sein")
 	}
 	l, _ := repo.ListFuerPerson(ctx, "u-anna")
-	if len(l) != 2 || l[0].UserEmail != "anna@firma.de" {
+	if len(l) != 2 || l[0].UserEmail != "anna@firma.example.org" {
 		t.Fatalf("ListFuerPerson: %+v", l)
 	}
 }
@@ -292,7 +292,7 @@ func TestAgentToken608_AbgelaufenerNameIstFrei(t *testing.T) {
 // „claude“ an, ihr Agent ändert Annas „für Anna“ gestempelten Kommentar.
 func TestAgentToken_NameBleibtAnPersonGebunden(t *testing.T) {
 	ctx, repo, acl, _ := personenDB(t)
-	if err := acl.Set(ctx, "b1", "vera@firma.de", "editor"); err != nil {
+	if err := acl.Set(ctx, "b1", "vera@firma.example.org", "editor"); err != nil {
 		t.Fatal(err)
 	}
 	_, tok := mitPerson(t, ctx, repo, "claude", "u-anna", AgentRolleEditor)

@@ -42,14 +42,26 @@ function walk(node) {
   return node;
 }
 
+// The demo talks to no server: the page may load only its own inline code and data: or blob: images.
+// Meta CSP cannot set frame-ancestors (that needs an HTTP header), so the frame guard below is a script.
+const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+const HEAD_GUARD = '<meta http-equiv="Content-Security-Policy" content="' + CSP + '">'
+  + "<script>if(top!==self){document.documentElement.innerHTML='';top.location=self.location}</script>";
+
 const html = readFileSync(templatePath, 'utf8');
 const block = /(<script type="application\/json" id="app-data">)[\s\S]*?(<\/script>)/;
 if (!block.test(html)) {
   console.error('demo-page: no #app-data block in ' + templatePath);
   process.exit(1);
 }
+// Right after the charset meta, so the charset still falls within the first 1024 bytes.
+const headAnchor = '<meta charset="UTF-8">';
+if (html.split(headAnchor).length !== 2) {
+  console.error('demo-page: expected exactly one ' + headAnchor + ' in ' + templatePath);
+  process.exit(1);
+}
 const board = walk(JSON.parse(readFileSync(boardPath, 'utf8')));
 const json = JSON.stringify(board).replace(/</g, '\\u003c');
 mkdirSync(dirname(outPath), { recursive: true });
-writeFileSync(outPath, html.replace(block, (_, open, close) => open + json + close));
+writeFileSync(outPath, html.replace(headAnchor, () => headAnchor + HEAD_GUARD).replace(block, (_, open, close) => open + json + close));
 console.log(`demo-page: ${outPath} (dates moved by ${offsetDays} days)`);

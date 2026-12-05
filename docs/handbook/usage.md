@@ -32,6 +32,14 @@ At the bottom of the sidebar is the version of aBoard.
 
 **Appearance:** boxes are **square** by default. In User Settings you choose corners (rounded or square), font (system, serif, monospace) and accent color (teal, blue, green, violet, graphite). The choice shows immediately as a preview; "Cancel" undoes it. It applies to this device and browser, not to everyone on the board.
 
+**Theme file:** to set colors more precisely, load a small JSON file under User Settings → "Theme file" → **Load…** (template: [beispiel-theme.json](../handbuch/beispiel-theme.json)). It takes effect immediately and stays on this device; **Reset** removes it again. Only these keys are allowed: `aboardTheme` (always `1`), `light` and `dark` with the colors `bg`, `surface`, `surface-2`, `border`, `text`, `text-muted`, `accent`, `accent-btn`, `accent-dim` (each color only as `#rgb` or `#rrggbb`), plus `font` (`system`, `serif`, `mono`) and `corners` (`square`, `round`). Colors you leave out keep their look. If the file contains anything else, it is rejected as a whole, and the message names the key. Font and corners from the file become your settings above and can be changed again afterwards; the file's colors take precedence over the accent color. If text and background have very little contrast, you get a notice. In project mode, an `aboard-theme.json` next to `aboard-sync.json` also applies to everyone who has not loaded their own theme file (its colors only).
+
+```json
+{ "aboardTheme": 1, "light": { "bg": "#f4f1ea", "accent": "#8a4b14" }, "dark": { "bg": "#1b1712" }, "corners": "round" }
+```
+
+**Turning off the project theme:** If the project folder contains an `aboard-theme.json`, it applies to everyone who opens the folder. To ignore it on your own device, untick **"Use project theme (aboard-theme.json)"** in User Settings. A rejected or low-contrast project file is reported once per content.
+
 ## Columns
 
 A fresh board has four columns: **Backlog → Ready → In Arbeit → Erledigt**. The default titles are German in every interface language (*In Arbeit* = in progress, *Erledigt* = done); click a title to rename it.
@@ -87,7 +95,7 @@ A click on a card opens it. The window has several tabs:
 
 Below are the fields of the card (see the next section). When the window is closed, aBoard saves the changes automatically.
 
-**Description:** It opens in reading mode. The **✏** button (tooltip “Edit”) switches to editing mode: a click on a paragraph makes it editable, and a toolbar helps with formatting (`Ctrl+B` bold, `Ctrl+I` italic, headings, lists, checklists, links, quotes). **"✓ Done"** switches back. Checkmarks in checklists can also be set in reading mode. aBoard loads images from foreign servers only after a click, so that nothing goes onto the network unnoticed.
+**Description:** It opens in reading mode. The **✏** button (tooltip “Edit”) switches to editing mode: a click on a paragraph makes it editable, and a toolbar helps with formatting (`Ctrl+B` bold, `Ctrl+I` italic, headings, lists, checklists, links, quotes). **"✓ Done"** switches back. Checkmarks in checklists can also be set in reading mode. aBoard does not load images from foreign servers itself: it shows a placeholder with the server name, and a click on it opens the image in a new browser tab, so that nothing goes onto the network unnoticed.
 
 **Exporting a card:** The "📄 Export" menu in the card window prints the card or saves it as a PDF, saves it as Markdown, or opens an email with its content.
 

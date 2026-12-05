@@ -84,7 +84,13 @@ func (e *icalTestEnv) seedBoard(t *testing.T, boardID, ownerEmail string) {
 			{"id":"c1","displayId":1,"title":"Termin ` + boardID + `","columnId":"col-ready","dueDate":"2026-06-15","description":"Hallo, Welt; test"}
 		]}
 	]}}`
-	if _, err := e.boards.Insert(context.Background(), boardID, "B-"+boardID, "2", []byte(state)); err != nil {
+	// F-3126: Insert lehnt unzulässige IDs ab; die Escape-Gegenprobe braucht
+	// eine solche ID aus dem Altbestand — direkt in die Tabelle.
+	if !storage.GueltigeBoardID(boardID) {
+		if _, err := e.db.ExecContext(context.Background(), `INSERT INTO boards (id, title, version, state_json, updated_at, created_at) VALUES (?, ?, '2', ?, 1, 1)`, boardID, "B-"+boardID, state); err != nil {
+			t.Fatalf("Insert board (Altbestand): %v", err)
+		}
+	} else if _, err := e.boards.Insert(context.Background(), boardID, "B-"+boardID, "2", []byte(state)); err != nil {
 		t.Fatalf("Insert board: %v", err)
 	}
 	if err := e.acl.Set(context.Background(), boardID, ownerEmail, storage.RoleOwner); err != nil {

@@ -31,7 +31,7 @@ import { Profile } from './profile.js';
 
 /* Compile-Time-Flag (Vite-Define, ADR-0072): nur im Projektor-Build (`aboard.html`)
    true. Im slim-Build (`aboard.template.html`) und Server-Build → DCE entfernt die
-   chat-tail-bezogenen Einträge (Karte #325). */
+   projektor-bezogenen Einträge (Activity-Tail, Karte #329). */
 const IS_PROJECTOR_BUILD = (typeof __PROJECTOR_BUILD__ !== 'undefined') &&
   (__PROJECTOR_BUILD__ === true || __PROJECTOR_BUILD__ === 'true');
 
@@ -60,9 +60,6 @@ if (IS_SERVER_BUILD) SECTION_DIALOG_MAP.board.push('backup');
 if (IS_SERVER_BUILD) SECTION_DIALOG_MAP.board.unshift('share');
 /* Karte #703: KI-Anbieter (Schlüssel je Person) im Benutzer-Dialog, nur Server-Build. */
 if (IS_SERVER_BUILD) SECTION_DIALOG_MAP.user.push('llm');
-/* Karte #325: chat-tail nur im Projektor-Build sichtbar — slim-Build DCE't den
-   Block, Sektion fällt aus dem Dialog. */
-if (IS_PROJECTOR_BUILD) SECTION_DIALOG_MAP.board.splice(2, 0, 'chat-tail');
 
 /**
  * Klassifikationstabelle aller Settings-Schlüssel und UI-Elemente.
@@ -76,6 +73,8 @@ export const SETTINGS_CLASSIFICATION = {
   corners:  { persistScope: 'global',     serverScope: 'user' }, /* ADR-0153: Darstellung */
   font:     { persistScope: 'global',     serverScope: 'user' },
   accent:   { persistScope: 'global',     serverScope: 'user' },
+  themeFile: { persistScope: 'global',    serverScope: 'user' }, /* Karte #1217: Theme-Datei je Gerät */
+  projektTheme: { persistScope: 'global', serverScope: 'user' }, /* F-3148: Projekt-Theme je Gerät abschaltbar */
   sortierung: { persistScope: 'global',   serverScope: 'user' }, /* Karte #1004 */
   language: { persistScope: 'global',     serverScope: 'user' },
   userName: { persistScope: 'global',     serverScope: 'board' }, /* im Server-Modus nicht gesetzt (Feld ausgeblendet); wer „ich“ bin, sagt dort getCurrentUser() — für awaitingUser zählen Name und E-Mail daraus (Verify Sprint 78, V-1) */
@@ -106,12 +105,10 @@ export const SETTINGS_CLASSIFICATION = {
   'ui.ki-context':   { persistScope: 'deployment', serverScope: 'dangerous' }, /* KI-Kontext-Export (im Server-/Multi-User-Betrieb irrelevant, Karte #222) */
 };
 
-/* Karte #290/#325/#329: Chat-Tail- und Activity-Tail-Settings nur im
-   Projektor-Build klassifiziert — slim-Build (kein IS_PROJECTOR_BUILD)
-   DCE't den Block, die Keys existieren dort nicht im Bundle. */
+/* Karte #329: Activity-Tail-Settings nur im Projektor-Build klassifiziert —
+   slim-Build (kein IS_PROJECTOR_BUILD) DCE't den Block, die Keys existieren
+   dort nicht im Bundle. (Chat-Tail mit Karte #1231 entfernt.) */
 if (IS_PROJECTOR_BUILD) {
-  SETTINGS_CLASSIFICATION.chatTailEnabled    = { persistScope: 'deployment', serverScope: 'user' };
-  SETTINGS_CLASSIFICATION.chatTailLines      = { persistScope: 'deployment', serverScope: 'user' };
   SETTINGS_CLASSIFICATION.activityTailEnabled = { persistScope: 'deployment', serverScope: 'user' };
   SETTINGS_CLASSIFICATION.activityTailLines   = { persistScope: 'deployment', serverScope: 'user' };
 }
@@ -162,9 +159,6 @@ export function isServerHidden(key, isServerMode) {
  * @returns {boolean}
  */
 export function isSectionRelevant(section, boardMode) {
-  /* Karte #290/#325: Chat-Tail-Footer nur im claude-code-Modus relevant — und
-     nur im Projektor-Build überhaupt im Bundle. slim DCE't den ganzen Zweig. */
-  if (IS_PROJECTOR_BUILD && section === 'chat-tail') return boardMode === 'claude-code';
   switch (section) {
     /* FSA-Projektordner-Bereich: nur claude-code (hat polling, aber kein restStorage).
        Server-Modus hat restStorage → Ordner-Wählen sinnlos. Solo/Team: kein polling. */

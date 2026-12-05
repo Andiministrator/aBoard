@@ -341,7 +341,7 @@ func zaehleLauf(pfad string, seit, jetzt time.Time) (laeufe int, voraus bool, er
 	}
 	inhalt := fmt.Sprintf("%s\nlaeufe=%d\nzuletzt=%s\n", g.seit, g.laeufe, g.zuletzt.UTC().Format(time.RFC3339))
 	neu := pfad + ".neu"
-	if werr := os.WriteFile(neu, []byte(inhalt), 0o644); werr != nil {
+	if werr := os.WriteFile(neu, []byte(inhalt), 0o640); werr != nil {
 		_ = os.Remove(neu)
 		return 0, false, werr
 	}
@@ -384,7 +384,7 @@ func backupDateienVon(dir, id string) (pfade []string, juengste time.Time, ok bo
 // schreibeMarker legt den Grabstein exklusiv an und setzt seine mtime auf
 // `jetzt` (injizierbar, damit Tests die Frist ohne Warten prüfen können).
 func schreibeMarker(pfad string, jetzt time.Time) error {
-	f, err := os.OpenFile(pfad, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := os.OpenFile(pfad, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
 	if err != nil {
 		return err
 	}

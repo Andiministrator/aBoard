@@ -54,7 +54,7 @@ func TestWerkzeugeKO4_DoppelteNummerMehrdeutig(t *testing.T) {
 		{"kommentieren", "POST", "/werkzeuge/boards/b1/karten/1/kommentare", `{"text":"An welche Karte?"}`},
 		{"verschieben", "POST", "/werkzeuge/boards/b1/karten/1/verschieben", `{"spalte":"Ready"}`},
 	} {
-		s, b := e.rufe(t, e.token, "anna@firma.de", fall.methode, fall.pfad, fall.body)
+		s, b := e.rufe(t, e.token, "anna@firma.example.org", fall.methode, fall.pfad, fall.body)
 		if s != http.StatusBadRequest {
 			t.Errorf("%s: Status %d, erwartet 400 bei doppelter Nummer: %s", fall.name, s, b)
 			continue
@@ -69,12 +69,12 @@ func TestWerkzeugeKO4_DoppelteNummerMehrdeutig(t *testing.T) {
 	}
 	// Über die id ist jede Karte eindeutig erreichbar.
 	for _, id := range []string{"k1", "k5"} {
-		s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/"+id+"?format=json", "")
+		s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/"+id+"?format=json", "")
 		if s != http.StatusOK {
 			t.Errorf("karte_zeigen %s: Status %d: %s", id, s, b)
 		}
 	}
-	s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten/k5/kommentare", `{"text":"Diese hier"}`)
+	s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten/k5/kommentare", `{"text":"Diese hier"}`)
 	if s != http.StatusOK {
 		t.Fatalf("kommentieren k5: Status %d: %s", s, b)
 	}
@@ -82,11 +82,11 @@ func TestWerkzeugeKO4_DoppelteNummerMehrdeutig(t *testing.T) {
 		t.Error("Kommentar an k5 nicht im Stand")
 	}
 	// Eine eindeutige Nummer bleibt unverändert nutzbar.
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/6?format=json", ""); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/6?format=json", ""); s != http.StatusOK {
 		t.Errorf("karte_zeigen 6: Status %d: %s", s, b)
 	}
 	// Unbekannte Nummer: weiter 404.
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/99?format=json", ""); s != http.StatusNotFound {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/99?format=json", ""); s != http.StatusNotFound {
 		t.Errorf("karte_zeigen 99: Status %d, erwartet 404: %s", s, b)
 	}
 }

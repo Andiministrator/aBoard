@@ -10,9 +10,9 @@ func standMitVerlauf(karteID, activity string) []byte {
 }
 
 func TestPruefeVerlauf_AmErgebnis(t *testing.T) {
-	nachweis := `{"id":"v1","action":"comment-deleted-by-owner","author":"o@x.de","from":"a@x.de","to":"Text"}`
+	nachweis := `{"id":"v1","action":"comment-deleted-by-owner","author":"o@x.example.org","from":"a@x.example.org","to":"Text"}`
 	eigen := `{"id":"v2","action":"owner-changed","author":"A"}`
-	owner := kommentarSchreiber{email: "o@x.de", darfFremde: true}
+	owner := kommentarSchreiber{email: "o@x.example.org", darfFremde: true}
 	agent := kommentarSchreiber{agentAkteur: "agent:claude"}
 	for _, f := range []struct {
 		name         string
@@ -26,7 +26,7 @@ func TestPruefeVerlauf_AmErgebnis(t *testing.T) {
 		{"Reihenfolge egal", standMitVerlauf("k", `[`+nachweis+`,`+eigen+`]`), standMitVerlauf("k", `[`+eigen+`,`+nachweis+`]`), owner, nil, ""},
 		{"Anhängen", standMitVerlauf("k", `[`+nachweis+`]`), standMitVerlauf("k", `[`+nachweis+`,`+eigen+`]`), owner, nil, ""},
 		{"attachments:[] ergänzt (F-1629)", standMitVerlauf("k", `[`+nachweis+`]`),
-			standMitVerlauf("k", `[{"id":"v1","action":"comment-deleted-by-owner","author":"o@x.de","from":"a@x.de","to":"Text","meta":{}}]`), owner, nil, ""},
+			standMitVerlauf("k", `[{"id":"v1","action":"comment-deleted-by-owner","author":"o@x.example.org","from":"a@x.example.org","to":"Text","meta":{}}]`), owner, nil, ""},
 		{"Fälschung", standMitVerlauf("k", `[]`), standMitVerlauf("k", `[{"action":"llm-sent"}]`), owner, nil, "verlauf-gefaelscht"},
 		{"Fälschung an neuer Karte", standMitVerlauf("k", `[]`),
 			[]byte(`{"board":{"sprints":[{"cards":[{"id":"k","activity":[]},{"id":"n","activity":[{"action":"vorschlag"}]}]}]}}`), agent, nil, "verlauf-gefaelscht"},

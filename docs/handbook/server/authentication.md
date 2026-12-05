@@ -523,7 +523,9 @@ With `ABOARD_AUTH_MODE=builtin` the server signs people in itself. The former na
 needs no proxy and no authentication service in front, so one container instead of several. Sign-in
 runs through one or more OpenID Connect providers, for example Google and Authelia
 side by side, and through own accounts with email address and password (method `password`). With a
-provider, the provider manages the password and second factor; the server never sees them. With own
+provider, the provider manages the password and second factor; the server never sees them.
+Add only providers you trust: every configured provider can assert any permitted address and
+thereby sign in as that person. With own
 accounts, the server stores only an argon2id hash of the password. After the password it always
 demands a second factor: the six-digit code of an authenticator app or one of the ten
 recovery codes. Inviting, confirming, blocking and resetting is done by an admin in the
@@ -1219,7 +1221,7 @@ Important:
   from the configuration after setup.**
 - The address is normalised in the same way as the one from the authentication service (lowercase, without
   spaces). It must match the address that Authelia later delivers in `Remote-Email`.
-- A value that is not a personal address (without `@`, or a domain entry such as `@firma.de`)
+- A value that is not a personal address (without `@`, or a domain entry such as `@firma.example.org`)
   is entered neither on the `default` board nor on the service board; the server starts anyway
   and reports the error in the log.
 - At their first sign-in the person **additionally** gets their own personal board.
@@ -1237,7 +1239,7 @@ As long as there is no administrator yet, this applies:
   the log then says that the admin slot is waiting for the set address.
 - If the person already has an account (the variable was set or corrected only later), the server
   makes them administrator **at the next start**.
-- **If the variable is set but invalid** (without `@`, or a domain entry such as `@firma.de`),
+- **If the variable is set but invalid** (without `@`, or a domain entry such as `@firma.example.org`),
   **nobody** automatically becomes administrator; the log reports it at server start and at every
   first sign-in of a new person. Correct the value and restart.
 - **Built-in sign-in without an admin:** Whoever redeems the link of an invitation while there is no
@@ -1278,7 +1280,7 @@ aboard-server acl set --board <id> --email person@example.org --role editor   # 
 `adopt` does not touch boards that already have an owner, and skips the service board for the
 mail intake (it gets its owner through `ABOARD_BOOTSTRAP_OWNER` or specifically with `set`).
 `set` does not demote the only owner of a board — first set a second owner. A
-domain entry (`@firma.de`) is not a valid address. The command does not create a database: if the
+domain entry (`@firma.example.org`) is not a valid address. The command does not create a database: if the
 path (`--db` or `ABOARD_DB`) is wrong, it aborts.
 
 **Alternatively through the HTTP API**, as long as the server still runs in single-user operation. In

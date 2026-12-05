@@ -15,7 +15,7 @@ import (
 
 // K1-1: Die Positivliste lässt für ein delegierendes Token nur die Werkzeuge zu.
 func TestAgentK1_DelegiertNurWerkzeuge(t *testing.T) {
-	p := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.de",
+	p := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.example.org",
 		Delegiert: true, tokenRolle: storage.AgentRolleEditor}
 	for _, f := range [][2]string{
 		{"POST", "/boards/b1/ops"}, {"GET", "/boards/b1"}, {"HEAD", "/boards/b1"}, {"GET", "/boards/b1/events"},
@@ -44,8 +44,8 @@ func TestAgentK1_DelegiertNurWerkzeuge(t *testing.T) {
 // Hürde bestehen — auch wenn ein delegierendes Token postOps heute nur über
 // die Werkzeuge erreicht.
 func TestAgentK1_AkteurOpsGesperrt(t *testing.T) {
-	deleg := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "bert@firma.de", Delegiert: true}
-	person := &AgentPrincipal{Name: "annas-agent", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.de"}
+	deleg := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "bert@firma.example.org", Delegiert: true}
+	person := &AgentPrincipal{Name: "annas-agent", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.example.org"}
 	for typ, payload := range map[string]string{
 		"comment.edit": `{"cardId":"k1","commentId":"c1","text":"x"}`,
 		"card.claim":   `{"cardId":"k1","session":"s1"}`,
@@ -63,39 +63,39 @@ func TestAgentK1_AkteurOpsGesperrt(t *testing.T) {
 // K1-2: personenAdresse nimmt nur eine schlichte Adresse.
 func TestAgentK1_PersonenAdresse(t *testing.T) {
 	for e, soll := range map[string]bool{
-		"anna@firma.de":            true,
-		"a.b+c@sub.firma.de":       true,
-		"a@b@firma.de":             false, // zwei @ — die Domain-Freigabe läse firma.de
-		`"x" <x@firma.de>`:         false, // Anzeigename
-		"x <x@firma.de>":           false,
-		"<x@firma.de>":             false,
-		"x@firma.de (chef)":        false, // Kommentar
-		"(chef)x@firma.de":         false,
-		`"a b"@firma.de`:           false, // Quoting
-		`"a@b"@firma.de`:           false,
-		"anna @firma.de":           false,
-		"anna@ firma.de":           false,
-		"anna@firma.de ":           false, // geschütztes Leerzeichen
-		"anna\t@firma.de":          false,
-		"anna@firma.de\n":          false,
-		"anna@firma.de,bert@x.de":  false,
-		"anna@firma.de;bert@x.de":  false,
-		"@firma.de":                false,
-		"anna@":                    false,
-		"anna":                     false,
-		"":                         false,
-		"anna@.firma.de":           false,
-		"anna@firma.de.":           false,
-		"anna@[127.0.0.1]":         false,
-		"anna\\@firma.de@firma.de": false,
-		"anna@firma.de\u0000":      false,
-		"anna@firma.de​":           false, // nullbreites Leerzeichen: kein IsSpace, aber kein gültiges Zeichen
-		"anna@fir\u0007ma.de":      false,
-		"anna.@firma.de":           false,
-		"anna..b@firma.de":         false,
-		".anna@firma.de":           false,
-		"anna@firma..de":           false,
-		"anna@-firma.de":           true, // RFC-5322-Atom; DNS-Prüfung ist nicht Sache dieser Funktion
+		"anna@firma.example.org":                     true,
+		"a.b+c@sub.firma.example.org":                true,
+		"a@b@firma.example.org":                      false, // zwei @ — die Domain-Freigabe läse firma.example.org
+		`"x" <x@firma.example.org>`:                  false, // Anzeigename
+		"x <x@firma.example.org>":                    false,
+		"<x@firma.example.org>":                      false,
+		"x@firma.example.org (chef)":                 false, // Kommentar
+		"(chef)x@firma.example.org":                  false,
+		`"a b"@firma.example.org`:                    false, // Quoting
+		`"a@b"@firma.example.org`:                    false,
+		"anna @firma.example.org":                    false,
+		"anna@ firma.example.org":                    false,
+		"anna@firma.example.org ":                    false, // geschütztes Leerzeichen
+		"anna\t@firma.example.org":                   false,
+		"anna@firma.example.org\n":                   false,
+		"anna@firma.example.org,bert@x.example.org":  false,
+		"anna@firma.example.org;bert@x.example.org":  false,
+		"@firma.example.org":                         false,
+		"anna@":                                      false,
+		"anna":                                       false,
+		"":                                           false,
+		"anna@.firma.de":                             false,
+		"anna@firma.example.org.":                    false,
+		"anna@[127.0.0.1]":                           false,
+		"anna\\@firma.example.org@firma.example.org": false,
+		"anna@firma.example.org\u0000":               false,
+		"anna@firma.example.org​":                    false, // nullbreites Leerzeichen: kein IsSpace, aber kein gültiges Zeichen
+		"anna@fir\u0007ma.de":                        false,
+		"anna.@firma.example.org":                    false,
+		"anna..b@firma.example.org":                  false,
+		".anna@firma.example.org":                    false,
+		"anna@firma..de":                             false,
+		"anna@-firma.example.org":                    true, // RFC-5322-Atom; DNS-Prüfung ist nicht Sache dieser Funktion
 	} {
 		if ist := personenAdresse(e); ist != soll {
 			t.Errorf("personenAdresse(%q) = %v, erwartet %v", e, ist, soll)
@@ -103,7 +103,7 @@ func TestAgentK1_PersonenAdresse(t *testing.T) {
 	}
 	// Über das JWT: Die Prüfung normalisiert (klein, getrimmt) und lehnt dann ab.
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
-	for _, email := range []string{"a@b@firma.de", `"X" <x@firma.de>`, "X <x@firma.de>", "anna @firma.de"} {
+	for _, email := range []string{"a@b@firma.example.org", `"X" <x@firma.example.org>`, "X <x@firma.example.org>", "anna @firma.example.org"} {
 		tok := owuiTestJWT(t, owuiTestGeheimnis, map[string]any{"alg": "HS256", "typ": "JWT"},
 			map[string]any{"iss": "open-webui", "email": email, "iat": jetzt.Unix(), "exp": jetzt.Unix() + 300})
 		if _, _, err := pruefeOWUIJWT(tok, owuiTestGeheimnis, jetzt); err == nil {
@@ -124,7 +124,7 @@ func TestAgentK1_JWTAblaufGekappt(t *testing.T) {
 		"exp knapp":  {jetzt.Unix() - 10, jetzt.Unix() + 100, jetzt.Add(100 * time.Second)},
 		"exp gleich": {jetzt.Unix(), jetzt.Unix() + 300, jetzt.Add(300 * time.Second)},
 	} {
-		tok := owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.de", "iat": f.iat, "exp": f.exp})
+		tok := owuiTestJWT(t, owuiTestGeheimnis, kopf, map[string]any{"iss": "open-webui", "email": "anna@firma.example.org", "iat": f.iat, "exp": f.exp})
 		_, ablauf, err := pruefeOWUIJWT(tok, owuiTestGeheimnis, jetzt)
 		if err != nil || !ablauf.Equal(f.soll) {
 			t.Errorf("%s: ablauf %v, erwartet %v (err %v)", name, ablauf, f.soll, err)

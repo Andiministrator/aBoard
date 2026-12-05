@@ -267,10 +267,10 @@ func parseSSEResponse(t *testing.T, body io.Reader) []sseEvent {
 
 func TestLLMStream_OK_EmitsTokensAndPersistsComment(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":      "anthropic",
 			"model":         "claude-opus-4-7",
@@ -362,11 +362,11 @@ func TestLLMStream_OK_EmitsTokensAndPersistsComment(t *testing.T) {
 // sonst läuft der PII-Filter (ADR-0097) am Stream-Pfad vorbei.
 func TestLLMStream_UserPromptOverride_BypassesBuildPrompt(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	override := "# Karte: redactet\n\n## Beschreibung\n\n<REDACTED>\n"
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":           "anthropic",
 			"model":              "claude-opus-4-7",
@@ -392,11 +392,11 @@ func TestLLMStream_UserPromptOverride_BypassesBuildPrompt(t *testing.T) {
 // includeFields, während der echte Inhalt aus dem Override kam.
 func TestLLMStream_UserPromptOverride_MarksAuditTrail(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	override := "## Beschreibung\n\n<REDACTED>\n"
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":           "anthropic",
 			"model":              "claude-opus-4-7",
@@ -432,10 +432,10 @@ func TestLLMStream_UserPromptOverride_MarksAuditTrail(t *testing.T) {
 
 func TestLLMStream_NoOverride_UsesBuildPrompt(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":      "anthropic",
 			"model":         "claude-opus-4-7",
@@ -458,15 +458,15 @@ func TestLLMStream_NoOverride_UsesBuildPrompt(t *testing.T) {
 
 func TestLLMStream_Locked_423_JSONBody(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	_, ok, _ := env.locks.Acquire(llm.SperrSchluessel(env.boardID, env.cardID), "u-other", "openai", "gpt-4o")
 	if !ok {
 		t.Fatal("Lock-Setup gescheitert")
 	}
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusLocked {
 		raw, _ := io.ReadAll(resp.Body)
@@ -490,8 +490,8 @@ func TestLLMStream_Locked_423_JSONBody(t *testing.T) {
 
 func TestLLMStream_StreamNotSupported_400(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	// Provider durch einen nur-Provider-Mock ersetzen (kein StreamingProvider).
 	// Wir registrieren ihn unter neuem Namen.
@@ -513,8 +513,8 @@ func TestLLMStream_StreamNotSupported_400(t *testing.T) {
 
 	body, _ := json.Marshal(map[string]any{"provider": "openai", "model": "gpt-4o"})
 	r, _ := http.NewRequest(http.MethodPost, srv2.URL+streamPath(env.boardID, env.cardID), bytes.NewReader(body))
-	r.Header.Set("Remote-Email", "a@x.de")
-	r.Header.Set("Remote-User", "a@x.de")
+	r.Header.Set("Remote-Email", "a@x.example.org")
+	r.Header.Set("Remote-User", "a@x.example.org")
 	r.Header.Set("Content-Type", "application/json")
 	resp, err := http.DefaultClient.Do(r)
 	if err != nil {
@@ -533,12 +533,12 @@ func TestLLMStream_StreamNotSupported_400(t *testing.T) {
 
 func TestLLMStream_ProviderError_SSEErrorEvent(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	env.provider.streamErr = llm.ErrProviderUnreachable
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusOK {
 		// Provider-Fehler nach Stream-Start = 200 mit error-Event,
@@ -576,10 +576,10 @@ func TestLLMStream_ProviderError_SSEErrorEvent(t *testing.T) {
 
 func TestLLMStream_CardNotFound_404(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, "nope"), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, "nope"), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("erwartet 404, got %d", resp.StatusCode)
@@ -588,10 +588,10 @@ func TestLLMStream_CardNotFound_404(t *testing.T) {
 
 func TestLLMStream_NoKey_412(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "") // kein Key
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "") // kein Key
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	if resp.StatusCode != http.StatusPreconditionFailed {
 		t.Errorf("erwartet 412, got %d", resp.StatusCode)
@@ -615,9 +615,9 @@ func (e *llmStreamEnv) seedConv(t *testing.T, createdBy, provider, model string)
 
 func TestLLMStream_MultiTurn_HappyPath_HistoryAndPersist(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	convID := env.seedConv(t, "a@x.de", "anthropic", "claude-opus-4-7")
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	convID := env.seedConv(t, "a@x.example.org", "anthropic", "claude-opus-4-7")
 
 	// Vorher: 2 Turns als Verlauf einspielen
 	for _, p := range []storage.AppendTurnParams{
@@ -630,7 +630,7 @@ func TestLLMStream_MultiTurn_HappyPath_HistoryAndPersist(t *testing.T) {
 		}
 	}
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider":       "anthropic",
 			"model":          "claude-opus-4-7",
@@ -689,17 +689,17 @@ func TestLLMStream_MultiTurn_HappyPath_HistoryAndPersist(t *testing.T) {
 
 func TestLLMStream_MultiTurn_CrossCard_404(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// Conversation auf einer "anderen" Karte
 	_, err := env.convs.CreateConversation(context.Background(), storage.CreateConversationParams{
 		ID: "conv-other", BoardID: env.boardID, CardID: "c-foreign",
-		Provider: "anthropic", Model: "claude-opus-4-7", CreatedBy: "a@x.de",
+		Provider: "anthropic", Model: "claude-opus-4-7", CreatedBy: "a@x.example.org",
 	})
 	if err != nil {
 		t.Fatalf("seed conv: %v", err)
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": "conv-other",
@@ -712,22 +712,22 @@ func TestLLMStream_MultiTurn_CrossCard_404(t *testing.T) {
 
 func TestLLMStream_MultiTurn_NotCreator_403(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// User b ist auch editor, aber Conv gehört a
 	if _, err := env.db.Exec(
 		`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, ?, ?, 0)`,
-		"u-b", storage.NormalizeEmail("b@x.de"), "B", "2026-01-01"); err != nil {
+		"u-b", storage.NormalizeEmail("b@x.example.org"), "B", "2026-01-01"); err != nil {
 		t.Fatalf("seed user b: %v", err)
 	}
 	if err := env.keys.Set(context.Background(), "u-b", "anthropic", "sk-ant-b"); err != nil {
 		t.Fatalf("key b: %v", err)
 	}
-	env.grant(t, "b@x.de", storage.RoleEditor)
-	convID := env.seedConv(t, "a@x.de", "anthropic", "claude-opus-4-7")
+	env.grant(t, "b@x.example.org", storage.RoleEditor)
+	convID := env.seedConv(t, "a@x.example.org", "anthropic", "claude-opus-4-7")
 
 	// User b versucht in a's Conv zu senden
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "b@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "b@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": convID,
@@ -740,12 +740,12 @@ func TestLLMStream_MultiTurn_NotCreator_403(t *testing.T) {
 
 func TestLLMStream_MultiTurn_ProviderMismatch_400(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	convID := env.seedConv(t, "a@x.de", "openai", "gpt-4o")
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	convID := env.seedConv(t, "a@x.example.org", "openai", "gpt-4o")
 
 	// Request mit anthropic, Conv ist openai
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": convID,
@@ -759,13 +759,13 @@ func TestLLMStream_MultiTurn_ProviderMismatch_400(t *testing.T) {
 
 func TestLLMStream_MultiTurn_Archived_400(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	convID := env.seedConv(t, "a@x.de", "anthropic", "claude-opus-4-7")
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	convID := env.seedConv(t, "a@x.example.org", "anthropic", "claude-opus-4-7")
 	if err := env.convs.ArchiveConversation(context.Background(), convID); err != nil {
 		t.Fatalf("archive: %v", err)
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": convID,
@@ -778,9 +778,9 @@ func TestLLMStream_MultiTurn_Archived_400(t *testing.T) {
 
 func TestLLMStream_MultiTurn_ContextBudget_400(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	convID := env.seedConv(t, "a@x.de", "anthropic", "claude-opus-4-7")
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	convID := env.seedConv(t, "a@x.example.org", "anthropic", "claude-opus-4-7")
 	// Anthropic-Limit ist 200000; 80 % = 160000. Wir spielen einen Turn mit
 	// rund 200000 Tokens Text als History — der Gate muss zuschlagen. Seit
 	// F-1108 zählt der Text der History (4 Zeichen je Token), nicht mehr die
@@ -791,7 +791,7 @@ func TestLLMStream_MultiTurn_ContextBudget_400(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("seed turn: %v", err)
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": convID,
@@ -810,9 +810,9 @@ func TestLLMStream_MultiTurn_ContextBudget_400(t *testing.T) {
 
 func TestLLMStream_MultiTurn_ConvNotFound_404(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"conversationId": "nonexistent",
@@ -830,12 +830,12 @@ func ptrF64(v float64) *float64 { return &v }
 
 func TestLLMStream_Mutations_AllowedToolCall_EmitsToolCallEvent(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.streamToolCalls = []llm.ToolCallChunk{
 		{ID: "tc1", Name: "set-field", Args: json.RawMessage(`{"field":"qa","value":true}`)},
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"enableMutations": true,
@@ -875,13 +875,13 @@ func TestLLMStream_Mutations_AllowedToolCall_EmitsToolCallEvent(t *testing.T) {
 
 func TestLLMStream_Mutations_BlockedAction_EmitsBlocked(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// Halluzinierter Blocklist-Action (LLM versucht trotz fehlender Tool-Spec).
 	env.provider.streamToolCalls = []llm.ToolCallChunk{
 		{ID: "tcX", Name: "card.delete", Args: json.RawMessage(`{}`)},
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"enableMutations": true,
@@ -916,8 +916,8 @@ func TestLLMStream_Mutations_BlockedAction_EmitsBlocked(t *testing.T) {
 
 func TestLLMStream_Mutations_CapExceeded_EmitsTooManyError(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// 6 ToolCalls → Cap (5) wird beim 6. ausgelöst.
 	tcs := make([]llm.ToolCallChunk, 6)
 	for i := range tcs {
@@ -928,7 +928,7 @@ func TestLLMStream_Mutations_CapExceeded_EmitsTooManyError(t *testing.T) {
 		}
 	}
 	env.provider.streamToolCalls = tcs
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			"enableMutations": true,
@@ -963,13 +963,13 @@ func TestLLMStream_Mutations_CapExceeded_EmitsTooManyError(t *testing.T) {
 
 func TestLLMStream_Mutations_Disabled_DropsHallucinatedToolCalls(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	// Provider halluziniert tool_use trotz fehlendem enableMutations.
 	env.provider.streamToolCalls = []llm.ToolCallChunk{
 		{ID: "tcX", Name: "set-field", Args: json.RawMessage(`{"field":"qa","value":true}`)},
 	}
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{
 			"provider": "anthropic", "model": "claude-opus-4-7",
 			// enableMutations bewusst weggelassen

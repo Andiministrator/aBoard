@@ -51,7 +51,7 @@ describe('Modus sicher — Bilder', () => {
 describe('Modus sicher — rohes HTML', () => {
   it.each([
     ['<img>', '<p><img src="https://x.example/p.gif"></p>'],
-    ['<a class>', '<div><a class="btn" href="https://x.example">k</a></div>'],
+    ['<a class>', '<div><a class="md-btn" href="https://x.example">k</a></div>'],
     ['<img same-origin>', '<div><img src="/a.png" alt="a"></div>'],
     ['onerror', '<div><img src=x onerror="alert(1)"></div>'],
   ])('%s → als Text, kein Element', (_, html) => {
@@ -62,8 +62,8 @@ describe('Modus sicher — rohes HTML', () => {
   })
 
   it('Gegenstück: ohne sicher wird HTML als Element eingefügt', () => {
-    const el = Markdown.render('<div><a class="btn" href="https://x.example">k</a></div>')
-    expect(el.querySelector('a.btn')).not.toBeNull()
+    const el = Markdown.render('<div><a class="md-btn" href="https://x.example">k</a></div>')
+    expect(el.querySelector('a.md-btn')).not.toBeNull()
   })
 })
 
@@ -76,7 +76,7 @@ describe('Modus sicher — Links', () => {
   })
 
   it.each([
-    'http://x.example/a', 'mailto:a@b.de', 'javascript:alert(1)', 'JaVaScRiPt:alert(1)',
+    'http://x.example/a', 'mailto:a@b.example.org', 'javascript:alert(1)', 'JaVaScRiPt:alert(1)',
     '//x.example/a', 'data:text/html,x', '#anker',
   ])('%s → nur Text', (ziel) => {
     const el = sicher(`[text](${ziel})`)
@@ -124,7 +124,7 @@ describe('Modus sicher — Zustand', () => {
     } finally {
       document.createElement = orig
     }
-    expect(Markdown.render('<div><a class="btn" href="https://x">k</a></div>').querySelector('a.btn')).not.toBeNull()
+    expect(Markdown.render('<div><a class="md-btn" href="https://x">k</a></div>').querySelector('a.md-btn')).not.toBeNull()
   })
 
   it('direkter renderBlock-Aufruf (modal.js) nach abgebrochenem sicher-Rendern ist normal', () => {
@@ -140,9 +140,9 @@ describe('Modus sicher — Zustand', () => {
       document.createElement = orig
     }
     const ziel = document.createElement('div')
-    const [block] = Markdown.tokenizeBlocks('<div><a class="btn" href="https://x">k</a></div>')
+    const [block] = Markdown.tokenizeBlocks('<div><a class="md-btn" href="https://x">k</a></div>')
     Markdown.renderBlock(block, ziel)
-    expect(ziel.querySelector('a.btn')).not.toBeNull()
+    expect(ziel.querySelector('a.md-btn')).not.toBeNull()
   })
 
   it('Struktur bleibt: Überschrift, Liste, Code, Tabelle', () => {

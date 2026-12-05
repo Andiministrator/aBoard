@@ -9,6 +9,8 @@
    Per-Projekt-Identifikator ist der Pfad der `aboard.html` selbst
    (`location.pathname`). */
 
+import { wendeThemeAn } from './theme-datei.js';
+
 const CONFIG_KEY     = 'aboard-config';        /* global + Legacy-Migrationsquelle */
 const SCOPE_PREFIX   = 'aboard-config@';       /* + location.pathname (ADR-0048) */
 const CONFIG_VERSION = '1';
@@ -85,6 +87,8 @@ const DEFAULTS = {
   corners:         'square',      /* 'square' | 'round' (Karte #1183) */
   font:            'system',      /* 'system' | 'serif' | 'mono'     */
   accent:          'teal',        /* 'teal' | 'blue' | 'green' | 'violet' | 'graphite' */
+  themeFile:       null,          /* Karte #1217: geprüfte Theme-Datei (Objekt) oder null */
+  projektTheme:    true,          /* F-3148: Theme aus dem Projektordner auf diesem Gerät verwenden */
   sortierung:      'manuell',     /* 'manuell' | 'dringlichkeit' (Karte #1004) */
   language:        'en',          /* 'en' | 'de'                     */
   userName:        '',            /* Autor-Tag in Kommentaren        */
@@ -106,13 +110,13 @@ const DEFAULTS = {
   collapsedColumns:   [],
 };
 
-/* Karte #290/#325/#329: Chat-Tail- + Activity-Tail-Settings sind nur im
-   Projektor-Build sinnvoll (#activity-panel + .chat-tail-footer sind beide
-   IS_PROJECTOR_BUILD-gegated). Slim/Server DCE't den ganzen Block; die Keys
-   existieren dort nicht (Config.get() liefert undefined → Feature inaktiv). */
+/* Karte #329: Activity-Tail-Settings sind nur im Projektor-Build sinnvoll
+   (#activity-panel + .activity-footer sind beide IS_PROJECTOR_BUILD-gegated).
+   Slim/Server DCE't den ganzen Block; die Keys existieren dort nicht
+   (Config.get() liefert undefined → Feature inaktiv). Der Chat-Tail
+   (chatTailEnabled/chatTailLines, Karten #290/#325) ist mit Karte #1231
+   entfernt. */
 if (IS_PROJECTOR_BUILD) {
-  DEFAULTS.chatTailEnabled    = false;
-  DEFAULTS.chatTailLines      = 20;
   /* Karte #329: board.activity-Verlauf als Footer-Tab. IS_PROJECTOR_BUILD-
      gegated (DCE im slim/server), aber NICHT claude-code-only — auch
      project/team/solo dürfen den Verlauf sehen. Default on. */
@@ -128,7 +132,7 @@ if (IS_PROJECTOR_BUILD) {
    spiegelt diese Menge als persistScope:'global' — der Test difft gegen den Import,
    nicht gegen eine hartcodierte Kopie. */
 export const GLOBAL_KEYS = new Set([
-  'version', 'theme', 'density', 'corners', 'font', 'accent', 'sortierung', 'language', 'userName',
+  'version', 'theme', 'density', 'corners', 'font', 'accent', 'themeFile', 'projektTheme', 'sortierung', 'language', 'userName',
   'attachmentMaxBytes', 'attachmentBoardWarnBytes', 'attachmentBoardHardBytes',
 ]);
 
@@ -274,6 +278,8 @@ function apply() {
   root.setAttribute('data-density', current.density);
   for (const k of DARSTELLUNG) root.setAttribute('data-' + k, current[k]);
   root.setAttribute('lang', current.language === 'de' ? 'de' : 'en');
+  /* Karte #1217: Farben der Theme-Datei — prüft den gespeicherten Wert erneut */
+  wendeThemeAn(current.themeFile, current.theme, current.projektTheme);
 }
 
 /* F-828: exportiert, damit der Einstellungsdialog das Eingabefeld mit einem

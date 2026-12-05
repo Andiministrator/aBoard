@@ -20,11 +20,11 @@ describeOnServer('LLMPii.detect — E-Mail', () => {
   });
 
   it('findet mehrere Adressen mit Sonderzeichen', () => {
-    const f = LLMPii.detect('a.b+test@sub.example.co.uk und x_y-z@foo.de');
+    const f = LLMPii.detect('a.b+test@sub.team.example.org und x_y-z@foo.example.org');
     expect(f).toHaveLength(2);
     expect(f.map((x) => x.match)).toEqual([
-      'a.b+test@sub.example.co.uk',
-      'x_y-z@foo.de',
+      'a.b+test@sub.team.example.org',
+      'x_y-z@foo.example.org',
     ]);
   });
 
@@ -145,7 +145,7 @@ describeOnServer('LLMPii.detect — Geburtsdatum', () => {
 
 describeOnServer('LLMPii.detect — Überlappung + Sortierung', () => {
   it('liefert positionssortiert', () => {
-    const f = LLMPii.detect('zweite a@b.de erste vor 0151 1234567 dritte');
+    const f = LLMPii.detect('zweite a@b.example.org erste vor 0151 1234567 dritte');
     /* Sortierung nach start. */
     for (let i = 1; i < f.length; i++) {
       expect(f[i].start).toBeGreaterThanOrEqual(f[i - 1].start);
@@ -153,14 +153,14 @@ describeOnServer('LLMPii.detect — Überlappung + Sortierung', () => {
   });
 
   it('IDs sind stabil (type-start)', () => {
-    const f = LLMPii.detect('a@b.de');
+    const f = LLMPii.detect('a@b.example.org');
     expect(f[0].id).toBe(`email-${f[0].start}`);
   });
 });
 
 describeOnServer('LLMPii.apply — Default-Aktion redact', () => {
   it('redactet alles ohne actionsById', () => {
-    const text = 'Mail an a@b.de senden.';
+    const text = 'Mail an a@b.example.org senden.';
     const f = LLMPii.detect(text);
     const out = LLMPii.apply(text, f, {});
     expect(out.text).toBe('Mail an <REDACTED> senden.');
@@ -170,7 +170,7 @@ describeOnServer('LLMPii.apply — Default-Aktion redact', () => {
   });
 
   it('keep belässt unverändert', () => {
-    const text = 'Mail an a@b.de senden.';
+    const text = 'Mail an a@b.example.org senden.';
     const f = LLMPii.detect(text);
     const out = LLMPii.apply(text, f, { [f[0].id]: 'keep' });
     expect(out.text).toBe(text);
@@ -180,7 +180,7 @@ describeOnServer('LLMPii.apply — Default-Aktion redact', () => {
 
 describeOnServer('LLMPii.apply — Platzhalter-Determinismus', () => {
   it('gleicher Match → gleicher Index', () => {
-    const text = 'an a@b.de und nochmal a@b.de schicken';
+    const text = 'an a@b.example.org und nochmal a@b.example.org schicken';
     const f = LLMPii.detect(text);
     expect(f).toHaveLength(2);
     const acts = { [f[0].id]: 'placeholder', [f[1].id]: 'placeholder' };
@@ -190,7 +190,7 @@ describeOnServer('LLMPii.apply — Platzhalter-Determinismus', () => {
   });
 
   it('verschiedene Matches → fortlaufende Indizes pro Typ', () => {
-    const text = 'a@b.de und x@y.de';
+    const text = 'a@b.example.org und x@y.example.org';
     const f = LLMPii.detect(text);
     const acts = { [f[0].id]: 'placeholder', [f[1].id]: 'placeholder' };
     const out = LLMPii.apply(text, f, acts);
@@ -198,7 +198,7 @@ describeOnServer('LLMPii.apply — Platzhalter-Determinismus', () => {
   });
 
   it('verschiedene Typen → eigene Counter', () => {
-    const text = 'Mail a@b.de Kreditkarte 4111 1111 1111 1111';
+    const text = 'Mail a@b.example.org Kreditkarte 4111 1111 1111 1111';
     const f = LLMPii.detect(text);
     const acts = {};
     for (const x of f) acts[x.id] = 'placeholder';
@@ -307,8 +307,8 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
   it('unveränderte Karte → kein Warnungs-Element sichtbar, Send finalisiert direkt', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
-      getFreshUserPrompt: () => 'Mail an a@b.de senden.', /* identisch */
+      userPrompt: 'Mail an a@b.example.org senden.',
+      getFreshUserPrompt: () => 'Mail an a@b.example.org senden.', /* identisch */
     });
     const modal = document.querySelector('.pii-modal');
     const staleEl = modal.querySelector('#pii-stale-warn');
@@ -328,8 +328,8 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
        Treffer bewusst auf `keep` und steht im frischen Text an derselben
        Stelle eine ANDERE Adresse, ginge sie sonst unredigiert ans LLM —
        ohne dass der Nutzer sie je gesehen hat. */
-    const alt  = 'Mail an aaa@b.de senden.';
-    const neu  = 'Mail an zzz@b.de senden.';   /* gleiche Laenge → gleicher Offset */
+    const alt  = 'Mail an aaa@b.example.org senden.';
+    const neu  = 'Mail an zzz@b.example.org senden.';   /* gleiche Laenge → gleicher Offset */
     let frisch = alt;
     const p = LLMPii.openPreviewModal({
       systemPrompt: '', userPrompt: alt,
@@ -355,13 +355,13 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
     clickSend(modal);
     const r = await p;
     /* Die NEUE Adresse darf nicht im Klartext rausgehen. */
-    expect(r.userPrompt).not.toContain('zzz@b.de');
+    expect(r.userPrompt).not.toContain('zzz@b.example.org');
   });
 
   it('F-517: geloeschte Karte → Warnung statt blindem Send', async () => {
     let resolved = false;
     const p = LLMPii.openPreviewModal({
-      systemPrompt: '', userPrompt: 'Mail an a@b.de senden.',
+      systemPrompt: '', userPrompt: 'Mail an a@b.example.org senden.',
       getFreshUserPrompt: () => null,     /* Karte existiert nicht mehr */
     });
     p.then(() => { resolved = true; });
@@ -386,9 +386,9 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
        behandelt. Klickte der Nutzer danach auf "Frischen Stand laden",
        passierte gar nichts — die Flaeche blieb in der alten Darstellung
        stecken, ohne Ausweg ausser Modal schliessen. */
-    let frisch = 'Mail an GEAENDERT@b.de senden.';
+    let frisch = 'Mail an GEAENDERT@b.example.org senden.';
     const p = LLMPii.openPreviewModal({
-      systemPrompt: '', userPrompt: 'Mail an a@b.de senden.',
+      systemPrompt: '', userPrompt: 'Mail an a@b.example.org senden.',
       getFreshUserPrompt: () => frisch,
     });
     const modal = document.querySelector('.pii-modal');
@@ -413,8 +413,8 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
     let resolved = false;
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
-      getFreshUserPrompt: () => 'Mail an ANDERE-ADRESSE@b.de senden.', /* geändert */
+      userPrompt: 'Mail an a@b.example.org senden.',
+      getFreshUserPrompt: () => 'Mail an ANDERE-ADRESSE@b.example.org senden.', /* geändert */
     });
     p.then(() => { resolved = true; });
     const modal = document.querySelector('.pii-modal');
@@ -432,8 +432,8 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
   it('"Trotzdem senden" nach Warnung → sendet den bereits geprüften alten Stand', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
-      getFreshUserPrompt: () => 'Mail an ANDERE-ADRESSE@b.de senden.',
+      userPrompt: 'Mail an a@b.example.org senden.',
+      getFreshUserPrompt: () => 'Mail an ANDERE-ADRESSE@b.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     clickSend(modal);
@@ -441,15 +441,15 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
     modal.querySelector('[data-stale-act="anyway"]').dispatchEvent(new Event('click'));
     const r = await p;
     expect(r.action).toBe('send');
-    /* redact ist Default-Aktion — a@b.de (aus dem ALTEN Stand) wurde ersetzt */
+    /* redact ist Default-Aktion — a@b.example.org (aus dem ALTEN Stand) wurde ersetzt */
     expect(r.userPrompt).toBe('Mail an <REDACTED> senden.');
   });
 
   it('"Frischen Stand laden" → Preview aktualisiert sich, zweiter Send-Klick sendet den NEUEN Stand', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
-      getFreshUserPrompt: () => 'Mail an c@d.de senden.',
+      userPrompt: 'Mail an a@b.example.org senden.',
+      getFreshUserPrompt: () => 'Mail an c@d.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     const staleEl = modal.querySelector('#pii-stale-warn');
@@ -459,8 +459,8 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
     modal.querySelector('[data-stale-act="reload"]').dispatchEvent(new Event('click'));
     expect(staleEl.style.display).toBe('none');
     /* Preview zeigt jetzt den frischen Text */
-    expect(modal.querySelector('#pii-preview').textContent).toContain('c@d.de');
-    expect(modal.querySelector('#pii-preview').textContent).not.toContain('a@b.de');
+    expect(modal.querySelector('#pii-preview').textContent).toContain('c@d.example.org');
+    expect(modal.querySelector('#pii-preview').textContent).not.toContain('a@b.example.org');
     /* Zweiter Send-Klick: getFreshUserPrompt liefert weiterhin den gleichen
        (jetzt übernommenen) Stand → kein erneuter Mismatch. */
     clickSend(modal);
@@ -472,7 +472,7 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
   it('ohne getFreshUserPrompt-Callback → kein Stale-Check, Send finalisiert wie zuvor', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
+      userPrompt: 'Mail an a@b.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     clickSend(modal);
@@ -483,7 +483,7 @@ describeOnServer('LLMPii.openPreviewModal — Stale-Card-Warnung (F-396, Karte #
 
 describeOnServer('LLMPii.apply — gemischte Aktionen', () => {
   it('keep + redact + placeholder kombiniert', () => {
-    const text = 'a@b.de und c@d.de und e@f.de';
+    const text = 'a@b.example.org und c@d.example.org und e@f.example.org';
     const f = LLMPii.detect(text);
     expect(f).toHaveLength(3);
     const acts = {
@@ -492,7 +492,7 @@ describeOnServer('LLMPii.apply — gemischte Aktionen', () => {
       [f[2].id]: 'placeholder',
     };
     const out = LLMPii.apply(text, f, acts);
-    expect(out.text).toBe('a@b.de und <REDACTED> und [E-Mail #1]');
+    expect(out.text).toBe('a@b.example.org und <REDACTED> und [E-Mail #1]');
     expect(out.counts.kept).toBe(1);
     expect(out.counts.redacted).toBe(1);
     expect(out.counts.placeholdered).toBe(1);

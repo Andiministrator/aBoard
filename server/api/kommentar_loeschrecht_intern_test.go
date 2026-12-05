@@ -10,11 +10,11 @@ func standMit(kommentare string) []byte {
 	return []byte(`{"board":{"id":"b1","sprints":[{"id":"s1","cards":[{"id":"k1","title":"T","displayId":1,"comments":` + kommentare + `}]}]}}`)
 }
 
-const fremderKom = `{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":"hallo"}`
+const fremderKom = `{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":"hallo"}`
 
 func TestVergleicheKommentare_UnlesbarIstAbgelehnt(t *testing.T) {
-	editor := kommentarSchreiber{email: "bert@firma.de"}
-	owner := kommentarSchreiber{email: "olga@firma.de", darfFremde: true}
+	editor := kommentarSchreiber{email: "bert@firma.example.org"}
+	owner := kommentarSchreiber{email: "olga@firma.example.org", darfFremde: true}
 	gut := standMit(`[` + fremderKom + `]`)
 	kaputt := []byte(`{"board":{"id":"b1","sprints":"x"}}`)
 	if v, _ := vergleicheKommentare(gut, kaputt, editor, "b1"); len(v) != 1 || v[0].art != "stand-unlesbar" {
@@ -34,7 +34,7 @@ func TestVergleicheKommentare_UnlesbarIstAbgelehnt(t *testing.T) {
 }
 
 func TestVergleicheKommentare_KaputterAltbestandBleibtSchreibbar(t *testing.T) {
-	editor := kommentarSchreiber{email: "bert@firma.de"}
+	editor := kommentarSchreiber{email: "bert@firma.example.org"}
 	kaputt := standMit(`["x"]`)
 	// Unverändert: andere Felder der Karte dürfen sich ändern.
 	nachher := []byte(`{"board":{"id":"b1","sprints":[{"id":"s1","cards":[{"id":"k1","title":"neu","displayId":1,"comments":["x"]}]}]}}`)
@@ -59,7 +59,7 @@ func TestVergleicheKommentare_Agent(t *testing.T) {
 		t.Errorf("Agent entfernt fremden: %v", v)
 	}
 	// Neuer Kommentar unter Menschennamen: abgelehnt.
-	if v, _ := vergleicheKommentare(vorher, standMit(`[`+fremderKom+`,`+eigener+`,{"id":"g2","author":"agent:bot","authorEmail":"anna@firma.de","text":"x"}]`), agent, "b1"); len(v) != 1 {
+	if v, _ := vergleicheKommentare(vorher, standMit(`[`+fremderKom+`,`+eigener+`,{"id":"g2","author":"agent:bot","authorEmail":"anna@firma.example.org","text":"x"}]`), agent, "b1"); len(v) != 1 {
 		t.Errorf("Agent legt Kommentar mit fremdem Stempel an: %v", v)
 	}
 	// Legacy-Bypass ohne Identität: keine Prüfung.
@@ -69,7 +69,7 @@ func TestVergleicheKommentare_Agent(t *testing.T) {
 }
 
 func TestVergleicheKommentare_KopieUndNeu(t *testing.T) {
-	bert := kommentarSchreiber{email: "bert@firma.de"}
+	bert := kommentarSchreiber{email: "bert@firma.example.org"}
 	vorher := standMit(`[` + fremderKom + `]`)
 	// Unveränderte Kopie eines fremden Kommentars an eine neue Karte: ok.
 	kopie := []byte(`{"board":{"id":"b1","sprints":[{"id":"s1","cards":[{"id":"k1","comments":[` + fremderKom + `]},{"id":"k2","comments":[` + fremderKom + `]}]}]}}`)
@@ -77,7 +77,7 @@ func TestVergleicheKommentare_KopieUndNeu(t *testing.T) {
 		t.Errorf("Kopie: %v", v)
 	}
 	// Veränderte „Kopie“ unter Annas Namen: abgelehnt.
-	falsch := []byte(`{"board":{"id":"b1","sprints":[{"id":"s1","cards":[{"id":"k1","comments":[` + fremderKom + `]},{"id":"k2","comments":[{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":"untergeschoben"}]}]}]}}`)
+	falsch := []byte(`{"board":{"id":"b1","sprints":[{"id":"s1","cards":[{"id":"k1","comments":[` + fremderKom + `]},{"id":"k2","comments":[{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":"untergeschoben"}]}]}]}}`)
 	if v, _ := vergleicheKommentare(vorher, falsch, bert, "b1"); len(v) != 1 || v[0].art != "fremder-kommentar" {
 		t.Errorf("untergeschobener Text: %v", v)
 	}
@@ -85,13 +85,13 @@ func TestVergleicheKommentare_KopieUndNeu(t *testing.T) {
 
 func TestIstAlteKIAntwortVon(t *testing.T) {
 	for autor, want := range map[string]bool{
-		"🤖 anthropic/claude (im Auftrag von anna@firma.de)": true,
-		"🤖 anthropic/claude (im Auftrag von ANNA@firma.de)": true,
-		"🤖 anthropic/claude (im Auftrag von bert@firma.de)": false,
-		"anthropic/claude (im Auftrag von anna@firma.de)":   false,
-		"🤖 anthropic/claude":                                false,
+		"🤖 anthropic/claude (im Auftrag von anna@firma.example.org)": true,
+		"🤖 anthropic/claude (im Auftrag von ANNA@firma.example.org)": true,
+		"🤖 anthropic/claude (im Auftrag von bert@firma.example.org)": false,
+		"anthropic/claude (im Auftrag von anna@firma.example.org)":   false,
+		"🤖 anthropic/claude": false,
 	} {
-		if got := istAlteKIAntwortVon(autor, "anna@firma.de"); got != want {
+		if got := istAlteKIAntwortVon(autor, "anna@firma.example.org"); got != want {
 			t.Errorf("%q: %v, erwartet %v", autor, got, want)
 		}
 	}
@@ -101,16 +101,16 @@ func TestIstAlteKIAntwortVon(t *testing.T) {
 // (attachments: [], null), ist das keine Änderung. Ein nicht leeres Feld
 // bleibt eine.
 func TestVergleicheKommentare_LeereFelderSindKeineAenderung(t *testing.T) {
-	editor := kommentarSchreiber{email: "bert@firma.de"}
+	editor := kommentarSchreiber{email: "bert@firma.example.org"}
 	vorher := standMit(`[` + fremderKom + `]`)
 	for _, f := range []struct {
 		nachher string
 		erlaubt bool
 	}{
-		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":"hallo","attachments":[]}`, true},
-		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":"hallo","edited":null,"meta":{}}`, true},
-		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":"hallo","attachments":[{"id":"x"}]}`, false},
-		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.de","text":""}`, false},
+		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":"hallo","attachments":[]}`, true},
+		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":"hallo","edited":null,"meta":{}}`, true},
+		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":"hallo","attachments":[{"id":"x"}]}`, false},
+		{`{"id":"c1","author":"Anna","authorEmail":"anna@firma.example.org","text":""}`, false},
 	} {
 		v, _ := vergleicheKommentare(vorher, standMit(`[`+f.nachher+`]`), editor, "b1")
 		if (len(v) == 0) != f.erlaubt {

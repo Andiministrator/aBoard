@@ -14,7 +14,7 @@ func TestAgent755K1_DelegiertOhneSpalteUndOwner(t *testing.T) {
 	e := newEnv671(t, true)
 	vorher := e.stand(t, "b1")
 	for _, body := range []string{`{"titel":"x","spalte":"Ready"}`, `{"titel":"x","owner":"Claude Opus"}`} {
-		if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusBadRequest {
+		if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusBadRequest {
 			t.Errorf("%s: %d %s", body, s, b)
 		}
 	}
@@ -22,11 +22,11 @@ func TestAgent755K1_DelegiertOhneSpalteUndOwner(t *testing.T) {
 		t.Fatal("geschrieben")
 	}
 	// Leer oder null zählt nicht als Wunsch (Verify V-1).
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"z","spalte":"","owner":null}`); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"z","spalte":"","owner":null}`); s != http.StatusOK {
 		t.Errorf("leere spalte/owner: %d %s", s, b)
 	}
 	// labels und Frist bleiben erlaubt.
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"y","labels":["a"],"faellig":"2026-12-01"}`); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"y","labels":["a"],"faellig":"2026-12-01"}`); s != http.StatusOK {
 		t.Errorf("labels/faellig: %d %s", s, b)
 	}
 }
@@ -137,23 +137,23 @@ func TestAgent755K7_WartenVariantenDeterministisch(t *testing.T) {
 	annaB1, _ := e.anna755(t)
 	eintrag := `{"question":"alt","since":"2026-10-01T00:00:00.000Z","askedBy":"x"}`
 	e.setzeStand755(t, "b1", ersetze755(t, board755("b1", "Marketing"), `"nextDisplayId":10,`,
-		`"nextDisplayId":10,"awaitingUser":{"Anna@Firma.de":`+eintrag+`,"anna@firma.de":`+eintrag+`,"ANNA@FIRMA.DE":`+eintrag+`},`))
+		`"nextDisplayId":10,"awaitingUser":{"Anna@firma.example.org":`+eintrag+`,"anna@firma.example.org":`+eintrag+`,"ANNA@firma.example.org":`+eintrag+`},`))
 	if s, b := e.rufe(t, annaB1, "", "POST", "/werkzeuge/boards/b1/warten", `{"frage":"neu"}`); s != http.StatusOK {
 		t.Fatalf("%d %s", s, b)
 	}
 	a := e.brett755(t, "b1")["awaitingUser"].(map[string]any)
-	if len(a) != 1 || a["anna@firma.de"] == nil || a["anna@firma.de"].(map[string]any)["question"] != "neu" {
+	if len(a) != 1 || a["anna@firma.example.org"] == nil || a["anna@firma.example.org"].(map[string]any)["question"] != "neu" {
 		t.Errorf("awaitingUser: %v", a)
 	}
 	// Ohne exakte Schreibweise: die erste in Sortierung, deterministisch (V-9).
 	for lauf := 0; lauf < 5; lauf++ {
 		e.setzeStand755(t, "b1", ersetze755(t, board755("b1", "Marketing"), `"nextDisplayId":10,`,
-			`"nextDisplayId":10,"awaitingUser":{"Anna@Firma.de":`+eintrag+`,"ANNA@FIRMA.DE":`+eintrag+`},`))
+			`"nextDisplayId":10,"awaitingUser":{"Anna@firma.example.org":`+eintrag+`,"ANNA@firma.example.org":`+eintrag+`},`))
 		if s, b := e.rufe(t, annaB1, "", "POST", "/werkzeuge/boards/b1/warten", `{"frage":"neu"}`); s != http.StatusOK {
 			t.Fatalf("%d %s", s, b)
 		}
 		a = e.brett755(t, "b1")["awaitingUser"].(map[string]any)
-		if len(a) != 1 || a["ANNA@FIRMA.DE"] == nil {
+		if len(a) != 1 || a["ANNA@firma.example.org"] == nil {
 			t.Fatalf("Lauf %d: %v", lauf, a)
 		}
 	}

@@ -26,7 +26,7 @@ func TestRunACL_OrphansAdoptSet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := acl.Set(ctx, "neu", "b@x.de", storage.RoleOwner); err != nil {
+	if err := acl.Set(ctx, "neu", "b@x.example.org", storage.RoleOwner); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()
@@ -48,31 +48,31 @@ func TestRunACL_OrphansAdoptSet(t *testing.T) {
 		!strings.Contains(aus, "2 Board(s) ohne Owner") {
 		t.Fatalf("orphans: %v\n%s", err, aus)
 	}
-	if _, err := lauf2("adopt", "--email", "@x.de"); err == nil {
+	if _, err := lauf2("adopt", "--email", "@x.example.org"); err == nil {
 		t.Fatal("adopt mit Domain-Schlüssel muss scheitern")
 	}
-	if aus, err := lauf2("adopt", "--email", "Andi@X.de"); err != nil || !strings.Contains(aus, "2 Board(s) zugeteilt") {
+	if aus, err := lauf2("adopt", "--email", "Andi@x.example.org"); err != nil || !strings.Contains(aus, "2 Board(s) zugeteilt") {
 		t.Fatalf("adopt: %v\n%s", err, aus)
 	}
 	if aus, _ := lauf("orphans"); !strings.Contains(aus, "0 Board(s) ohne Owner") {
 		t.Fatalf("nach adopt noch Boards ohne Owner:\n%s", aus)
 	}
-	if _, err := lauf2("set", "--board", "alt-1", "--email", "c@x.de", "--role", "chef"); err == nil {
+	if _, err := lauf2("set", "--board", "alt-1", "--email", "c@x.example.org", "--role", "chef"); err == nil {
 		t.Fatal("set mit unbekannter Rolle muss scheitern")
 	}
-	if _, err := lauf2("set", "--board", "alt-1", "--email", "c@x.de", "--role", "viewer"); err != nil {
+	if _, err := lauf2("set", "--board", "alt-1", "--email", "c@x.example.org", "--role", "viewer"); err != nil {
 		t.Fatalf("set: %v", err)
 	}
 	db, _ = storage.Open(ctx, storage.Config{DBPath: dbPfad})
 	defer db.Close()
 	acl = storage.NewAclRepo(db)
-	if r, ok, _ := acl.GetRole(ctx, "alt-1", "andi@x.de"); !ok || r != storage.RoleOwner {
-		t.Fatalf("andi@x.de nicht Owner von alt-1: %q %v", r, ok)
+	if r, ok, _ := acl.GetRole(ctx, "alt-1", "andi@x.example.org"); !ok || r != storage.RoleOwner {
+		t.Fatalf("andi@x.example.org nicht Owner von alt-1: %q %v", r, ok)
 	}
-	if r, ok, _ := acl.GetRole(ctx, "neu", "andi@x.de"); ok {
+	if r, ok, _ := acl.GetRole(ctx, "neu", "andi@x.example.org"); ok {
 		t.Fatalf("adopt darf Boards MIT Owner nicht anfassen (neu: %q)", r)
 	}
-	if r, ok, _ := acl.GetRole(ctx, "alt-1", "c@x.de"); !ok || r != storage.RoleViewer {
+	if r, ok, _ := acl.GetRole(ctx, "alt-1", "c@x.example.org"); !ok || r != storage.RoleViewer {
 		t.Fatalf("set viewer: %q %v", r, ok)
 	}
 }
@@ -100,20 +100,20 @@ func TestRunACL_LetzterOwnerBleibt(t *testing.T) {
 	if _, err := storage.NewBoardRepo(db).Insert(ctx, "b", "b", "2", []byte(`{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if err := storage.NewAclRepo(db).Set(ctx, "b", "a@x.de", storage.RoleOwner); err != nil {
+	if err := storage.NewAclRepo(db).Set(ctx, "b", "a@x.example.org", storage.RoleOwner); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()
 	set := func(email, rolle string) error {
 		return runACLMit(ctx, []string{"set", "--db", dbPfad, "--board", "b", "--email", email, "--role", rolle}, &bytes.Buffer{})
 	}
-	if err := set("a@x.de", storage.RoleViewer); err == nil || !strings.Contains(err.Error(), "einzige Owner") {
+	if err := set("a@x.example.org", storage.RoleViewer); err == nil || !strings.Contains(err.Error(), "einzige Owner") {
 		t.Fatalf("Herabstufen des einzigen Owners: %v", err)
 	}
-	if err := set("b@x.de", storage.RoleOwner); err != nil {
+	if err := set("b@x.example.org", storage.RoleOwner); err != nil {
 		t.Fatal(err)
 	}
-	if err := set("a@x.de", storage.RoleViewer); err != nil {
+	if err := set("a@x.example.org", storage.RoleViewer); err != nil {
 		t.Fatalf("mit zweitem Owner muss es gehen: %v", err)
 	}
 }

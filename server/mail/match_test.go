@@ -13,7 +13,8 @@ func TestFindTicketID(t *testing.T) {
 		{"subject-basic", "[aBoard #42] Bug", "no body", 42, true},
 		{"subject-lowercase", "[aboard #7] x", "", 7, true},
 		{"subject-whitespace", "Re: [aBoard   #100] forwarded", "", 100, true},
-		{"body-fallback", "Re: Generic Subject", "Some context [aBoard #99] here", 99, true},
+		// F-3127: Tag im Text zählt nicht mehr (früher „body-fallback“ → 99).
+		{"body-ignoriert-f3127", "Re: Generic Subject", "Some context [aBoard #99] here", 0, false},
 		{"subject-wins-over-body", "[aBoard #1] hi", "later [aBoard #999]", 1, true},
 		{"no-tag", "Just a normal subject", "no tag here either", 0, false},
 		{"malformed-no-space", "[aBoard#42]", "", 0, false},

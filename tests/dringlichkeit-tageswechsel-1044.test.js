@@ -12,8 +12,6 @@ vi.mock('../src/sync.js', () => ({
   Sync: {
     getDirectoryName: vi.fn(() => null), listKnownBoards: vi.fn(async () => []),
     getInboxOpCount: vi.fn(() => 0), requestCompaction: vi.fn(async () => true),
-    getChatTail: vi.fn(() => []), setChatTailListener: vi.fn(() => {}),
-    setChatTailEnabled: vi.fn(async () => {}), readChatTail: vi.fn(async () => {}),
   },
 }))
 vi.mock('../src/storage.js', () => ({ Storage: { listKnownFiles: vi.fn(async () => []) } }))

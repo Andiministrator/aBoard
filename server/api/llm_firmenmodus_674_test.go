@@ -70,9 +70,9 @@ func newEnv674(t *testing.T, fm *llm.Firmenmodus, grenze int) *env674 {
 		t.Fatalf("seed board: %v", err)
 	}
 	for _, p := range []struct{ id, email, rolle string }{
-		{"u-a", "a@x.de", storage.RoleEditor},
-		{"u-b", "b@x.de", storage.RoleEditor},
-		{"u-c", "c@x.de", storage.RoleViewer},
+		{"u-a", "a@x.example.org", storage.RoleEditor},
+		{"u-b", "b@x.example.org", storage.RoleEditor},
+		{"u-c", "c@x.example.org", storage.RoleViewer},
 	} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, p.id, p.email); err != nil {
 			t.Fatal(err)
@@ -207,11 +207,11 @@ func TestFirmenmodus674_VerlaeufeNurFuerErsteller(t *testing.T) {
 				fm = neuerFirmenmodus(t)
 			}
 			env := newEnv674(t, fm, 0)
-			env.verlauf(t, "conv-a", "a@x.de")
-			env.verlauf(t, "conv-b", "b@x.de")
+			env.verlauf(t, "conv-a", "a@x.example.org")
+			env.verlauf(t, "conv-b", "b@x.example.org")
 
 			for _, archiv := range []string{"", "?includeArchived=true"} {
-				status, body, _ := env.rufe(t, "b@x.de", http.MethodGet, pfad674Liste+archiv, nil)
+				status, body, _ := env.rufe(t, "b@x.example.org", http.MethodGet, pfad674Liste+archiv, nil)
 				if status != http.StatusOK {
 					t.Fatalf("Liste%s als b: %d %s", archiv, status, body)
 				}
@@ -225,28 +225,28 @@ func TestFirmenmodus674_VerlaeufeNurFuerErsteller(t *testing.T) {
 				}
 			}
 			// Betrachter c hat keinen eigenen Verlauf.
-			status, body, _ := env.rufe(t, "c@x.de", http.MethodGet, pfad674Liste, nil)
+			status, body, _ := env.rufe(t, "c@x.example.org", http.MethodGet, pfad674Liste, nil)
 			if n := len(listeIDs(t, body)); status != http.StatusOK || (fall.firma && n != 0) || (!fall.firma && n != 2) {
 				t.Errorf("Liste als Betrachter c: %d, %d Einträge", status, n)
 			}
 
 			// Turns: fremd vs. eigen.
-			status, body, _ = env.rufe(t, "b@x.de", http.MethodGet, pfad674Liste+"/conv-a/turns", nil)
+			status, body, _ = env.rufe(t, "b@x.example.org", http.MethodGet, pfad674Liste+"/conv-a/turns", nil)
 			if status != fall.fremd {
 				t.Errorf("Turns von conv-a als b: %d, erwartet %d — %s", status, fall.fremd, body)
 			}
 			if fall.firma && strings.Contains(body, "Kundendaten") {
 				t.Errorf("fremder Turn-Inhalt in der Antwort: %s", body)
 			}
-			status, body, _ = env.rufe(t, "a@x.de", http.MethodGet, pfad674Liste+"/conv-a/turns", nil)
-			if status != http.StatusOK || !strings.Contains(body, "Kundendaten von a@x.de") {
+			status, body, _ = env.rufe(t, "a@x.example.org", http.MethodGet, pfad674Liste+"/conv-a/turns", nil)
+			if status != http.StatusOK || !strings.Contains(body, "Kundendaten von a@x.example.org") {
 				t.Errorf("eigene Turns als a: %d %s", status, body)
 			}
 
 			// Fortsetzen eines fremden Verlaufs per Stream — der Anbieter darf
 			// nicht gefragt werden.
 			vorher := env.anzahlAufrufe()
-			status, body, _ = env.rufe(t, "b@x.de", http.MethodPost, pfad674Stream, map[string]any{
+			status, body, _ = env.rufe(t, "b@x.example.org", http.MethodPost, pfad674Stream, map[string]any{
 				"provider": "openai", "model": firmenModell, "conversationId": "conv-a"})
 			if status != fall.schreib {
 				t.Errorf("Stream mit fremder conversationId: %d, erwartet %d — %s", status, fall.schreib, body)
@@ -256,11 +256,11 @@ func TestFirmenmodus674_VerlaeufeNurFuerErsteller(t *testing.T) {
 			}
 
 			// Archivieren und Löschen fremd → abgewiesen, Verlauf bleibt.
-			status, _, _ = env.rufe(t, "b@x.de", http.MethodPost, pfad674Liste+"/conv-a/archive", nil)
+			status, _, _ = env.rufe(t, "b@x.example.org", http.MethodPost, pfad674Liste+"/conv-a/archive", nil)
 			if status != fall.schreib {
 				t.Errorf("Archivieren fremd: %d, erwartet %d", status, fall.schreib)
 			}
-			status, _, _ = env.rufe(t, "b@x.de", http.MethodDelete, pfad674Liste+"/conv-a", nil)
+			status, _, _ = env.rufe(t, "b@x.example.org", http.MethodDelete, pfad674Liste+"/conv-a", nil)
 			if status != fall.schreib {
 				t.Errorf("Löschen fremd: %d, erwartet %d", status, fall.schreib)
 			}
@@ -270,16 +270,16 @@ func TestFirmenmodus674_VerlaeufeNurFuerErsteller(t *testing.T) {
 			}
 
 			// Der Ersteller darf weiterhin alles — auch fortsetzen.
-			status, body, _ = env.rufe(t, "a@x.de", http.MethodPost, pfad674Stream, map[string]any{
+			status, body, _ = env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Stream, map[string]any{
 				"provider": "openai", "model": firmenModell, "conversationId": "conv-a"})
 			if status != http.StatusOK || strings.Contains(body, "event: error") {
 				t.Errorf("eigenen Verlauf fortsetzen: %d %s", status, body)
 			}
-			status, _, _ = env.rufe(t, "a@x.de", http.MethodPost, pfad674Liste+"/conv-a/archive", nil)
+			status, _, _ = env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Liste+"/conv-a/archive", nil)
 			if status != http.StatusNoContent {
 				t.Errorf("eigenen Verlauf archivieren: %d", status)
 			}
-			status, _, _ = env.rufe(t, "a@x.de", http.MethodDelete, pfad674Liste+"/conv-a", nil)
+			status, _, _ = env.rufe(t, "a@x.example.org", http.MethodDelete, pfad674Liste+"/conv-a", nil)
 			if status != http.StatusNoContent {
 				t.Errorf("eigenen Verlauf löschen: %d", status)
 			}
@@ -291,14 +291,14 @@ func TestFirmenmodus674_VerlaeufeNurFuerErsteller(t *testing.T) {
 // jüngere Verläufe an derselben Karte, darf a seinen älteren trotzdem sehen.
 func TestFirmenmodus674_EigenerVerlaufTrotzZehnFremderJuengerer(t *testing.T) {
 	env := newEnv674(t, neuerFirmenmodus(t), 0)
-	env.verlauf(t, "conv-a-alt", "a@x.de")
+	env.verlauf(t, "conv-a-alt", "a@x.example.org")
 	if _, err := env.db.Exec(`UPDATE llm_conversations SET created_at = '2020-01-01T00:00:00Z' WHERE id = 'conv-a-alt'`); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 10; i++ {
-		env.verlauf(t, "conv-b-"+strconv.Itoa(i), "b@x.de")
+		env.verlauf(t, "conv-b-"+strconv.Itoa(i), "b@x.example.org")
 	}
-	status, body, _ := env.rufe(t, "a@x.de", http.MethodGet, pfad674Liste, nil)
+	status, body, _ := env.rufe(t, "a@x.example.org", http.MethodGet, pfad674Liste, nil)
 	if ids := listeIDs(t, body); status != http.StatusOK || len(ids) != 1 || ids[0] != "conv-a-alt" {
 		t.Errorf("Liste als a: %d %v, erwartet genau [conv-a-alt]", status, ids)
 	}
@@ -314,11 +314,11 @@ func TestFirmenmodus674_ObergrenzeJePerson(t *testing.T) {
 			env := newEnv674(t, neuerFirmenmodus(t), 2)
 			req := map[string]any{"provider": "openai", "model": firmenModell}
 			for i := 1; i <= 2; i++ {
-				if status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
+				if status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
 					t.Fatalf("Anfrage %d: %d %s", i, status, body)
 				}
 			}
-			status, body, kopf := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, req)
+			status, body, kopf := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, req)
 			if status != http.StatusTooManyRequests {
 				t.Fatalf("dritte Anfrage: %d %s, erwartet 429", status, body)
 			}
@@ -338,7 +338,7 @@ func TestFirmenmodus674_ObergrenzeJePerson(t *testing.T) {
 				t.Errorf("Anbieter %d× gefragt, erwartet 2", n)
 			}
 			// Andere Person: eigenes Kontingent.
-			if status, body, _ := env.rufe(t, "b@x.de", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
+			if status, body, _ := env.rufe(t, "b@x.example.org", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
 				t.Errorf("b nach a's Grenze: %d %s", status, body)
 			}
 		})
@@ -346,7 +346,7 @@ func TestFirmenmodus674_ObergrenzeJePerson(t *testing.T) {
 	// Gegenprobe ohne Firmenmodus: Grenze 1 gesetzt, wirkt aber nicht.
 	env := newEnv674(t, nil, 1)
 	for i := 1; i <= 3; i++ {
-		if status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": "m"}); status != http.StatusOK {
+		if status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": "m"}); status != http.StatusOK {
 			t.Fatalf("ohne Firmenmodus Anfrage %d: %d %s", i, status, body)
 		}
 	}
@@ -357,11 +357,11 @@ func TestFirmenmodus674_ObergrenzeJePerson(t *testing.T) {
 func TestFirmenmodus674_AbgewieseneZaehlenNicht(t *testing.T) {
 	env := newEnv674(t, neuerFirmenmodus(t), 1)
 	for i := 0; i < 3; i++ {
-		if status, _, _ := env.rufe(t, "a@x.de", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": "gpt-4o"}); status != http.StatusBadRequest {
+		if status, _, _ := env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": "gpt-4o"}); status != http.StatusBadRequest {
 			t.Fatalf("nicht freigegebenes Modell: %d", status)
 		}
 	}
-	if status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": firmenModell}); status != http.StatusOK {
+	if status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Send, map[string]any{"provider": "openai", "model": firmenModell}); status != http.StatusOK {
 		t.Errorf("erste echte Anfrage nach Abweisungen: %d %s", status, body)
 	}
 }
@@ -440,7 +440,7 @@ func TestFirmenmodus674_AntwortNichtAnDerKarte(t *testing.T) {
 					fm = neuerFirmenmodus(t)
 				}
 				env := newEnv674(t, fm, 0)
-				status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, map[string]any{"provider": "openai", "model": firmenModell})
+				status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, map[string]any{"provider": "openai", "model": firmenModell})
 				if status != http.StatusOK || strings.Contains(body, "event: error") || !strings.Contains(body, "Antwort") {
 					t.Fatalf("Send: %d %s", status, body)
 				}
@@ -464,11 +464,11 @@ func TestFirmenmodus674_AntwortNichtAnDerKarte(t *testing.T) {
 func TestFirmenmodus674_AntwortImPrivatenVerlauf(t *testing.T) {
 	env := newEnv674(t, neuerFirmenmodus(t), 0)
 	if _, err := env.convs.CreateConversation(context.Background(), storage.CreateConversationParams{
-		ID: "conv-a", BoardID: "b1", CardID: "c1", Provider: "openai", Model: firmenModell, CreatedBy: "a@x.de",
+		ID: "conv-a", BoardID: "b1", CardID: "c1", Provider: "openai", Model: firmenModell, CreatedBy: "a@x.example.org",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, pfad674Stream, map[string]any{
+	status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, pfad674Stream, map[string]any{
 		"provider": "openai", "model": firmenModell, "conversationId": "conv-a"})
 	if status != http.StatusOK || !strings.Contains(body, "assistantTurnId") {
 		t.Fatalf("Stream im Verlauf: %d %s", status, body)

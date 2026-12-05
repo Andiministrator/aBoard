@@ -70,13 +70,13 @@ func newEnv781(t *testing.T) *env781 {
 			t.Fatal(err)
 		}
 	}
-	for _, u := range [][]any{{"u-anna", "anna@firma.de"}, {"u-berta", "berta@firma.de"}} {
+	for _, u := range [][]any{{"u-anna", "anna@firma.example.org"}, {"u-berta", "berta@firma.example.org"}} {
 		if _, err := db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES (?, ?, 'N', '2026-01-01', 0)`, u...); err != nil {
 			t.Fatal(err)
 		}
 	}
 	// anna: viewer auf ext1 und ext2; berta: nur ext2 (also keine Rolle auf ext1).
-	for _, z := range [][2]string{{"ext1", "anna@firma.de"}, {"ext2", "anna@firma.de"}, {"ext2", "berta@firma.de"}} {
+	for _, z := range [][2]string{{"ext1", "anna@firma.example.org"}, {"ext2", "anna@firma.example.org"}, {"ext2", "berta@firma.example.org"}} {
 		if err := acl.Set(ctx, z[0], z[1], "viewer"); err != nil {
 			t.Fatal(err)
 		}
@@ -126,7 +126,7 @@ func newEnv781(t *testing.T) *env781 {
 	// Schicht), Termin (Titel mit „@“ im Bearbeiter), Agentenkarte, Karte mit leerem Titel.
 	e.ersetze(t, "ext1", []schatten.Eingang{
 		{SchattenID: e.id("A", 1), Art: schatten.ArtKarte, Nr: n781(42), Titel: s781(sichtbar781), Spalte: s781("In Arbeit"),
-			Prioritaet: s781("hoch"), EndeDatum: s781("2026-10-22"), Bearbeiter: []string{"Gerd Muster", "gerd@firma.de", "external:x@y.de"}},
+			Prioritaet: s781("hoch"), EndeDatum: s781("2026-10-22"), Bearbeiter: []string{"Gerd Muster", "gerd@firma.example.org", "external:x@y.example.org"}},
 		{SchattenID: e.id("B", 2), Art: schatten.ArtKarte, Vertraulich: true, Titel: s781(geheim781), Nr: n781(43), EndeDatum: s781("2026-10-23")},
 		{SchattenID: e.id("C", 3), Art: schatten.ArtTermin, Titel: s781("Jour fixe"), StartDatum: s781("2026-10-24"), StartZeit: s781("10:00"),
 			EndeDatum: s781("2026-10-24"), EndeZeit: s781("11:00")},
@@ -195,7 +195,7 @@ type antwort781 struct {
 
 func lies781(t *testing.T, e *env781, board string) (antwort781, string) {
 	t.Helper()
-	s, b := hole781(t, e.srv, "/boards/"+board+"/schatten", "anna@firma.de", "")
+	s, b := hole781(t, e.srv, "/boards/"+board+"/schatten", "anna@firma.example.org", "")
 	if s != http.StatusOK {
 		t.Fatalf("GET %s: %d %s", board, s, b)
 	}
@@ -284,7 +284,7 @@ func TestSchattenAnzeige781_AusUndInnen(t *testing.T) {
 	e := newEnv781(t)
 	for _, seite := range []string{"aus", "innen", "quatsch", ""} {
 		e.seite(t, seite)
-		s, b := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.de", "")
+		s, b := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.example.org", "")
 		if s != http.StatusNotFound {
 			t.Errorf("Seite %q: %d %s, erwartet 404", seite, s, b)
 		}
@@ -293,7 +293,7 @@ func TestSchattenAnzeige781_AusUndInnen(t *testing.T) {
 		}
 	}
 	e.seite(t, api.BoardpaarSeiteAussen) // Gegenkontrolle: der Test ist nicht leer gelaufen
-	if s, _ := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.de", ""); s != http.StatusOK {
+	if s, _ := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.example.org", ""); s != http.StatusOK {
 		t.Errorf("außen: %d", s)
 	}
 }
@@ -301,7 +301,7 @@ func TestSchattenAnzeige781_AusUndInnen(t *testing.T) {
 // Ein nicht gekoppeltes Board hat keine Schatten-Ansicht: 404.
 func TestSchattenAnzeige781_NichtGekoppelt(t *testing.T) {
 	e := newEnv781(t)
-	if s, b := hole781(t, e.srv, "/boards/ext2/schatten", "anna@firma.de", ""); s != http.StatusNotFound {
+	if s, b := hole781(t, e.srv, "/boards/ext2/schatten", "anna@firma.example.org", ""); s != http.StatusNotFound {
 		t.Errorf("ext2 (nicht gekoppelt): %d %s", s, b)
 	}
 }
@@ -310,10 +310,10 @@ func TestSchattenAnzeige781_NichtGekoppelt(t *testing.T) {
 // eines anderen Boards erscheinen nie (nur das gefragte).
 func TestSchattenAnzeige781_Rolle(t *testing.T) {
 	e := newEnv781(t)
-	if s, _ := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.de", ""); s != http.StatusOK {
+	if s, _ := hole781(t, e.srv, "/boards/ext1/schatten", "anna@firma.example.org", ""); s != http.StatusOK {
 		t.Errorf("viewer: %d", s)
 	}
-	if s, b := hole781(t, e.srv, "/boards/ext1/schatten", "berta@firma.de", ""); s != http.StatusForbidden || strings.Contains(b, sichtbar781) {
+	if s, b := hole781(t, e.srv, "/boards/ext1/schatten", "berta@firma.example.org", ""); s != http.StatusForbidden || strings.Contains(b, sichtbar781) {
 		t.Errorf("ohne Rolle: %d %s", s, b)
 	}
 }
@@ -350,7 +350,7 @@ func TestSchattenAnzeige781_LesefehlerIst503(t *testing.T) {
 		"Kopplung":    e.baue(e.cfg, storage.NewBoardpaarRepo(kaputt), e.sr),
 		"Schatten":    e.baue(e.cfg, e.bp, storage.NewSchattenRepo(kaputt)),
 	} {
-		s, b := hole781(t, srv, "/boards/ext1/schatten", "anna@firma.de", "")
+		s, b := hole781(t, srv, "/boards/ext1/schatten", "anna@firma.example.org", "")
 		if s != http.StatusServiceUnavailable {
 			t.Errorf("%s nicht lesbar: %d %s, erwartet 503", name, s, b)
 		}

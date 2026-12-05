@@ -20,7 +20,7 @@ import (
 
 func TestF3019_NurVerwaist_KarteBestehtNoch_409(t *testing.T) {
 	e := newEnvDatei(t)
-	code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1?nurVerwaist=1", "olga@firma.de", "")
+	code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1?nurVerwaist=1", "olga@firma.example.org", "")
 	if code != http.StatusConflict {
 		t.Fatalf("nachgeholter Purge einer bestehenden Karte: %d %s, erwartet 409", code, b)
 	}
@@ -37,7 +37,7 @@ func TestF3019_NurVerwaist_KarteWeg_LoeschtAlles(t *testing.T) {
 	if err := store.Save("b1", "k-weg", "att-weg", "weg.txt", strings.NewReader("x")); err != nil {
 		t.Fatal(err)
 	}
-	code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k-weg?nurVerwaist=1", "bert@firma.de", "")
+	code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k-weg?nurVerwaist=1", "bert@firma.example.org", "")
 	if code != http.StatusNoContent {
 		t.Fatalf("nachgeholter Purge einer verwaisten Karte: %d %s, erwartet 204", code, b)
 	}
@@ -53,7 +53,7 @@ func TestF3019_NurVerwaist_KarteWeg_LoeschtAlles(t *testing.T) {
 // Ablage, BEVOR er die Karte aus dem Stand nimmt.
 func TestF3019_OhneParameter_SofortPurgeUnveraendert(t *testing.T) {
 	e := newEnvDatei(t)
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "olga@firma.de", ""); code != http.StatusNoContent {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "olga@firma.example.org", ""); code != http.StatusNoContent {
 		t.Fatalf("Sofort-Purge: %d %s", code, b)
 	}
 	if e.dateiDa("att-karte") {
@@ -122,7 +122,7 @@ func TestF3019_NurVerwaist_FailClosed(t *testing.T) {
 // nicht mehr davon ab, ob Leeren oder Speichern zuerst ankam.
 func TestF3013_RestNachLoeschenEntferntGeschuetzte(t *testing.T) {
 	e := newEnvDatei(t)
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "bert@firma.de", ""); code != http.StatusOK {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1", "bert@firma.example.org", ""); code != http.StatusOK {
 		t.Fatalf("Sofort-Purge: %d %s", code, b)
 	}
 	if !e.dateiDa("att-anna") {
@@ -132,7 +132,7 @@ func TestF3013_RestNachLoeschenEntferntGeschuetzte(t *testing.T) {
 	if _, err := e.boards.Update(context.Background(), "b1", "B", "2", []byte(leer), 0); err != nil {
 		t.Fatal(err)
 	}
-	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1?nurVerwaist=1", "bert@firma.de", ""); code != http.StatusNoContent {
+	if code, b := e.anfrage(t, "DELETE", "/boards/b1/attachments/k1?nurVerwaist=1", "bert@firma.example.org", ""); code != http.StatusNoContent {
 		t.Fatalf("Rest-Purge nach dem Löschen: %d %s, erwartet 204", code, b)
 	}
 	if e.dateiDa("att-anna") {

@@ -32,8 +32,8 @@ import (
 // bekommen — er muss scheitern.
 func TestLLMStream_K21_SperreHaeltUeberTTL(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 
 	locks := llm.NewLockManager(60 * time.Millisecond)
 	registry := llm.NewRegistry()
@@ -57,7 +57,7 @@ func TestLLMStream_K21_SperreHaeltUeberTTL(t *testing.T) {
 		zweiterBekamSperre.Store(ok)
 		geprueft.Store(true)
 	}()
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -94,14 +94,14 @@ func (e *llmStreamEnv) zweitesBoard(t *testing.T, boardID, cardID, email, rolle 
 // nicht.
 func TestLLMSperre_K23_BoarduebergreifendGetrennt(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	env.zweitesBoard(t, "b2", "c1", "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	env.zweitesBoard(t, "b2", "c1", "a@x.example.org", storage.RoleEditor)
 
 	if _, ok, _ := env.locks.Acquire(llm.SperrSchluessel("b1", "c1"), "u-other", "openai", "gpt-4o"); !ok {
 		t.Fatal("Sperre auf b1/c1 nicht bekommen")
 	}
-	resp := env.do(t, http.MethodPost, streamPath("b2", "c1"), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath("b2", "c1"), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -109,14 +109,14 @@ func TestLLMSperre_K23_BoarduebergreifendGetrennt(t *testing.T) {
 		t.Fatalf("Stream auf b2/c1 trotz Sperre nur auf b1/c1: Status %d, %s", resp.StatusCode, raw)
 	}
 	// Gegenrichtung: Auf b1/c1 greift die Sperre weiter.
-	resp = env.do(t, http.MethodPost, streamPath("b1", "c1"), "a@x.de",
+	resp = env.do(t, http.MethodPost, streamPath("b1", "c1"), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusLocked {
 		t.Fatalf("Stream auf b1/c1: Status %d, erwartet 423", resp.StatusCode)
 	}
 	// llm-pending in b2 meldet keinen Halter.
-	resp = env.do(t, http.MethodGet, "/boards/b2/cards/c1/llm-pending", "a@x.de", nil)
+	resp = env.do(t, http.MethodGet, "/boards/b2/cards/c1/llm-pending", "a@x.example.org", nil)
 	raw, _ = io.ReadAll(resp.Body)
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), `"holder":null`) {
@@ -129,27 +129,27 @@ func TestLLMSperre_K23_BoarduebergreifendGetrennt(t *testing.T) {
 // über eine Anfrage an c1 in b1.
 func TestLLMPending_K23_KarteNichtImBoard404(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.seedUserWithKey(t, "u-c", "c@x.de", "")
-	env.grant(t, "a@x.de", storage.RoleEditor)
-	env.zweitesBoard(t, "b3", "c-anders", "c@x.de", storage.RoleViewer)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.seedUserWithKey(t, "u-c", "c@x.example.org", "")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
+	env.zweitesBoard(t, "b3", "c-anders", "c@x.example.org", storage.RoleViewer)
 
 	if _, ok, _ := env.locks.Acquire(llm.SperrSchluessel("b1", "c1"), "u-a", "anthropic", "claude-opus-4-7"); !ok {
 		t.Fatal("Sperre auf b1/c1 nicht bekommen")
 	}
-	resp := env.do(t, http.MethodGet, "/boards/b3/cards/c1/llm-pending", "c@x.de", nil)
+	resp := env.do(t, http.MethodGet, "/boards/b3/cards/c1/llm-pending", "c@x.example.org", nil)
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("llm-pending mit fremder Karte: Status %d (%s), erwartet 404", resp.StatusCode, raw)
 	}
-	for _, leck := range []string{"a@x.de", "claude-opus-4-7", "u-a"} {
+	for _, leck := range []string{"a@x.example.org", "claude-opus-4-7", "u-a"} {
 		if strings.Contains(string(raw), leck) {
 			t.Errorf("Antwort nennt %q: %s", leck, raw)
 		}
 	}
 	// Gegenprobe: Im eigenen Board sieht der Halter-Abruf die Sperre.
-	resp = env.do(t, http.MethodGet, "/boards/b1/cards/c1/llm-pending", "a@x.de", nil)
+	resp = env.do(t, http.MethodGet, "/boards/b1/cards/c1/llm-pending", "a@x.example.org", nil)
 	raw, _ = io.ReadAll(resp.Body)
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK || !strings.Contains(string(raw), "claude-opus-4-7") {
@@ -172,7 +172,7 @@ func TestLLM_K24_FirmenmodusImErgebnis(t *testing.T) {
 					fm = neuerFirmenmodus(t)
 				}
 				env := newEnv674(t, fm, 0)
-				status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, map[string]any{"provider": "openai", "model": firmenModell})
+				status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, map[string]any{"provider": "openai", "model": firmenModell})
 				if status != http.StatusOK || strings.Contains(body, "event: error") {
 					t.Fatalf("Send: %d %s", status, body)
 				}
@@ -210,12 +210,12 @@ func TestFirmenmodus674_K29_GesperrteKarteZaehltNicht(t *testing.T) {
 			}
 			req := map[string]any{"provider": "openai", "model": firmenModell}
 			for i := 0; i < 3; i++ {
-				if status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, req); status != http.StatusLocked {
+				if status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, req); status != http.StatusLocked {
 					t.Fatalf("Versuch %d auf gesperrte Karte: %d %s, erwartet 423", i+1, status, body)
 				}
 			}
 			env.locks.Release(sperre, lauf)
-			if status, body, _ := env.rufe(t, "a@x.de", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
+			if status, body, _ := env.rufe(t, "a@x.example.org", http.MethodPost, weg.pfad, req); status != http.StatusOK || strings.Contains(body, "event: error") {
 				t.Errorf("erste echte Anfrage nach drei 423: %d %s — 423 hat gezählt", status, body)
 			}
 			if n := env.anzahlAufrufe(); n != 1 {
@@ -231,12 +231,12 @@ func TestFirmenmodus674_K29_GesperrteKarteZaehltNicht(t *testing.T) {
 // text/event-stream) deutlich früher haben.
 func TestLLMStream_KopfSofortGeflusht(t *testing.T) {
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.vorPause = 600 * time.Millisecond
 
 	start := time.Now()
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	kopfNach := time.Since(start)
 	defer resp.Body.Close()

@@ -16,10 +16,10 @@ import (
 // agentToken legt über die Selbstbedienung ein Agenten-Token für Anna an.
 func agentTokenFuerAnna(t *testing.T, e *env608, name string) string {
 	t.Helper()
-	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.de", `{"an":true}`); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "PUT", "/admin/boards/b1/agent-selbstbedienung", "admin@firma.example.org", `{"an":true}`); s != http.StatusOK {
 		t.Fatalf("Schalter: %d %s", s, b)
 	}
-	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.de", `{"board":"b1","name":"`+name+`"}`)
+	s, b := e.anfrage(t, e.mensch, "POST", "/users/me/agent-tokens", "anna@firma.example.org", `{"board":"b1","name":"`+name+`"}`)
 	if s != http.StatusCreated {
 		t.Fatalf("Token: %d %s", s, b)
 	}
@@ -34,7 +34,7 @@ func agentTokenFuerAnna(t *testing.T, e *env608, name string) string {
 
 func kommentareVonK1(t *testing.T, e *env608) []map[string]any {
 	t.Helper()
-	s, b := e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.de", "")
+	s, b := e.anfrage(t, e.mensch, "GET", "/boards/b1", "anna@firma.example.org", "")
 	if s != http.StatusOK {
 		t.Fatalf("Board lesen: %d %s", s, b)
 	}
@@ -64,8 +64,8 @@ func TestAgent639_CommentEditStempelEigenUndFremd(t *testing.T) {
 	token := agentTokenFuerAnna(t, e, "claude")
 
 	// Ein Kommentar von Anna (Mensch), einer vom Agenten.
-	mensch := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c-anna","author":"anna@firma.de","text":"von anna","created":"2026-10-03"}}}]}`
-	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.de", mensch); s != http.StatusOK {
+	mensch := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c-anna","author":"anna@firma.example.org","text":"von anna","created":"2026-10-03"}}}]}`
+	if s, b := e.anfrage(t, e.mensch, "POST", "/boards/b1/ops", "anna@firma.example.org", mensch); s != http.StatusOK {
 		t.Fatalf("Anna kommentiert: %d %s", s, b)
 	}
 	agent := `{"ops":[{"type":"comment.add","payload":{"cardId":"k1","comment":{"id":"c-agent","text":"von agent","created":"2026-10-03"}}}]}`
@@ -148,7 +148,7 @@ func TestAdminAgentTokens_WiderrufPerIDUndName(t *testing.T) {
 	e := newEnv608(t)
 	legeAn := func(name string) string {
 		t.Helper()
-		s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.de", `{"name":"`+name+`","board":"b1","role":"viewer"}`)
+		s, b := e.anfrage(t, e.mensch, "POST", "/admin/agent-tokens", "admin@firma.example.org", `{"name":"`+name+`","board":"b1","role":"viewer"}`)
 		if s != http.StatusCreated {
 			t.Fatalf("anlegen %s: %d %s", name, s, b)
 		}
@@ -165,14 +165,14 @@ func TestAdminAgentTokens_WiderrufPerIDUndName(t *testing.T) {
 	idA, idB := legeAn("agent-a"), legeAn("agent-b")
 
 	// Per id.
-	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/"+idA, "admin@firma.de", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":"agent-a"`) {
+	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/"+idA, "admin@firma.example.org", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":"agent-a"`) {
 		t.Fatalf("Widerruf per id: %d %s", s, b)
 	}
-	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/"+idA, "admin@firma.de", ""); s != http.StatusNotFound {
+	if s, _ := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/"+idA, "admin@firma.example.org", ""); s != http.StatusNotFound {
 		t.Fatalf("zweiter Widerruf per id: %d, erwartet 404", s)
 	}
 	// Namensform weiter gültig.
-	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/agent-b", "admin@firma.de", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":"agent-b"`) {
+	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/agent-b", "admin@firma.example.org", ""); s != http.StatusOK || !strings.Contains(string(b), `"widerrufen":"agent-b"`) {
 		t.Fatalf("Widerruf per Name: %d %s", s, b)
 	}
 	_ = idB
@@ -187,14 +187,14 @@ func TestAdminAgentTokens_WiderrufPerIDUndName(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/zwilling", "admin@firma.de", ""); s != http.StatusConflict {
+	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/zwilling", "admin@firma.example.org", ""); s != http.StatusConflict {
 		t.Fatalf("Namenswiderruf bei Mehrdeutigkeit: %d %s, erwartet 409", s, b)
 	}
 	var aktiv int
 	if err := e.db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM agent_tokens WHERE name='zwilling' AND revoked_at IS NULL`).Scan(&aktiv); err != nil || aktiv != 2 {
 		t.Fatalf("nach 409 aktiv=%d err=%v, erwartet 2 (nichts widerrufen)", aktiv, err)
 	}
-	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/t-2", "admin@firma.de", ""); s != http.StatusOK {
+	if s, b := e.anfrage(t, e.mensch, "DELETE", "/admin/agent-tokens/t-2", "admin@firma.example.org", ""); s != http.StatusOK {
 		t.Fatalf("Widerruf per id bei Zwillingen: %d %s", s, b)
 	}
 	if err := e.db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM agent_tokens WHERE id='t-1' AND revoked_at IS NULL`).Scan(&aktiv); err != nil || aktiv != 1 {

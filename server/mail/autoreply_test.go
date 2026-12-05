@@ -40,7 +40,7 @@ func newAutoReplyTestDeps(t *testing.T) (AutoReplyDeps, *storage.AutoReplyLogRep
 	// Für Unit-Tests verwenden wir stattdessen die sendMailFn-Injection,
 	// die wir direkt in autoreply_test-Helfer-Funktion einsetzen.
 	deps := AutoReplyDeps{
-		SMTP: Config{Host: "localhost", Port: 25, From: "aboard@test.de", User: "u", Pass: "p"},
+		SMTP: Config{Host: "localhost", Port: 25, From: "aboard@test.example.org", User: "u", Pass: "p"},
 		AutoCfg: AutoReplyConfig{
 			Enabled: true,
 		},
@@ -154,12 +154,12 @@ func TestAutoReply_AK_lifetime_cap(t *testing.T) {
 	ctx := context.Background()
 
 	// Erster Insert → muss senden
-	inserted1, _ := logRepo.TryRecord(ctx, "user@x.de", "card-abc")
+	inserted1, _ := logRepo.TryRecord(ctx, "user@x.example.org", "card-abc")
 	if !inserted1 {
 		t.Fatal("erster TryRecord muss true liefern")
 	}
 	// Zweiter Insert → muss blocked sein
-	inserted2, _ := logRepo.TryRecord(ctx, "user@x.de", "card-abc")
+	inserted2, _ := logRepo.TryRecord(ctx, "user@x.example.org", "card-abc")
 	if inserted2 {
 		t.Error("AK_lifetime_cap: zweiter TryRecord muss false (bereits gesendet)")
 	}
@@ -171,8 +171,8 @@ func TestAutoReply_AK_lifetime_cap_per_card(t *testing.T) {
 	ctx := context.Background()
 
 	// Gleicher Sender, verschiedene card_ids → beide sollen erfolgreich insertet werden
-	ins1, _ := logRepo.TryRecord(ctx, "user@x.de", "card-111")
-	ins2, _ := logRepo.TryRecord(ctx, "user@x.de", "card-222")
+	ins1, _ := logRepo.TryRecord(ctx, "user@x.example.org", "card-111")
+	ins2, _ := logRepo.TryRecord(ctx, "user@x.example.org", "card-222")
 	if !ins1 {
 		t.Error("AK_lifetime_cap_per_card: card-111 soll insertet werden")
 	}
@@ -208,7 +208,7 @@ func TestAutoReply_AK_loop_headers(t *testing.T) {
 	deps, _, _, done := newAutoReplyTestDeps(t)
 	defer done()
 
-	parsed := &ParsedMail{From: "user@x.de", Subject: "Hallo", MessageID: "<orig@x.de>"}
+	parsed := &ParsedMail{From: "user@x.example.org", Subject: "Hallo", MessageID: "<orig@x.example.org>"}
 	msg, skipped := sendAutoReplyWithFakeSMTP(t, deps, parsed, "card-loop-1", 5, "Hallo", "aBoard", true)
 	if skipped {
 		t.Fatal("AK_loop_headers: erwartet Nachricht, bekam skip")
@@ -253,15 +253,15 @@ func TestAutoReply_AK_inreplyto_header(t *testing.T) {
 	deps, _, _, done := newAutoReplyTestDeps(t)
 	defer done()
 
-	parsed := &ParsedMail{From: "user@x.de", Subject: "Test", MessageID: "<the-msg-id@x.de>"}
+	parsed := &ParsedMail{From: "user@x.example.org", Subject: "Test", MessageID: "<the-msg-id@x.example.org>"}
 	msg, skipped := sendAutoReplyWithFakeSMTP(t, deps, parsed, "card-inreply-1", 3, "Test", "aBoard", true)
 	if skipped {
 		t.Fatal("AK_inreplyto_header: erwartet Nachricht")
 	}
-	if msg.Headers["In-Reply-To"] != "<the-msg-id@x.de>" {
+	if msg.Headers["In-Reply-To"] != "<the-msg-id@x.example.org>" {
 		t.Errorf("In-Reply-To falsch: %q", msg.Headers["In-Reply-To"])
 	}
-	if msg.Headers["References"] != "<the-msg-id@x.de>" {
+	if msg.Headers["References"] != "<the-msg-id@x.example.org>" {
 		t.Errorf("References falsch: %q", msg.Headers["References"])
 	}
 }

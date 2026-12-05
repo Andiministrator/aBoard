@@ -484,6 +484,12 @@ func (a *NotificationsAPI) handleEmitEvent(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid json body")
 		return
 	}
+	// F-3129: card_id landet als Kopfzeile der Benachrichtigungs-Mail — nur
+	// das ID-Muster zulassen (leer bleibt erlaubt, wie bisher).
+	if body.CardID != "" && !safeIDRe.MatchString(body.CardID) {
+		writeError(w, http.StatusBadRequest, "invalid card_id")
+		return
+	}
 	// Client-Trigger dürfen NICHT jeden Katalog-Typ auslösen (Sprint-59-
 	// Kritiker [S] P2). `isKnownEventType` prüft gegen `AllEventTypes` —
 	// darin stehen auch die beiden `system.*`-Typen, die ausschliesslich
@@ -537,41 +543,16 @@ func (a *NotificationsAPI) handleEmitEvent(w http.ResponseWriter, r *http.Reques
 	// Die Trennung ist damit sauber: Wer eine KARTE meint, nennt Adressen;
 	// wer ein BOARD meint, nennt einen Scope und lässt den Server auflösen.
 	//
-	// **WARUM `recipient_user_ids` hier BEWUSST nicht mitgesperrt ist**
-	// (zweiter Phase-2b-Verify): Die Asymmetrie ist echt und wurde gemeldet.
-	// Zwei Gründe sprechen dagegen, sie hier zu schliessen.
-	//
-	//  1. **Nicht ausnutzbar.** Der Server liefert User-UUIDs an keinen
-	//     Nicht-Admin aus — `/me` gibt `{name, email, is_admin}`,
-	//     `/known-users` gibt Adressen ohne ID. Ein Aufrufer kann sie nicht
-	//     kennen. Genau diese Unwissenheit war schon vor ADR-0108 der
-	//     faktische Schutz hinter der ADR-0044-Entscheidung, Empfänger nicht
-	//     gegen die Board-Mitgliedschaft zu validieren. `recipient_emails`
-	//     war der Unterschied: Adressen sind über `/known-users`
-	//     enumerierbar, UUIDs nicht.
-	//  2. **Es ist dokumentiertes, getestetes Verhalten aus Karte #338.**
-	//     `TestEmit_RecipientScope_MergesWithExplicit` prüft ausdrücklich,
-	//     dass Scope und explizite UserIDs gemergt werden — inklusive eines
-	//     Empfängers auf einem ANDEREN Board. Eine Sperre hier bricht dieses
-	//     Feature; ein erster Versuch in genau dieser Nacharbeit hat den
-	//     Test prompt rot gemacht. Ein bewusstes Feature stillschweigend zu
-	//     brechen, weil ein Prüflauf eine Asymmetrie meldet, wäre der
-	//     schlechtere Fehler.
-	//
-	// Die Verteidigung hängt damit an einer Nebenbedingung ausserhalb dieser
-	// Datei: dass kein Endpunkt UserIDs ausliefert. **Wer je einen baut —
-	// Admin-Export, Aktivitäts-Ansicht, Debug-Route —, macht diesen Pfad
-	// scharf, ohne hier etwas zu ändern.** Als [[F-738]] im Backlog
-	// festgehalten, damit die Bedingung benannt ist statt vergessen.
-	//
-	// Seit Sprint 61 ist sie zusätzlich GEPRÜFT statt nur behauptet:
-	// `TestF738_KeinEndpunktLiefertUserIDsAus` (api/known_users_test.go)
-	// hält fest, dass `/known-users` — damals der einzige Endpunkt, der fremde
-	// Nutzer aufzählt — keine User-ID ausliefert. Seit Karte #699 zählt auch
-	// `/boards/{id}/mitglieder` fremde Nutzer auf (nur Namen); dieselbe Wache
-	// steht dort als `TestMitglieder699_F738_KeineUserIDs`. Fällt einer der
-	// beiden, ist die Begründung oben hinfällig und die Prüfung gehört hierher.
-	// Wer einen weiteren aufzählenden Endpunkt baut, ergänzt die Wache.
+	// Bis 03.12.2026 stand hier, warum `recipient_user_ids` BEWUSST nicht gegen
+	// die Board-Mitgliedschaft geprüft wurde (Schutz nur über die Unkenntnis
+	// fremder User-IDs, F-738; Karte #338 mergte Empfänger fremder Boards).
+	// Die Sicherheitsprüfung #1215 (F-3133) hat das gekippt: Über
+	// `recipient_emails` und `/known-users` war Freitext an jedes Konto
+	// zustellbar. Seitdem filtert `nurBoardMitglieder` unten ALLE Empfänger
+	// (IDs, Adressen, Scope, Erwähnungen) auf Personen mit einer Rolle an
+	// diesem Board — still, ohne 4xx (kein Mitgliedschafts-Orakel). Die
+	// F-738-Wachen (`TestF738_KeinEndpunktLiefertUserIDsAus`,
+	// `TestMitglieder699_F738_KeineUserIDs`) bleiben als zweite Linie stehen.
 	if len(body.RecipientEmails) > 0 && !istKartenEreignis(body.EventType) {
 		writeError(w, http.StatusBadRequest,
 			"recipient_emails is only valid for card.* events; use recipient_scope")
@@ -589,6 +570,13 @@ func (a *NotificationsAPI) handleEmitEvent(w http.ResponseWriter, r *http.Reques
 		}
 		recipients = mergeUserIDs(recipients, expanded)
 	}
+	// F-3133: Empfänger (explizite IDs, Adressen, Scope und Erwähnungen) nur
+	// zustellen, wenn sie eine Rolle an DIESEM Board haben. Vorher konnte ein
+	// Editor über /known-users-Adressen Freitext an jedes bekannte Konto
+	// schicken. Ohne Rolle: still verwerfen (kein 4xx — sonst wäre es ein
+	// Existenz-/Mitgliedschafts-Orakel, siehe recipient_emails oben).
+	recipients = a.nurBoardMitglieder(r.Context(), boardID, recipients)
+	body.MentionedUserIDs = a.nurBoardMitglieder(r.Context(), boardID, body.MentionedUserIDs)
 	// Kritiker-Lauf Sprint 42 [S]P2: actor wird IMMER aus dem
 	// authentifizierten Caller gesetzt — kein Override durch Body, sonst
 	// kann ein Editor andere User mit gespoofter "actor"-Identität spammen
@@ -608,6 +596,29 @@ func (a *NotificationsAPI) handleEmitEvent(w http.ResponseWriter, r *http.Reques
 	}
 	a.bus.Emit(ev)
 	writeJSON(w, http.StatusAccepted, map[string]any{"ok": true})
+}
+
+// nurBoardMitglieder behält nur UserIDs, die am Board eine wirksame Rolle haben
+// (eigener ACL-Eintrag oder zugelassene Domain, ADR-0132). Admins ohne Rolle
+// zählen nicht: Board-Ereignisse gehören den Board-Mitgliedern. Bei a.acl ==
+// nil (operator-kontrollierter Legacy-Bypass) bleibt die Liste unverändert.
+// F-3133.
+func (a *NotificationsAPI) nurBoardMitglieder(ctx context.Context, boardID string, ids []string) []string {
+	if a.acl == nil || a.users == nil || len(ids) == 0 {
+		return ids
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		u, err := a.users.GetByID(ctx, id)
+		if err != nil || u == nil {
+			continue
+		}
+		if _, found, rerr := a.acl.GetRole(ctx, boardID, u.Email); rerr != nil || !found {
+			continue
+		}
+		out = append(out, id)
+	}
+	return out
 }
 
 // resolveEmails uebersetzt Mailadressen in UserIDs (ADR-0108 Option A).

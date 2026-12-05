@@ -223,10 +223,10 @@ describe('Zufallsprüfung: 2000 Kommentar-Szenarien', () => {
 
 describe('comment.edit lässt den Antwortkommentar „extern“ unverändert (Karte #686, ADR-0134 §3.6)', () => {
   it('Fold ignoriert comment.edit auf kind extern, andere Kommentare bleiben bearbeitbar', () => {
-    const prev = brett([k('k1', 'Antwort', { kind: 'extern', authorEmail: 'anna@x.de', schleuse: { auftragId: 'a1' } }), k('k2', 'alt')]);
+    const prev = brett([k('k1', 'Antwort', { kind: 'extern', authorEmail: 'anna@x.example.org', schleuse: { auftragId: 'a1' } }), k('k2', 'alt')]);
     const ops = [
-      makeOp('comment.edit', { cardId: 'c1', commentId: 'k1', text: 'gefälscht' }, 'anna@x.de'),
-      makeOp('comment.edit', { cardId: 'c1', commentId: 'k2', text: 'neu' }, 'anna@x.de'),
+      makeOp('comment.edit', { cardId: 'c1', commentId: 'k1', text: 'gefälscht' }, 'anna@x.example.org'),
+      makeOp('comment.edit', { cardId: 'c1', commentId: 'k2', text: 'neu' }, 'anna@x.example.org'),
     ];
     const erg = fold(prev, ops);
     expect(kommentare(erg)[0].text).toBe('Antwort');

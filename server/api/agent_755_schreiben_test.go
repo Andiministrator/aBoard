@@ -352,10 +352,10 @@ func TestAgent755_UebernehmenFreigeben(t *testing.T) {
 func TestAgent755_UebernehmenMenschAlsHalter(t *testing.T) {
 	e := newEnv671(t, true)
 	annaB1, annaB2 := e.anna755(t)
-	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-bert', 'bert@firma.de', 'Bert', '2026-01-01', 0)`); err != nil {
+	if _, err := e.db.Exec(`INSERT INTO users (id, email, name, created, is_admin) VALUES ('u-bert', 'bert@firma.example.org', 'Bert', '2026-01-01', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	claim := `"claim":{"by":"bert@firma.de","session":"tab","since":"2026-10-08T10:00:00.000Z","until":"2099-01-01T00:00:00.000Z"},`
+	claim := `"claim":{"by":"bert@firma.example.org","session":"tab","since":"2026-10-08T10:00:00.000Z","until":"2099-01-01T00:00:00.000Z"},`
 	for _, board := range []string{"b1", "b2"} {
 		e.setzeStand755(t, board, ersetze755(t, board755(board, "X"), `"owner":"Anna",`, `"owner":"Anna",`+claim))
 	}
@@ -364,14 +364,14 @@ func TestAgent755_UebernehmenMenschAlsHalter(t *testing.T) {
 		t.Errorf("Halter für Nicht-owner: %d %s", s, b)
 	}
 	if s, b := e.rufe(t, annaB2, "", "POST", "/werkzeuge/boards/b2/karten/1/uebernehmen", `{"session":"s"}`); s != http.StatusConflict ||
-		!strings.Contains(string(b), "bert@firma.de") {
+		!strings.Contains(string(b), "bert@firma.example.org") {
 		t.Errorf("Halter für owner: %d %s", s, b)
 	}
 }
 
 func TestAgent755_TerminAendern(t *testing.T) {
 	e := newEnv671(t, true)
-	e.setzeStand755(t, "b1", ersetze755(t, board755("b1", "Marketing"), `"erstellt":"2026-10-01"}`, `"erstellt":"2026-10-01","erstelltVon":"anna@firma.de","personen":["Anna"]}`))
+	e.setzeStand755(t, "b1", ersetze755(t, board755("b1", "Marketing"), `"erstellt":"2026-10-01"}`, `"erstellt":"2026-10-01","erstelltVon":"anna@firma.example.org","personen":["Anna"]}`))
 	termin := func() map[string]any {
 		for _, x := range e.brett755(t, "b1")["termine"].([]any) {
 			if tm := x.(map[string]any); tm["id"] == "t-1" {
@@ -386,7 +386,7 @@ func TestAgent755_TerminAendern(t *testing.T) {
 	}
 	tm := termin()
 	if tm["ort"] != "Raum 1" || tm["von"] != "10:00" || tm["titel"] != "Termin" || tm["erstellt"] != "2026-10-01" ||
-		tm["erstelltVon"] != "anna@firma.de" || jsonText(tm["personen"]) != `["Anna"]` {
+		tm["erstelltVon"] != "anna@firma.example.org" || jsonText(tm["personen"]) != `["Anna"]` {
 		t.Errorf("Termin: %v", tm)
 	}
 	if s, m := e.schreibe755(t, "/termine/t-1", `{"von":null,"ort":""}`); s != http.StatusOK {
@@ -469,7 +469,7 @@ func TestAgent755_AufAntwortWarten(t *testing.T) {
 	e := newEnv671(t, true)
 	annaB1, _ := e.anna755(t)
 	e.setzeStand755(t, "b1", ersetze755(t, board755("b1", "Marketing"), `"nextDisplayId":10,`,
-		`"nextDisplayId":10,"awaitingUser":{"Anna@Firma.de":{"question":"alt","since":"2026-10-01T00:00:00.000Z","askedBy":"x"},"bert@firma.de":{"question":"b","since":"2026-10-01T00:00:00.000Z","askedBy":"x"}},`))
+		`"nextDisplayId":10,"awaitingUser":{"Anna@firma.example.org":{"question":"alt","since":"2026-10-01T00:00:00.000Z","askedBy":"x"},"bert@firma.example.org":{"question":"b","since":"2026-10-01T00:00:00.000Z","askedBy":"x"}},`))
 	warte := func(body string) (int, string) {
 		s, b := e.rufe(t, annaB1, "", "POST", "/werkzeuge/boards/b1/warten", body)
 		return s, string(b)
@@ -479,7 +479,7 @@ func TestAgent755_AufAntwortWarten(t *testing.T) {
 	}
 	// Der vorhandene Schlüssel der Person wird genommen, kein zweiter.
 	a := e.brett755(t, "b1")["awaitingUser"].(map[string]any)
-	eintrag, _ := a["Anna@Firma.de"].(map[string]any)
+	eintrag, _ := a["Anna@firma.example.org"].(map[string]any)
 	if len(a) != 2 || eintrag["question"] != "Welche Farbe?" || eintrag["askedBy"] != "agent:anna-b1" {
 		t.Errorf("awaitingUser: %v", a)
 	}
@@ -487,7 +487,7 @@ func TestAgent755_AufAntwortWarten(t *testing.T) {
 		t.Fatalf("entfernen: %d %s", s, b)
 	}
 	a = e.brett755(t, "b1")["awaitingUser"].(map[string]any)
-	if _, da := a["Anna@Firma.de"]; da || a["bert@firma.de"] == nil {
+	if _, da := a["Anna@firma.example.org"]; da || a["bert@firma.example.org"] == nil {
 		t.Errorf("nach dem Entfernen: %v", a)
 	}
 	if s, b := warte(`{"frage":""}`); s != http.StatusOK || !strings.Contains(b, "keinen Eintrag") {
@@ -542,7 +542,7 @@ func TestAgent755_KarteZeigenNeueFelder(t *testing.T) {
 		t.Errorf("Kommentar-ids fehlen: %.300s", b)
 	}
 	for _, format := range []string{"json", "html"} {
-		_, b = e.rufe(t, e.token, "anna@firma.de", "GET", "/werkzeuge/boards/b1/karten/1?format="+format, "")
+		_, b = e.rufe(t, e.token, "anna@firma.example.org", "GET", "/werkzeuge/boards/b1/karten/1?format="+format, "")
 		if strings.Contains(string(b), "Geheimer Plan") {
 			t.Errorf("Agent-Kontext an Open WebUI (%s)", format)
 		}
@@ -557,7 +557,7 @@ func TestAgent755_WiederholungsschutzJeToken(t *testing.T) {
 	e := newEnv671(t, true)
 	annaB1, _ := e.anna755(t)
 	body := `{"titel":"Gleich"}`
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", body); s != http.StatusOK {
 		t.Fatalf("Open WebUI: %d %s", s, b)
 	}
 	// Karte des ersten Aufrufs weg (Board zurückgesetzt).
@@ -567,7 +567,7 @@ func TestAgent755_WiederholungsschutzJeToken(t *testing.T) {
 		t.Fatalf("Personen-Token nach Löschen: %d %s", s, b)
 	}
 	// Steht die erste Karte noch, legt das zweite Token trotzdem seine an.
-	if s, b := e.rufe(t, e.token, "anna@firma.de", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"Zweimal"}`); s != http.StatusOK {
+	if s, b := e.rufe(t, e.token, "anna@firma.example.org", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"Zweimal"}`); s != http.StatusOK {
 		t.Fatalf("%d %s", s, b)
 	}
 	if s, b := e.rufe(t, annaB1, "", "POST", "/werkzeuge/boards/b1/karten", `{"titel":"Zweimal"}`); s != http.StatusOK || strings.Contains(string(b), "bereits") {

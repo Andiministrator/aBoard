@@ -41,29 +41,29 @@ func TestTitelMarke778(t *testing.T) {
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Angebot Müller GmbH"}}`)
 	pruefe("Agent ändert Titel", "k1", true)
 	// Mensch ändert etwas anderes → Marke bleibt.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"dueTime","value":"14:00"}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"dueTime","value":"14:00"}}`)
 	pruefe("Mensch ändert Uhrzeit", "k1", true)
 	// Mensch schickt die ganze Karte ohne Marke: kein 422, Marke bleibt.
 	k := e.karte(t, "k1")
 	delete(k, "titelVonAgent")
 	k["description"] = "neu"
 	roh, _ := json.Marshal(k)
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.upsert","payload":{"card":`+string(roh)+`}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.upsert","payload":{"card":`+string(roh)+`}}`)
 	pruefe("Mensch-Upsert ohne Marke, Titel gleich", "k1", true)
 	// Agent kann die Marke nicht selbst wegnehmen, in keiner Schreibweise.
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"titelVonAgent","value":false}}`)
 	e.ops(t, e.agent, assistent, `{"type":"card.field","payload":{"cardId":"k1","field":"TITELVONAGENT","value":false}}`)
 	pruefe("Agent setzt Marke selbst", "k1", true)
 	// Mensch ändert den Titel → Marke weg.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Angebot"}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"title","value":"Angebot"}}`)
 	pruefe("Mensch ändert Titel", "k1", false)
 	// Ein Mensch kann sie nicht setzen.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.field","payload":{"cardId":"k1","field":"titelVonAgent","value":true}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.field","payload":{"cardId":"k1","field":"titelVonAgent","value":true}}`)
 	pruefe("Mensch setzt Marke", "k1", false)
 	// Neue Karte vom Agenten → Marke, auch wenn er false mitschickt.
 	e.ops(t, e.agent, assistent, `{"type":"card.upsert","payload":{"sprintId":"s1","columnId":"col-ready","card":{"id":"k5","title":"Rückruf","titelVonAgent":false}}}`)
 	pruefe("neue Agenten-Karte", "k5", true)
 	// Neue Karte vom Menschen mit erfundener Marke → keine.
-	e.ops(t, e.mensch, "anna@firma.de", `{"type":"card.upsert","payload":{"sprintId":"s1","columnId":"col-ready","card":{"id":"k6","title":"Notiz","titelVonAgent":true}}}`)
+	e.ops(t, e.mensch, "anna@firma.example.org", `{"type":"card.upsert","payload":{"sprintId":"s1","columnId":"col-ready","card":{"id":"k6","title":"Notiz","titelVonAgent":true}}}`)
 	pruefe("neue Menschen-Karte", "k6", false)
 }

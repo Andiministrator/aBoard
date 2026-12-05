@@ -66,7 +66,7 @@ func (b *Bus) Emit(ev Event) {
 		// ok
 	case <-time.After(50 * time.Millisecond):
 		// Queue voll, Drop. Loggen aber NICHT crashen.
-		b.logger("notifications: bus full — event dropped: type=%s actor=%s card=%s",
+		b.logger("notifications: bus full — event dropped: type=%q actor=%q card=%q",
 			ev.Type, ev.ActorUserID, ev.CardID)
 	}
 }

@@ -95,10 +95,10 @@ func Restore(ctx context.Context, opts RestoreOptions) error {
 	if err := checkDestination(dbPath, attachDir, opts.Force); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
 		return fmt.Errorf("restore: DB-Verzeichnis anlegen: %w", err)
 	}
-	if err := os.MkdirAll(attachDir, 0o755); err != nil {
+	if err := os.MkdirAll(attachDir, 0o750); err != nil {
 		return fmt.Errorf("restore: Attachments-Verzeichnis anlegen: %w", err)
 	}
 
@@ -378,7 +378,7 @@ func extractEntry(tr *tar.Reader, hdr *tar.Header, dbPath, attachDir string) err
 		// nennt sie — dann ist sie der einzige vollständige Stand.
 		_, statErr := os.Stat(dbPath)
 		neuAngelegt := errors.Is(statErr, os.ErrNotExist)
-		f, err := os.OpenFile(dbPath, os.O_WRONLY|os.O_CREATE, 0o644)
+		f, err := os.OpenFile(dbPath, os.O_WRONLY|os.O_CREATE, 0o640)
 		if err != nil {
 			return fmt.Errorf("öffnen %s: %w", dbPath, err)
 		}
@@ -439,9 +439,9 @@ func extractEntry(tr *tar.Reader, hdr *tar.Header, dbPath, attachDir string) err
 		}
 		dest := filepath.Join(attachDir, filepath.FromSlash(rel))
 		if hdr.Typeflag == tar.TypeDir {
-			return os.MkdirAll(dest, 0o755)
+			return os.MkdirAll(dest, 0o750)
 		}
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dest), 0o750); err != nil {
 			return err
 		}
 		return writeFile(tr, dest, hdr.Size)
@@ -454,7 +454,7 @@ func extractEntry(tr *tar.Reader, hdr *tar.Header, dbPath, attachDir string) err
 
 // writeFile schreibt den aktuellen Tar-Entry-Inhalt in eine Datei.
 func writeFile(tr *tar.Reader, destPath string, _ int64) error {
-	f, err := os.Create(destPath)
+	f, err := os.OpenFile(destPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o640)
 	if err != nil {
 		return fmt.Errorf("erstellen %s: %w", destPath, err)
 	}

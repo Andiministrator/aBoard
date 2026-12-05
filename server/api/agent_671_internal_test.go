@@ -36,7 +36,7 @@ func TestWerkzeugDarf671_GenauDieSpezifikation(t *testing.T) {
 		// Karte #757: neben den Lösch-Paaren.
 		"/werkzeuge/boards/{boardId}/spalten/{spalte}", "/werkzeuge/boards/{boardId}/anhaenge/{anhang}",
 		"/werkzeuge/boards/{boardId}/karten/{karte}/loeschen/x", "/werkzeuge/boards/{boardId}/loeschen")
-	editor := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.de",
+	editor := &AgentPrincipal{Name: "open-webui", BoardID: "b1", Role: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.example.org",
 		Delegiert: true, tokenRolle: storage.AgentRolleEditor}
 	// Karte #755: Werkzeuge, die Open WebUI nicht sieht, prüft dieser Test mit
 	// einem Projekt-Token; dass ein delegierendes sie NICHT darf, prüft die
@@ -49,7 +49,7 @@ func TestWerkzeugDarf671_GenauDieSpezifikation(t *testing.T) {
 	}
 	// Mit Person (Personen-Token): auf_antwort_warten gibt es nur mit Person;
 	// dass ein Projekt-Token ohne Person es nicht darf, prüft die Rollen-Matrix.
-	projekt := &AgentPrincipal{Name: "anna-b1", BoardID: "b1", Role: storage.AgentRolleEditor, tokenRolle: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.de"}
+	projekt := &AgentPrincipal{Name: "anna-b1", BoardID: "b1", Role: storage.AgentRolleEditor, tokenRolle: storage.AgentRolleEditor, OnBehalfOf: "anna@firma.example.org"}
 	ersetzen := strings.NewReplacer("{boardId}", "b1", "{karte}", "1", "{kommentar}", "k-1", "{termin}", "t-1", "{swimlane}", "s1", "{anhang}", "a-1", "{spalte}", "col-ready")
 	for _, pfad := range pfade {
 		for _, m := range []string{"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"} {
@@ -61,7 +61,7 @@ func TestWerkzeugDarf671_GenauDieSpezifikation(t *testing.T) {
 			// Die Board-Liste hat kein Board; dort zählt die Person.
 			p := editor
 			if werkzeugOhneBoard(segs) || werkzeugIstSpezifikation(segs) {
-				p = &AgentPrincipal{Name: "open-webui", OnBehalfOf: "anna@firma.de", Delegiert: true, tokenRolle: storage.AgentRolleEditor}
+				p = &AgentPrincipal{Name: "open-webui", OnBehalfOf: "anna@firma.example.org", Delegiert: true, tokenRolle: storage.AgentRolleEditor}
 			}
 			if _, fuerOWUI := delegiertSpez.Paths[pfad]; !fuerOWUI && pfad != "/openapi.json" && (beschrieben["GET "+pfad] || beschrieben["POST "+pfad]) {
 				p = projekt

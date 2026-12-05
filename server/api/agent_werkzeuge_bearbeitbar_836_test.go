@@ -35,7 +35,7 @@ func TestBearbeitbar836_WerkzeugHinweisJeKopie(t *testing.T) {
 		t.Fatal(err)
 	}
 	x := e.neu
-	s, b := x.rufe(t, x.token, "anna@firma.de", "GET", "/werkzeuge/boards", "")
+	s, b := x.rufe(t, x.token, "anna@firma.example.org", "GET", "/werkzeuge/boards", "")
 	if s != http.StatusOK {
 		t.Fatalf("boards: %d %.300s", s, b)
 	}

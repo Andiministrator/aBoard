@@ -10,12 +10,12 @@ import (
 // Normalisierung trimmt Whitespace und lowercased. Idempotent.
 func TestNormalizeEmail_Idempotent_UndKanonisierung(t *testing.T) {
 	cases := map[string]string{
-		"  Owner@X.de ":      "owner@x.de",
-		"OWNER@X.DE":         "owner@x.de",
-		"owner@x.de":         "owner@x.de",
-		"\tMixed@Case.COM\n": "mixed@case.com",
-		"   ":                "",
-		"":                   "",
+		"  Owner@x.example.org ":     "owner@x.example.org",
+		"OWNER@x.example.org":        "owner@x.example.org",
+		"owner@x.example.org":        "owner@x.example.org",
+		"\tMixed@case.example.com\n": "mixed@case.example.com",
+		"   ":                        "",
+		"":                           "",
 	}
 	for in, want := range cases {
 		got := NormalizeEmail(in)
@@ -30,7 +30,7 @@ func TestNormalizeEmail_Idempotent_UndKanonisierung(t *testing.T) {
 }
 
 // TestAclRepo_F260_CaseInsensitiveLookup — der Kern-Exploit aus F-260:
-// ACL-Eintrag `owner@x.de`, Lookup mit `  Owner@X.de ` MUSS treffen.
+// ACL-Eintrag `owner@x.example.org`, Lookup mit `  Owner@x.example.org ` MUSS treffen.
 func TestAclRepo_F260_CaseInsensitiveLookup(t *testing.T) {
 	ctx := context.Background()
 	db, err := Open(ctx, Config{DBPath: filepath.Join(t.TempDir(), "aboard.db")})
@@ -46,25 +46,25 @@ func TestAclRepo_F260_CaseInsensitiveLookup(t *testing.T) {
 	r := NewAclRepo(db)
 
 	// Schreiben in kanonischer Form.
-	if err := r.Set(ctx, "b1", "owner@x.de", RoleOwner); err != nil {
+	if err := r.Set(ctx, "b1", "owner@x.example.org", RoleOwner); err != nil {
 		t.Fatalf("Set: %v", err)
 	}
 
 	// Lookup mit gemischtem Casing + Whitespace → MUSS treffen (F-260).
-	role, found, err := r.GetRole(ctx, "b1", "  Owner@X.de ")
+	role, found, err := r.GetRole(ctx, "b1", "  Owner@x.example.org ")
 	if err != nil || !found || role != RoleOwner {
-		t.Fatalf("GetRole(' Owner@X.de ') = role=%q found=%v err=%v, erwartet owner/true (F-260 Owner-Lockout)", role, found, err)
+		t.Fatalf("GetRole(' Owner@x.example.org ') = role=%q found=%v err=%v, erwartet owner/true (F-260 Owner-Lockout)", role, found, err)
 	}
 
 	// ListBoardsForUser ebenfalls case-insensitiv.
-	boards, err := r.ListBoardsForUser(ctx, "OWNER@X.DE")
+	boards, err := r.ListBoardsForUser(ctx, "OWNER@x.example.org")
 	if err != nil || len(boards) != 1 || boards[0] != "b1" {
-		t.Fatalf("ListBoardsForUser(OWNER@X.DE) = %v err=%v, erwartet [b1]", boards, err)
+		t.Fatalf("ListBoardsForUser(OWNER@x.example.org) = %v err=%v, erwartet [b1]", boards, err)
 	}
 
 	// Schreibseite: Set mit ungetrimmter/Upper-Email speichert normalisiert
 	// (kein Duplikat-Eintrag, Upsert trifft denselben Key).
-	if err := r.Set(ctx, "b1", "  OWNER@x.de  ", RoleEditor); err != nil {
+	if err := r.Set(ctx, "b1", "  OWNER@x.example.org  ", RoleEditor); err != nil {
 		t.Fatalf("Set ungetrimmt: %v", err)
 	}
 	list, err := r.ListByBoard(ctx, "b1")
@@ -74,16 +74,16 @@ func TestAclRepo_F260_CaseInsensitiveLookup(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatalf("ListByBoard len=%d, erwartet 1 (normalisierter Upsert, kein Duplikat)", len(list))
 	}
-	if list[0].UserEmail != "owner@x.de" || list[0].Role != RoleEditor {
-		t.Fatalf("Eintrag = %+v, erwartet {owner@x.de, editor} (normalisiert gespeichert)", list[0])
+	if list[0].UserEmail != "owner@x.example.org" || list[0].Role != RoleEditor {
+		t.Fatalf("Eintrag = %+v, erwartet {owner@x.example.org, editor} (normalisiert gespeichert)", list[0])
 	}
 
 	// Delete ebenfalls normalisiert.
-	if err := r.Delete(ctx, "b1", "Owner@X.DE"); err != nil {
+	if err := r.Delete(ctx, "b1", "Owner@x.example.org"); err != nil {
 		t.Fatalf("Delete: %v", err)
 	}
-	if _, found, _ := r.GetRole(ctx, "b1", "owner@x.de"); found {
-		t.Fatalf("Eintrag nach Delete(Owner@X.DE) noch da (F-260 Delete-Mismatch)")
+	if _, found, _ := r.GetRole(ctx, "b1", "owner@x.example.org"); found {
+		t.Fatalf("Eintrag nach Delete(Owner@x.example.org) noch da (F-260 Delete-Mismatch)")
 	}
 
 	// Set mit reiner Whitespace-Email → leer → Fehler (keine kaputte Row).
@@ -115,7 +115,7 @@ func TestMigration0004_BackfillNormalisiertBestand(t *testing.T) {
 	// Nicht-normalisierte Bestands-Rows direkt einfügen (Repo würde normalisieren).
 	if _, err := db.ExecContext(ctx,
 		`INSERT INTO acl (board_id, user_email, role, created)
-		 VALUES ('b1', '  Owner@X.de ', 'owner', '2026-01-01')`); err != nil {
+		 VALUES ('b1', '  Owner@x.example.org ', 'owner', '2026-01-01')`); err != nil {
 		t.Fatalf("insert acl: %v", err)
 	}
 	if _, err := db.ExecContext(ctx,
@@ -143,8 +143,8 @@ func TestMigration0004_BackfillNormalisiertBestand(t *testing.T) {
 	if err := db.QueryRowContext(ctx, "SELECT email FROM users WHERE id='u1'").Scan(&userEmail); err != nil {
 		t.Fatalf("scan user: %v", err)
 	}
-	if aclEmail != "owner@x.de" {
-		t.Errorf("acl.user_email nach Backfill = %q, erwartet owner@x.de", aclEmail)
+	if aclEmail != "owner@x.example.org" {
+		t.Errorf("acl.user_email nach Backfill = %q, erwartet owner@x.example.org", aclEmail)
 	}
 	if userEmail != "user@example.com" {
 		t.Errorf("users.email nach Backfill = %q, erwartet user@example.com", userEmail)

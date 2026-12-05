@@ -71,7 +71,7 @@ func safeFilenameComponent(name string) string {
 	if name == "" || name == "." || name == ".." {
 		return "datei"
 	}
-	return name
+	return KuerzeDateiname(name, MaxDateinameBytes) // F-3144
 }
 
 // AttachmentStore speichert Anhänge unter baseDir/<boardId>/<cardId>/<attId>__<filename>.
@@ -115,7 +115,7 @@ func (s *AttachmentStore) Save(boardId, cardId, attId, filename string, r io.Rea
 	// scheitern.
 	filename = safeFilenameComponent(filename)
 	dir := s.cardDir(boardId, cardId)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("attachments.Save mkdir: %w", err)
 	}
 	// F-2081: Belegt ist die id, nicht der Dateiname — ein zweiter Upload mit
@@ -132,7 +132,7 @@ func (s *AttachmentStore) Save(boardId, cardId, attId, filename string, r io.Rea
 	// nur `.teil-…` liegen — der Präfix `<attId>__` bleibt frei, ein erneuter
 	// Upload derselben id geht durch (vorher: dauerhaft 409 wegen Teil-Datei).
 	teil := filepath.Join(dir, teilPraefix+attId+"-"+uuid.NewString())
-	f, err := os.OpenFile(teil, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := os.OpenFile(teil, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
 	if err != nil {
 		return fmt.Errorf("attachments.Save create: %w", err)
 	}
@@ -148,6 +148,30 @@ func (s *AttachmentStore) Save(boardId, cardId, attId, filename string, r io.Rea
 		return fmt.Errorf("attachments.Save copy: %w", err)
 	}
 	return s.uebernehme(dir, attId, teil, path)
+}
+
+// Anzahl liefert die Zahl der Anhänge im Verzeichnis einer Karte (F-3144).
+// Teil-Dateien laufender Uploads (`.teil-…`) zählen nicht mit; ein fehlendes
+// Verzeichnis ergibt 0. Ungültige Pfadbestandteile → ErrUnsafePathComponent.
+func (s *AttachmentStore) Anzahl(boardId, cardId string) (int, error) {
+	if !safePathComponent(boardId) || !safePathComponent(cardId) {
+		return 0, ErrUnsafePathComponent
+	}
+	eintraege, err := os.ReadDir(s.cardDir(boardId, cardId))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0, nil
+		}
+		return 0, fmt.Errorf("attachments.Anzahl readdir: %w", err)
+	}
+	n := 0
+	for _, e := range eintraege {
+		if e.IsDir() || strings.HasPrefix(e.Name(), teilPraefix) || !strings.Contains(e.Name(), "__") {
+			continue
+		}
+		n++
+	}
+	return n, nil
 }
 
 // teilPraefix kennzeichnet Teil-Dateien laufender Uploads. Kein Anhang:
@@ -462,7 +486,7 @@ func (s *AttachmentStore) StageCardAttachments(srcBoardId, dstBoardId, cardId st
 	}
 
 	stageDir := filepath.Join(s.baseDir, transferStagingRoot, uuid.NewString())
-	if err := os.MkdirAll(stageDir, 0o755); err != nil {
+	if err := os.MkdirAll(stageDir, 0o750); err != nil {
 		return nil, fmt.Errorf("attachments.StageCard mkdir: %w", err)
 	}
 
@@ -496,7 +520,7 @@ func (s *AttachmentStore) StageCardAttachments(srcBoardId, dstBoardId, cardId st
 		_ = os.RemoveAll(stageDir)
 		return nil, fmt.Errorf("attachments.StageCard meta marshal: %w", err)
 	}
-	if err := os.WriteFile(metaPath, metaRaw, 0o644); err != nil {
+	if err := os.WriteFile(metaPath, metaRaw, 0o640); err != nil {
 		_ = os.RemoveAll(stageDir)
 		return nil, fmt.Errorf("attachments.StageCard meta schreiben: %w", err)
 	}
@@ -533,7 +557,7 @@ func (st *StagedAttachments) Commit() error {
 		return ErrUnsafePathComponent
 	}
 	dstDir := st.store.cardDir(st.dstBoard, st.cardId)
-	if err := os.MkdirAll(filepath.Dir(dstDir), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(dstDir), 0o750); err != nil {
 		return fmt.Errorf("attachments.Commit mkdir board-dir: %w", err)
 	}
 	// Zweite Kollisionsprüfung: zwischen Stage und Commit lag die DB-Tx, in
@@ -860,7 +884,7 @@ func copyFile(srcPath, dstPath string) error {
 	}
 	defer src.Close()
 
-	dst, err := os.Create(dstPath)
+	dst, err := os.OpenFile(dstPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o640)
 	if err != nil {
 		return err
 	}

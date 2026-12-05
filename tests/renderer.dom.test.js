@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { describeProjektor, IS_PROJECTOR_BUILD, IS_SERVER_BUILD } from './helpers/build-flags.js'
 
-/* ADR-0116: Kompaktierungs-Banner, Activity-Tail- und Chat-Tail-Footer sind
+/* ADR-0116: Kompaktierungs-Banner und Activity-Tail-Footer sind
    IS_PROJECTOR_BUILD-gegatet (renderer.js) und fallen im slim- wie im
    server-frontend-Build per DCE weg. Der Renderer erzeugt dort keinen Footer
    und kein Banner — die Tests prüften sonst gegen `null`. */
@@ -22,12 +22,6 @@ vi.mock('../src/sync.js', () => ({
     listKnownBoards:  vi.fn(async () => []),
     getInboxOpCount:  vi.fn(() => 0),
     requestCompaction: vi.fn(async () => true),
-    /* Karte #290: Chat-Tail-Stubs für renderChatTailFooter — der Mock soll
-       die Listener-Funktion sofort mit Test-Inhalten triggern können. */
-    getChatTail:         vi.fn(() => []),
-    setChatTailListener: vi.fn(() => {}),
-    setChatTailEnabled:  vi.fn(async () => {}),
-    readChatTail:        vi.fn(async () => {}),
   },
 }))
 
@@ -1147,30 +1141,71 @@ describe('Renderer — Archiv-Buttons sind visuell+a11y getrennt (#287/F-325)', 
   })
 })
 
-/* ── Karte #329: Activity-Tail-Tab im Footer (IS_PROJECTOR_BUILD, alle Modi) ─ */
+/* ── Karte #329: Aktivitäts-Verlauf im Footer (IS_PROJECTOR_BUILD, alle Modi) ─
+   Der frühere Chat-Tail-Tab (Karten #290/#325) ist mit Karte #1231 entfernt;
+   der Footer zeigt nur noch den Verlauf. */
 
-describeProjektor('Renderer — Activity-Tail-Tab im Footer (#329)', () => {
+describeProjektor('Renderer — Aktivitäts-Verlauf im Footer (#329)', () => {
   beforeEach(() => {
-    document.getElementById('chat-tail-footer')?.remove()
-    /* activityTailEnabled default true — Tab erscheint in allen Modi */
+    document.getElementById('activity-footer')?.remove()
+    /* activityTailEnabled default true — Footer erscheint in allen Modi */
     Config.set('boardMode', 'solo')
     Config.set('activityTailEnabled', true)
-    Config.set('chatTailEnabled', false)
   })
 
   it('Footer erscheint im Solo-Modus wenn activityTailEnabled=true', () => {
     setupBoardDOM(makeBoard([makeCard()]))
-    expect(document.getElementById('chat-tail-footer')).toBeTruthy()
+    expect(document.getElementById('activity-footer')).toBeTruthy()
   })
 
-  it('Footer bleibt weg wenn beide Tabs deaktiviert sind', () => {
+  it('Footer erscheint auch im claude-code-Modus', () => {
+    Config.set('boardMode', 'claude-code')
+    setupBoardDOM(makeBoard([makeCard()]))
+    expect(document.getElementById('activity-footer')).toBeTruthy()
+  })
+
+  it('Footer bleibt weg wenn activityTailEnabled=false', () => {
     Config.set('activityTailEnabled', false)
-    Config.set('chatTailEnabled', false)
+    setupBoardDOM(makeBoard([makeCard()]))
+    expect(document.getElementById('activity-footer')).toBeFalsy()
+  })
+
+  it('Ausschalten nach dem Rendern entfernt den Footer beim nächsten Render', () => {
+    const board = makeBoard([makeCard()])
+    setupBoardDOM(board)
+    expect(document.getElementById('activity-footer')).toBeTruthy()
+    Config.set('activityTailEnabled', false)
+    Renderer.renderBoard({ board })
+    expect(document.getElementById('activity-footer')).toBeFalsy()
+  })
+
+  it('#1231: kein Chat-Tab und kein Chat-Tail-Footer mehr', () => {
+    Config.set('boardMode', 'claude-code')
     setupBoardDOM(makeBoard([makeCard()]))
     expect(document.getElementById('chat-tail-footer')).toBeFalsy()
+    expect(document.querySelector('[data-tab="chat"]')).toBeFalsy()
   })
 
-  it('Activity-Tab zeigt Einträge sortiert nach ts absteigend (jüngster zuerst)', () => {
+  it('Default zugeklappt; Klick auf Head klappt auf und setzt aria-expanded (F-337)', () => {
+    setupBoardDOM(makeBoard([makeCard()]))
+    const footer = document.getElementById('activity-footer')
+    const head = footer.querySelector('.activity-footer__head')
+    expect(footer.classList.contains('activity-footer--open')).toBe(false)
+    expect(head.getAttribute('aria-expanded')).toBe('false')
+    head.click()
+    expect(footer.classList.contains('activity-footer--open')).toBe(true)
+    expect(head.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('Enter auf dem Head klappt den Footer per Tastatur auf (F-337)', () => {
+    setupBoardDOM(makeBoard([makeCard()]))
+    const footer = document.getElementById('activity-footer')
+    const head = footer.querySelector('.activity-footer__head')
+    head.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(footer.classList.contains('activity-footer--open')).toBe(true)
+  })
+
+  it('Verlauf zeigt Einträge sortiert nach ts absteigend (jüngster zuerst)', () => {
     const card = makeCard({
       activity: [
         { id: '1', author: 'A', action: 'owner-changed', from: '', to: 'X',
@@ -1182,21 +1217,21 @@ describeProjektor('Renderer — Activity-Tail-Tab im Footer (#329)', () => {
       ],
     })
     setupBoardDOM(makeBoard([card]))
-    const footer = document.getElementById('chat-tail-footer')
-    footer.querySelector('.chat-tail-footer__head').click() /* aufklappen */
-    const entries = footer.querySelectorAll('.chat-tail-footer__act-entry')
+    const footer = document.getElementById('activity-footer')
+    footer.querySelector('.activity-footer__head').click() /* aufklappen */
+    const entries = footer.querySelectorAll('.activity-footer__act-entry')
     expect(entries).toHaveLength(3)
     expect(entries[0].textContent).toContain('B')
     expect(entries[1].textContent).toContain('C')
     expect(entries[2].textContent).toContain('A')
   })
 
-  it('Activity-Tab: Leeres Board → Empty-State', () => {
+  it('Verlauf: Leeres Board → Empty-State', () => {
     setupBoardDOM(makeBoard([]))
-    const footer = document.getElementById('chat-tail-footer')
-    footer.querySelector('.chat-tail-footer__head').click()
-    expect(footer.querySelector('.chat-tail-footer__empty')).toBeTruthy()
-    expect(footer.querySelectorAll('.chat-tail-footer__act-entry')).toHaveLength(0)
+    const footer = document.getElementById('activity-footer')
+    footer.querySelector('.activity-footer__head').click()
+    expect(footer.querySelector('.activity-footer__empty')).toBeTruthy()
+    expect(footer.querySelectorAll('.activity-footer__act-entry')).toHaveLength(0)
   })
 
   it('Activity-Aggregat ist board-weit (Karten in verschiedenen Sprints)', () => {
@@ -1216,163 +1251,10 @@ describeProjektor('Renderer — Activity-Tail-Tab im Footer (#329)', () => {
       ],
     }
     setupBoardDOM(board)
-    const footer = document.getElementById('chat-tail-footer')
-    footer.querySelector('.chat-tail-footer__head').click()
-    const entries = footer.querySelectorAll('.chat-tail-footer__act-entry')
+    const footer = document.getElementById('activity-footer')
+    footer.querySelector('.activity-footer__head').click()
+    const entries = footer.querySelectorAll('.activity-footer__act-entry')
     expect(entries).toHaveLength(2)
-  })
-})
-
-// ─────────────────────────────────────────────────────────────────────────
-// Chat-Tail-Footer (Karte #290 + #329) — Tab-System + claude-code-only
-// ─────────────────────────────────────────────────────────────────────────
-
-/* Karte #290: Im Server-Build (vitest.config.server.js) ist boardMode
-   compile-time auf 'server' fixiert (Config.set('boardMode', ...) ist no-op).
-   Die Chat-Tail-Sektion ist per Definition nur in 'claude-code' relevant —
-   diese Tests laufen daher nur im Standalone-Vitest-Kontext. */
-const isServerBuildCtx = (typeof __SERVER_BUILD__ !== 'undefined') && (__SERVER_BUILD__ === true || __SERVER_BUILD__ === 'true')
-
-describe.skipIf(isServerBuildCtx || !IS_PROJECTOR_BUILD)('Renderer — Chat-Tail-Footer (#290)', () => {
-  beforeEach(() => {
-    /* Footer-Reste aus vorherigen Tests aufräumen (renderChatTailFooter
-       benutzt fixiertes id="chat-tail-footer", das beforeEach-DOM-Reset
-       deckt das ab, aber explizit ist sicherer). */
-    document.getElementById('chat-tail-footer')?.remove()
-    /* Default-Modus + beide Features aus, damit keine Tab-Überlagerung entsteht */
-    Config.set('boardMode', 'solo')
-    Config.set('chatTailEnabled', false)
-    Config.set('activityTailEnabled', false)
-  })
-
-  afterEach(() => {
-    /* F-923/Karte #489: GELECKTER ZUSTAND — `_chatTailListenerBound` (Modul-
-       Zustand in src/renderer.js) bleibt `true` stehen, wenn ein Test mit
-       chatEnabled=true (boardMode 'claude-code' + chatTailEnabled=true)
-       endet, ohne wieder abzuschalten — jeder Test hier ausser dem
-       Off-Path-Tests am Anfang tut genau das ("claude-code + chatTailEnabled
-       an, …", "Klick auf Head …", "F-330 …"). Das obige `beforeEach` setzt
-       nur die Config-Werte zurück, nicht den Bind-Zustand selbst — der
-       ändert sich nur, wenn tatsächlich gerendert wird. `renderChatTailFooter`
-       bindet den Sync-Listener aber nur EINMAL, solange
-       `_chatTailListenerBound` true ist (Zeile ~2298 in src/renderer.js) —
-       jeder weitere `Sync.setChatTailListener`-Aufruf wird dann übersprungen.
-       Symptom, das das ursprünglich mit einem Reihenfolge-Kommentar
-       ("MUSS vor allen anderen … laufen") statt einem Fix umschifft wurde:
-       Der Test "Listener-Update mit Einträgen …" registriert seinen Mock
-       über `mockImplementation`, bekommt aber nie einen Aufruf, wenn der
-       Listener von einem VORGÄNGER-Test unter Shuffle schon gebunden ist —
-       `captured` bleibt `null` statt einer Funktion.
-       Reset: über denselben Aus-Pfad, den der F-330-Test bereits als
-       korrekt verifiziert (chatEnabled=false + Render löst
-       `Sync.setChatTailListener(null)` aus und setzt
-       `_chatTailListenerBound` zurück auf false) — synchron, kein await
-       nötig. */
-    Config.set('boardMode', 'solo')
-    Config.set('chatTailEnabled', false)
-    setupBoardDOM(makeBoard([makeCard()]))
-  })
-
-  it('Solo-Modus, nur chatTailEnabled=true → Chat-Tab sichtbar (aber activityTail aus)', () => {
-    Config.set('boardMode', 'solo')
-    Config.set('chatTailEnabled', true)
-    /* chatTail ist claude-code-only → Footer bleibt weg wenn nur chatTail an */
-    setupBoardDOM(makeBoard([makeCard()]))
-    expect(document.getElementById('chat-tail-footer')).toBeFalsy()
-  })
-
-  it('claude-code-Modus + beide Features aus → Footer wird NICHT gerendert', () => {
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', false)
-    Config.set('activityTailEnabled', false)
-    setupBoardDOM(makeBoard([makeCard()]))
-    expect(document.getElementById('chat-tail-footer')).toBeFalsy()
-  })
-
-  /* Der Renderer bindet den Sync-Listener nur einmal pro Modul-Singleton.
-     Früher musste dieser Test deshalb vor allen anderen claude-code+enabled-
-     Tests stehen; seit F-923 (3fb40da) setzt das afterEach den Bind-Zustand
-     zurück, die Reihenfolge ist frei.
-     activityTailEnabled=false damit _footerActiveTab='chat' erzwungen wird. */
-  it('Listener-Update mit Einträgen → Body listet sie + latest-Span zeigt jüngste Zeile', () => {
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', true)
-    Config.set('activityTailEnabled', false)
-    let captured = null
-    Sync.setChatTailListener.mockImplementation(fn => { captured = fn })
-    setupBoardDOM(makeBoard([makeCard()]))
-    expect(captured).toBeTypeOf('function')
-    captured([
-      { ts: '2026-05-20T10:00:00Z', kind: 'user',      snippet: 'erster prompt' },
-      { ts: '2026-05-20T10:00:05Z', kind: 'assistant', snippet: 'erste antwort' },
-    ])
-    const footer = document.getElementById('chat-tail-footer')
-    expect(footer.querySelectorAll('.chat-tail-footer__entry')).toHaveLength(2)
-    expect(footer.querySelector('.chat-tail-footer__latest').textContent).toContain('erste antwort')
-    /* Modul-Singleton-State zurücksetzen, damit folgende Tests neutral starten. */
-    captured([])
-  })
-
-  it('claude-code + chatTailEnabled an, activityTail aus → Footer rendert mit Empty-State (Chat-Tab aktiv)', () => {
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', true)
-    Config.set('activityTailEnabled', false)
-    setupBoardDOM(makeBoard([makeCard()]))
-    const footer = document.getElementById('chat-tail-footer')
-    expect(footer).toBeTruthy()
-    expect(footer.querySelector('.chat-tail-footer__empty')).toBeTruthy()
-    /* Default zugeklappt — latest-Span sichtbar, body display:none via CSS */
-    expect(footer.classList.contains('chat-tail-footer--open')).toBe(false)
-  })
-
-  it('Klick auf Head klappt Footer auf', () => {
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', true)
-    Config.set('activityTailEnabled', false)
-    setupBoardDOM(makeBoard([makeCard()]))
-    const footer = document.getElementById('chat-tail-footer')
-    footer.querySelector('.chat-tail-footer__head').click()
-    expect(footer.classList.contains('chat-tail-footer--open')).toBe(true)
-  })
-
-  it('Wechsel claude-code → solo entfernt den Footer wenn activityTail ebenfalls aus', () => {
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', true)
-    Config.set('activityTailEnabled', false)
-    const board = makeBoard([makeCard()])
-    setupBoardDOM(board)
-    expect(document.getElementById('chat-tail-footer')).toBeTruthy()
-    Config.set('boardMode', 'solo')
-    Renderer.renderBoard({ board })
-    /* Beide Tabs aus → Footer entfernt */
-    expect(document.getElementById('chat-tail-footer')).toBeFalsy()
-  })
-
-  it('F-330: Sync-Listener wird beim Wegfallen von chatEnabled gelöst (null) und bei erneutem Einschalten wieder gebunden', () => {
-    /* Reihenfolge bewusst: dieser Test schaltet chatEnabled selbst zweimal
-       um (an → aus → an) und prüft NUR die relativen Aufrufe innerhalb der
-       eigenen drei setupBoardDOM-Aufrufe — unabhängig davon, ob vorherige
-       Tests im Datei-Lauf den Listener schon gebunden hatten. */
-    Config.set('boardMode', 'claude-code')
-    Config.set('chatTailEnabled', true)
-    Config.set('activityTailEnabled', false)
-    setupBoardDOM(makeBoard([makeCard()]))
-    const callsAfterBind = Sync.setChatTailListener.mock.calls.length
-    expect(callsAfterBind).toBeGreaterThan(0)
-    expect(Sync.setChatTailListener.mock.calls.at(-1)[0]).toBeTypeOf('function')
-
-    // Wechsel weg (Mode-Wechsel) → MUSS den Listener explizit lösen (null),
-    // nicht stillschweigend gebunden lassen (das war die F-330-Lücke).
-    Config.set('boardMode', 'solo')
-    setupBoardDOM(makeBoard([makeCard()]))
-    expect(Sync.setChatTailListener.mock.calls.length).toBe(callsAfterBind + 1)
-    expect(Sync.setChatTailListener.mock.calls.at(-1)[0]).toBe(null)
-
-    // Wieder aktivieren → MUSS erneut binden (kein Once-Only-Skip mehr).
-    Config.set('boardMode', 'claude-code')
-    setupBoardDOM(makeBoard([makeCard()]))
-    expect(Sync.setChatTailListener.mock.calls.length).toBe(callsAfterBind + 2)
-    expect(Sync.setChatTailListener.mock.calls.at(-1)[0]).toBeTypeOf('function')
   })
 })
 

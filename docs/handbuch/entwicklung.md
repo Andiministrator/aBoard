@@ -51,14 +51,14 @@ aBoard wird aus **einer** Quelle in mehrere Fassungen gebaut. Zwei Konstanten, d
 | Build-Konfiguration | Ergebnis | `__SERVER_BUILD__` | `__PROJECTOR_BUILD__` | Größenlimit |
 |---|---|---|---|---|
 | `vite.config.js` | `aboard.html` | `false` | `true` | keins |
-| `vite.config.template.js` | `aboard.template.html` | `false` | `false` | < 360000 Byte |
+| `vite.config.template.js` | `aboard.template.html` | `false` | `false` | < 370000 Byte |
 | `vite.config.server.js` | `server/web/dist/` | `true` | `false` | keins |
 
 Gemeinsame Teile stehen in `vite.config.base.js`.
 
 ⚠️ **Nicht jeder Pfad gehört hinter `__PROJECTOR_BUILD__`.** Der reine Dateizugriff (Ordner wählen, lesen, schreiben, regelmäßig nachladen) ist in jedem Build vorhanden. Nur was wirklich die Op-Inbox braucht, gehört hinter das Flag.
 
-**Größenlimit:** `aboard.template.html` muss kleiner als 360000 Byte (dezimal) sein. Die Grenze ist eine Zielvorgabe gegen unbemerktes Wachstum, typischerweise Server- oder Projektor-Code, der versehentlich in die Einzeldatei rutscht; in diesem Repository prüft sie kein Skript, also selbst messen. Messen: `wc -c aboard.template.html`.
+**Größenlimit:** `aboard.template.html` muss kleiner als 370000 Byte (dezimal) sein. Die Grenze ist eine Zielvorgabe gegen unbemerktes Wachstum, typischerweise Server- oder Projektor-Code, der versehentlich in die Einzeldatei rutscht; in diesem Repository prüft sie kein Skript, also selbst messen. Messen: `wc -c aboard.template.html`.
 
 ## Tests
 

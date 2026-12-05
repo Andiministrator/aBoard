@@ -26,6 +26,10 @@ const USER_COLOR_PALETTE = [
   '#dc2626', '#9333ea', '#db2777', '#64748b',
 ];
 
+/* F-3139: Identitätsfarbe nur als #rgb/#rrggbb — alles andere (url(...), var() …)
+   wäre eine CSS-Senke (Zählpixel). */
+export const sichereFarbe = (c) => (typeof c === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : '#7c3aed');
+
 /** djb2-Hash — stabil über Sessions. */
 export function hashString(s) {
   let h = 5381;
@@ -213,7 +217,7 @@ export function buildAvatar(identity, size = 'sm', options = {}) {
   root.title = identity.label || '';
   root.style.width  = `${px}px`;
   root.style.height = `${px}px`;
-  root.style.background = identity.color || '#7c3aed';
+  root.style.background = sichereFarbe(identity.color);
   root.dataset.identityKind = identity.kind || '';
 
   const { board, trackUrl } = options || {};
@@ -242,9 +246,9 @@ export function buildAvatar(identity, size = 'sm', options = {}) {
   const glyph = document.createElement('span');
   glyph.className = 'identity-avatar-glyph';
   glyph.textContent = identity.icon || initialOf(identity.label);
-  glyph.style.color = getContrastColor(identity.color || '#7c3aed');
+  glyph.style.color = getContrastColor(sichereFarbe(identity.color));
   glyph.style.fontSize = `${Math.max(10, Math.floor(px * 0.55))}px`;
   glyph.setAttribute('aria-hidden', 'true');
-  root.appendChild(glyph);
+  root.append(glyph);
   return root;
 }

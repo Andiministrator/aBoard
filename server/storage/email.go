@@ -11,8 +11,8 @@ import "strings"
 //
 // Warum ToLower (und bewusst KEINE Unicode-NFC-Normalisierung):
 //   - Das real-world-Problem ist Casing-/Whitespace-Varianz zwischen dem IdP
-//     (Authelia/OIDC liefert z. B. `Owner@X.de`) und dem ACL-Eintrag
-//     (`owner@x.de`). ToLower + TrimSpace deckt diesen Fall vollständig ab.
+//     (Authelia/OIDC liefert z. B. `Owner@x.example.org`) und dem ACL-Eintrag
+//     (`owner@x.example.org`). ToLower + TrimSpace deckt diesen Fall vollständig ab.
 //   - Vollwertige Unicode-NFC-Normalisierung würde `golang.org/x/text`
 //     (unicode/norm) als neue externe Laufzeit-Abhängigkeit erfordern. Das
 //     Projekt-Prinzip ist minimale Dependencies (server/go.mod hält nur uuid +

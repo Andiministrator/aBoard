@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -32,6 +34,67 @@ type AttachmentsAPI struct {
 	// F-3019/F-3020 (#1143): Kartenlage für den nachgeholten Purge
 	// (`?nurVerwaist=1`). nil → ein solcher Purge wird abgelehnt (409).
 	kartenLage KartenLage
+	// F-3144: Mengengrenzen. uploadLimiter zählt Uploads je Board und Stunde
+	// (nil = aus); maxJeKarte begrenzt die Anhänge einer Karte (0 = aus).
+	uploadLimiter *rateLimiter
+	uploadMax     int
+	maxJeKarte    int
+	// F-3184: Bytes je Board und Stunde (nil = aus); uploadMB für die Meldung.
+	uploadVolumen *uploadVolumen
+	uploadMB      int
+}
+
+// Vorgaben der Upload-Mengengrenzen (F-3144). Absichtlich großzügig: ein
+// Team lädt in Stößen Dutzende Bilder hoch, aber nicht tausend je Stunde.
+const (
+	DefaultUploadsProBoardUndStunde = 600
+	DefaultAnhaengeJeKarte          = 100
+	// F-3184: 2 GB je Board und Stunde — rund 40 Dateien in voller Größe
+	// (50 MB), weit über dem Alltag eines Teams, aber nicht mehr 30 GB.
+	DefaultUploadMBProBoardUndStunde = 2048
+)
+
+// Kennungen (Feld `kind`) in Fehlerantworten des Uploads (F-3182, F-3184).
+// Der Browser wählt seine Meldung danach, nicht nach dem Status allein: 422
+// hat an diesem Endpunkt mehr als eine Quelle (Karte voll, Spiegel-Sperre).
+const (
+	UploadKindKarteVoll      = "card-full"
+	UploadKindKarteUnbekannt = "card-unknown"
+	UploadKindVolumen        = "upload-volume"
+)
+
+// writeUploadFehler schreibt eine Fehlerantwort mit Kennung:
+// {"error": msg, "kind": kind}.
+func writeUploadFehler(w http.ResponseWriter, status int, kind, msg string) {
+	writeJSON(w, status, map[string]string{"error": msg, "kind": kind})
+}
+
+// WithUploadVolumen setzt die Bytes-Grenze je Board und Stunde in MB
+// (F-3184). 0 oder negativ schaltet sie aus.
+func (a *AttachmentsAPI) WithUploadVolumen(mbProBoardUndStunde int) *AttachmentsAPI {
+	a.uploadVolumen, a.uploadMB = nil, 0
+	if mbProBoardUndStunde > 0 {
+		a.uploadVolumen = newUploadVolumen(int64(mbProBoardUndStunde)*1024*1024, time.Hour)
+		a.uploadMB = mbProBoardUndStunde
+	}
+	return a
+}
+
+// WithUploadGrenzen setzt die Mengengrenzen (F-3144): proBoardUndStunde
+// Uploads je Board und Stunde, jeKarte Anhänge je Karte. 0 oder negativ
+// schaltet die jeweilige Grenze aus. Board-weite Anhänge (Hintergrund,
+// Avatare) fallen nur unter die Stundengrenze, nicht unter die je Karte.
+func (a *AttachmentsAPI) WithUploadGrenzen(proBoardUndStunde, jeKarte int) *AttachmentsAPI {
+	a.uploadLimiter, a.uploadMax = nil, 0
+	if proBoardUndStunde > 0 {
+		a.uploadLimiter = newRateLimiter(proBoardUndStunde, time.Hour)
+		a.uploadMax = proBoardUndStunde
+	}
+	if jeKarte < 0 {
+		jeKarte = 0
+	}
+	a.maxJeKarte = jeKarte
+	return a
 }
 
 // WithKartenLage hängt die Prüfung an, ob eine Karte im gespeicherten Stand
@@ -60,7 +123,33 @@ func NewAttachmentsAPI(store *storage.AttachmentStore, maxSize int64) *Attachmen
 	if maxSize <= 0 {
 		maxSize = defaultMaxAttachmentBytes
 	}
-	return &AttachmentsAPI{store: store, maxSize: maxSize}
+	return (&AttachmentsAPI{store: store, maxSize: maxSize}).
+		WithUploadGrenzen(DefaultUploadsProBoardUndStunde, DefaultAnhaengeJeKarte).
+		WithUploadVolumen(DefaultUploadMBProBoardUndStunde)
+}
+
+// Umgebungsvariablen der Upload-Mengengrenzen (F-3144).
+const (
+	UploadsProStundeEnvVar = "ABOARD_ATTACHMENT_UPLOADS_PER_HOUR"
+	AnhaengeJeKarteEnvVar  = "ABOARD_ATTACHMENT_MAX_PER_CARD"
+	// F-3184: Megabyte je Board und Stunde.
+	UploadMBProStundeEnvVar = "ABOARD_ATTACHMENT_MB_PER_HOUR"
+)
+
+// ParseUploadGrenze liest eine der beiden Variablen: leer → Vorgabe, `0` →
+// Grenze aus, sonst eine ganze Zahl 1 bis 1000000. Alles andere ist ein
+// Fehler (der Start hält an): Ein Tippfehler soll eine Sicherheitsgrenze nicht
+// still auf einen anderen Wert setzen.
+func ParseUploadGrenze(name, wert string, vorgabe int) (int, error) {
+	wert = strings.TrimSpace(wert)
+	if wert == "" {
+		return vorgabe, nil
+	}
+	n, err := strconv.Atoi(wert)
+	if err != nil || n < 0 || n > 1000000 {
+		return 0, fmt.Errorf("%s: %q ist ungültig (erwartet: ganze Zahl 0 bis 1000000; 0 schaltet die Grenze aus)", name, wert)
+	}
+	return n, nil
 }
 
 // WithBroker hängt einen EventBroker an die AttachmentsAPI (F-235). Optional.
@@ -206,6 +295,73 @@ func (a *AttachmentsAPI) uploadNach(w http.ResponseWriter, r *http.Request, card
 		return
 	}
 
+	// F-3144: Mengengrenzen vor dem Lesen des Bodys — ein abgewiesener Upload
+	// soll weder Speicher noch Platte kosten. Die Stundengrenze zählt jeden
+	// Versuch (auch spätere Ablehnungen), sonst ließe sich mit absichtlich
+	// fehlerhaften Uploads Last erzeugen, ohne dass der Zähler läuft.
+	if a.uploadLimiter != nil {
+		if ok, warten := a.uploadLimiter.allowOderWartezeit(boardId); !ok {
+			sek := int(math.Ceil(warten.Seconds()))
+			if sek < 1 {
+				sek = 1
+			}
+			w.Header().Set("Retry-After", strconv.Itoa(sek))
+			writeError(w, http.StatusTooManyRequests,
+				fmt.Sprintf("upload limit of %d files per hour for this board reached; try again in %d s", a.uploadMax, sek))
+			return
+		}
+	}
+	// F-3184: Bytes je Board und Stunde. Geprüft wird, ob das Fenster schon
+	// voll ist; gebucht wird nach dem Speichern (upload_volumen.go).
+	if a.uploadVolumen != nil {
+		if ok, warten := a.uploadVolumen.vorab(boardId); !ok {
+			sek := int(math.Ceil(warten.Seconds()))
+			if sek < 1 {
+				sek = 1
+			}
+			w.Header().Set("Retry-After", strconv.Itoa(sek))
+			writeUploadFehler(w, http.StatusTooManyRequests, UploadKindVolumen,
+				fmt.Sprintf("upload limit of %d MB per hour for this board reached; try again in %d s", a.uploadMB, sek))
+			return
+		}
+	}
+	// F-3184: Die Grenze je Karte zählt je Kartenverzeichnis. Ohne diese
+	// Prüfung ließe sie sich mit erfundenen Karten-ids umgehen (jede neue id
+	// ein neues, leeres Verzeichnis). Deshalb nur auf Karten, die im
+	// gespeicherten Board-Stand stehen. Der Browser speichert eine neue Karte
+	// mit kurzer Verzögerung; ein Upload davor bekommt 404 mit Kennung und
+	// eine Meldung „kurz warten“.
+	if a.kartenLage != nil && cardId != boardAttachmentCardID {
+		da, err := a.kartenLage.KarteBesteht(r.Context(), boardId, cardId)
+		if errors.Is(err, storage.ErrBoardNotFound) {
+			writeError(w, http.StatusNotFound, "board not found")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "card check failed, retry", err)
+			return
+		}
+		if !da {
+			writeUploadFehler(w, http.StatusNotFound, UploadKindKarteUnbekannt,
+				"card not found in the saved board state; save the card first")
+			return
+		}
+	}
+	if a.maxJeKarte > 0 && cardId != boardAttachmentCardID {
+		n, err := a.store.Anzahl(boardId, cardId)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "attachment count failed", err)
+			return
+		}
+		if n >= a.maxJeKarte {
+			// 422, nicht 409 (dort: „attachmentId already exists“) und nicht 413 (dort: Datei zu groß).
+			// F-3182: mit Kennung — 422 kommt hier auch von der Spiegel-Sperre.
+			writeUploadFehler(w, http.StatusUnprocessableEntity, UploadKindKarteVoll,
+				fmt.Sprintf("card is full: at most %d attachments per card", a.maxJeKarte))
+			return
+		}
+	}
+
 	// Attachment-eigenes Größenlimit — höher als MaxBodyBytes der JSON-API.
 	r.Body = http.MaxBytesReader(w, r.Body, a.maxSize+10*1024)
 	if err := r.ParseMultipartForm(4 * 1024 * 1024); err != nil {
@@ -254,6 +410,9 @@ func (a *AttachmentsAPI) uploadNach(w http.ResponseWriter, r *http.Request, card
 		}
 		writeError(w, http.StatusInternalServerError, "save failed", err)
 		return
+	}
+	if a.uploadVolumen != nil {
+		a.uploadVolumen.buche(boardId, header.Size)
 	}
 
 	writeJSON(w, http.StatusCreated, attachmentResponse{
@@ -533,7 +692,9 @@ func attachmentSafeFilename(name string) string {
 	if name == "" {
 		return "datei"
 	}
-	return name
+	// F-3144: höchstens 200 Byte an einer UTF-8-Zeichengrenze (sonst 500 beim
+	// Anlegen der Datei, wenn der Name über 255 Byte liegt).
+	return storage.KuerzeDateiname(name, storage.MaxDateinameBytes)
 }
 
 // isMaxBytesError prüft ob ein http.MaxBytesError vorliegt.

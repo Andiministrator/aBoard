@@ -40,13 +40,13 @@ function clickHit(hitEl) {
 describeServer('LLMPii.openPreviewModal — Highlight-Render (Pfad 1)', () => {
   it('rendert für jeden Fund einen .pii-hit-Span mit dem Fund-Text', async () => {
     const p = LLMPii.openPreviewModal({
-      systemPrompt: 'Kontakt sys@firma.de',
-      userPrompt: 'Antwort an user@karte.de senden.',
+      systemPrompt: 'Kontakt sys@firma.example.org',
+      userPrompt: 'Antwort an user@karte.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     const hits = [...modal.querySelectorAll('#pii-preview .pii-hit')];
     expect(hits).toHaveLength(2);
-    expect(hits.map((h) => h.textContent)).toEqual(['sys@firma.de', 'user@karte.de']);
+    expect(hits.map((h) => h.textContent)).toEqual(['sys@firma.example.org', 'user@karte.example.org']);
     /* Default-Aktion ist 'redact' (DEFAULT_ACTION) — muss sich auch optisch
        als Highlight-Klasse zeigen, nicht nur im internen State. */
     for (const h of hits) expect(h.className).toContain('pii-hit-redact');
@@ -56,15 +56,15 @@ describeServer('LLMPii.openPreviewModal — Highlight-Render (Pfad 1)', () => {
 
   it('trennt System- und User-Funde per <hr> im Preview (Scope-Reihenfolge)', async () => {
     const p = LLMPii.openPreviewModal({
-      systemPrompt: 'Kontakt sys@firma.de',
-      userPrompt: 'Antwort an user@karte.de senden.',
+      systemPrompt: 'Kontakt sys@firma.example.org',
+      userPrompt: 'Antwort an user@karte.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     const preview = modal.querySelector('#pii-preview');
     const nodes = [...preview.childNodes];
     const hrIdx = nodes.indexOf(preview.querySelector('hr'));
-    const sysHit = [...preview.querySelectorAll('.pii-hit')].find((h) => h.textContent === 'sys@firma.de');
-    const usrHit = [...preview.querySelectorAll('.pii-hit')].find((h) => h.textContent === 'user@karte.de');
+    const sysHit = [...preview.querySelectorAll('.pii-hit')].find((h) => h.textContent === 'sys@firma.example.org');
+    const usrHit = [...preview.querySelectorAll('.pii-hit')].find((h) => h.textContent === 'user@karte.example.org');
     expect(nodes.indexOf(sysHit)).toBeLessThan(hrIdx);
     expect(nodes.indexOf(usrHit)).toBeGreaterThan(hrIdx);
     clickCancel(modal);
@@ -78,7 +78,7 @@ describeServer('LLMPii.openPreviewModal — Klick-Action-Cycling (Pfad 2)', () =
   it('Klick auf einen Treffer zyklt redact → placeholder → keep → redact', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Kontakt user@karte.de bitte.',
+      userPrompt: 'Kontakt user@karte.example.org bitte.',
     });
     const modal = document.querySelector('.pii-modal');
     const hit = () => modal.querySelector('#pii-preview .pii-hit');
@@ -98,7 +98,7 @@ describeServer('LLMPii.openPreviewModal — Klick-Action-Cycling (Pfad 2)', () =
   it('der Aktions-Button in der Fund-Liste synchronisiert sich mit dem Klick-Zyklus', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Kontakt user@karte.de bitte.',
+      userPrompt: 'Kontakt user@karte.example.org bitte.',
     });
     const modal = document.querySelector('.pii-modal');
     const btn = (label) => [...modal.querySelectorAll('.pii-act button')].find((b) => b.textContent === label);
@@ -116,7 +116,7 @@ describeServer('LLMPii.openPreviewModal — Klick-Action-Cycling (Pfad 2)', () =
 /* ── Pfad 3: Bulk-Buttons ────────────────────────────────────────────── */
 
 describeServer('LLMPii.openPreviewModal — Bulk-Buttons (Pfad 3)', () => {
-  const text = 'a@b.de, c@d.de und e@f.de';
+  const text = 'a@b.example.org, c@d.example.org und e@f.example.org';
 
   it('"Alle behalten" wirkt auf ALLE Funde, nicht nur den ersten', async () => {
     const p = LLMPii.openPreviewModal({ systemPrompt: '', userPrompt: text });
@@ -150,7 +150,7 @@ describeServer('LLMPii.openPreviewModal — Bulk-Buttons (Pfad 3)', () => {
 /* ── Pfad 4: Token-Update ────────────────────────────────────────────── */
 
 describeServer('LLMPii.openPreviewModal — Token-Update (Pfad 4)', () => {
-  const userPrompt = 'Kontakt a@b.de bitte.';
+  const userPrompt = 'Kontakt a@b.example.org bitte.';
   /* Deterministischer Zähler statt _defaultEstimate (chars/4, ceil) — macht
      die erwarteten Werte im Test exakt nachrechenbar. */
   const estimateTokens = (s) => (s || '').length;
@@ -159,7 +159,7 @@ describeServer('LLMPii.openPreviewModal — Token-Update (Pfad 4)', () => {
     const p = LLMPii.openPreviewModal({ systemPrompt: '', userPrompt, estimateTokens });
     const modal = document.querySelector('.pii-modal');
     const before = estimateTokens('\n' + userPrompt);
-    const after = estimateTokens('\n' + userPrompt.replace('a@b.de', '<REDACTED>'));
+    const after = estimateTokens('\n' + userPrompt.replace('a@b.example.org', '<REDACTED>'));
     const delta = after - before;
     expect(modal.querySelector('#pii-tokens').textContent).toBe(
       `Token-Schätzung: vorher ${before} → nachher ${after} (${delta >= 0 ? '+' : ''}${delta})`,
@@ -191,7 +191,7 @@ describeServer('LLMPii.openPreviewModal — _finish-Pfad (Pfad 5)', () => {
        eine Gegenprobe, die apply() beim Send abklemmt, würde das nicht
        auffangen. '[E-Mail #1]' unterscheidet sich sowohl vom Rohtext als
        auch vom Default ('redact' → '<REDACTED>'). */
-    const userPrompt = 'Kontakt a@b.de bitte.';
+    const userPrompt = 'Kontakt a@b.example.org bitte.';
     const p = LLMPii.openPreviewModal({ systemPrompt: '', userPrompt });
     const modal = document.querySelector('.pii-modal');
     clickHit(modal.querySelector('#pii-preview .pii-hit')); /* redact -> placeholder */
@@ -207,8 +207,8 @@ describeServer('LLMPii.openPreviewModal — _finish-Pfad (Pfad 5)', () => {
        Rohtext bei Cancel wird also nie versendet. Dieser Test hält trotzdem
        fest, WAS _doFinish bei 'cancel' tatsächlich liefert: keine apply()
        -Anwendung (siehe llm-pii.js:669-673), anders als beim Send-Zweig. */
-    const userPrompt = 'Kontakt a@b.de bitte.';
-    const systemPrompt = 'Sys sys@firma.de';
+    const userPrompt = 'Kontakt a@b.example.org bitte.';
+    const systemPrompt = 'Sys sys@firma.example.org';
     const p = LLMPii.openPreviewModal({ systemPrompt, userPrompt });
     const modal = document.querySelector('.pii-modal');
     clickCancel(modal);
@@ -226,8 +226,8 @@ describeServer('LLMPii.openPreviewModal — _finish-Pfad (Pfad 5)', () => {
        Stand sein. */
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Mail an a@b.de senden.',
-      getFreshUserPrompt: () => 'Mail an c@d.de senden.',
+      userPrompt: 'Mail an a@b.example.org senden.',
+      getFreshUserPrompt: () => 'Mail an c@d.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     clickSend(modal);
@@ -237,7 +237,7 @@ describeServer('LLMPii.openPreviewModal — _finish-Pfad (Pfad 5)', () => {
     const r = await p;
     expect(r.action).toBe('send');
     expect(r.userPrompt).toBe('Mail an <REDACTED> senden.');
-    expect(r.userPrompt).not.toContain('c@d.de');
+    expect(r.userPrompt).not.toContain('c@d.example.org');
   });
 });
 
@@ -273,7 +273,7 @@ describeServer('LLMPii.openPreviewModal — Modal-Shell-Migration (#348)', () =>
   });
 
   it('neuer Close-Button (✕) im Header schliesst wie Cancel — löst das Promise mit action:"cancel" auf (vorher gab es keinen)', async () => {
-    const userPrompt = 'Kontakt a@b.de bitte.';
+    const userPrompt = 'Kontakt a@b.example.org bitte.';
     const p = LLMPii.openPreviewModal({ systemPrompt: '', userPrompt });
     const modal = document.querySelector('.pii-modal');
     const closeBtn = modal.querySelector('.btn-modal-close');
@@ -304,8 +304,8 @@ describeServer('LLMPii.openPreviewModal — Modal-Shell-Migration (#348)', () =>
 
   it('Focus-Trap: Tab am letzten fokussierbaren Element springt zum ersten (vorher NICHT vorhanden)', async () => {
     const p = LLMPii.openPreviewModal({
-      systemPrompt: 'Kontakt sys@firma.de',
-      userPrompt: 'Antwort an user@karte.de senden.',
+      systemPrompt: 'Kontakt sys@firma.example.org',
+      userPrompt: 'Antwort an user@karte.example.org senden.',
     });
     const modal = document.querySelector('.pii-modal');
     const focusable = [...modal.querySelectorAll('button')]
@@ -390,7 +390,7 @@ describeServer('LLMPii.openPreviewModal — Scroll-Position beim Rebuild (F-758)
   it('schreibt die vorherige Scroll-Position von Preview UND Findings zurück', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Zeile mit a@b.de und noch eine mit c@d.de darin.',
+      userPrompt: 'Zeile mit a@b.example.org und noch eine mit c@d.example.org darin.',
     });
     const modal   = document.querySelector('.pii-modal');
     const preview = modal.querySelector('#pii-preview');
@@ -412,7 +412,7 @@ describeServer('LLMPii.openPreviewModal — Scroll-Position beim Rebuild (F-758)
   it('auch der Aktions-Button im Findings-Block (zweiter _renderAll-Pfad) erhält die Position', async () => {
     const p = LLMPii.openPreviewModal({
       systemPrompt: '',
-      userPrompt: 'Kontakt a@b.de bitte.',
+      userPrompt: 'Kontakt a@b.example.org bitte.',
     });
     const modal   = document.querySelector('.pii-modal');
     const preview = modal.querySelector('#pii-preview');

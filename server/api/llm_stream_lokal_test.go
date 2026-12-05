@@ -18,11 +18,11 @@ import (
 func TestLLMStream_Lebenszeichen_VorErstemWort(t *testing.T) {
 	defer api.SetzeLebenszeichenFuerTest(25 * time.Millisecond)()
 	env := newLLMStreamEnv(t)
-	env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-	env.grant(t, "a@x.de", storage.RoleEditor)
+	env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+	env.grant(t, "a@x.example.org", storage.RoleEditor)
 	env.provider.vorPause = 200 * time.Millisecond
 
-	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+	resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 		map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 	defer resp.Body.Close()
 	var sb strings.Builder
@@ -66,11 +66,11 @@ func TestLLMStream_Fehlerart_AusAnbieterAntwort(t *testing.T) {
 	} {
 		t.Run(c.kind, func(t *testing.T) {
 			env := newLLMStreamEnv(t)
-			env.seedUserWithKey(t, "u-a", "a@x.de", "sk-ant")
-			env.grant(t, "a@x.de", storage.RoleEditor)
+			env.seedUserWithKey(t, "u-a", "a@x.example.org", "sk-ant")
+			env.grant(t, "a@x.example.org", storage.RoleEditor)
 			env.provider.streamErr = fmt.Errorf("stream: %w", c.err)
 
-			resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.de",
+			resp := env.do(t, http.MethodPost, streamPath(env.boardID, env.cardID), "a@x.example.org",
 				map[string]any{"provider": "anthropic", "model": "claude-opus-4-7"})
 			events := parseSSEResponse(t, resp.Body)
 			resp.Body.Close()

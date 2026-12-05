@@ -65,7 +65,7 @@ describe('#817 — Öffnen und Schliessen ändert nichts (Chip-Felder)', () => {
     ['Labels kein Array',    { labels: 'bug' }],
     ['Assignees normal',     { assignees: ['Claude Opus', 'TestUser'] }],
     ['Assignees doppelt',    { assignees: ['Claude', 'Claude', 7] }],
-    ['Assignees extern',     { assignees: ['external:a@b.de'] }],
+    ['Assignees extern',     { assignees: ['external:a@b.example.org'] }],
     ['Owner fremd',          { owner: 'Anna', assignees: ['Anna'] }],
     ['Flags als Fremdwert',  { qa: 'true', critical: 'ja', blocked: 1 }],
     ['Termine gesetzt',      { dueDate: '2026-10-14', dueTime: '09:00', recurrence: { interval: 'weekly', day: 3, lastSpawned: '2026-10-01' } }],

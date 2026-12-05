@@ -64,7 +64,7 @@ function kurz(text) {
  *
  * Die Zeichenklasse enthält Umlaute und Bindestrich, weil deutsche Namen die
  * enthalten; sie enthält KEIN Leerzeichen, weil sonst der halbe Satz nach dem
- * `@` als Name gälte. `\S@` davor schliesst Mailadressen aus (`a@b.de` ist
+ * `@` als Name gälte. `\S@` davor schliesst Mailadressen aus (`a@b.example.org` ist
  * keine Erwähnung von `b`). */
 const MENTION_RE = /(^|[^\w@äöüÄÖÜß])@([\wäöüÄÖÜß][\wäöüÄÖÜß.-]*)/gu;
 

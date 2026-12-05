@@ -32,7 +32,7 @@ func TestOWUIJWT_Pruefung(t *testing.T) {
 	jetzt := time.Unix(1_800_000_000, 0).UTC()
 	kopf := map[string]any{"alg": "HS256", "typ": "JWT"}
 	inhalt := func(aenderung map[string]any) map[string]any {
-		m := map[string]any{"sub": "id-1", "email": "Anna@Firma.de", "name": "Anna", "role": "user",
+		m := map[string]any{"sub": "id-1", "email": "Anna@firma.example.org", "name": "Anna", "role": "user",
 			"iss": "open-webui", "iat": jetzt.Unix() - 10, "exp": jetzt.Unix() + 290}
 		for k, v := range aenderung {
 			if v == nil {
@@ -46,7 +46,7 @@ func TestOWUIJWT_Pruefung(t *testing.T) {
 
 	gut := owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(nil))
 	email, ablauf, err := pruefeOWUIJWT(gut, owuiTestGeheimnis, jetzt)
-	if err != nil || email != "anna@firma.de" || !ablauf.Equal(jetzt.Add(290*time.Second)) {
+	if err != nil || email != "anna@firma.example.org" || !ablauf.Equal(jetzt.Add(290*time.Second)) {
 		t.Fatalf("gültiges JWT: %q %v %v", email, ablauf, err)
 	}
 	// Grenzen der Fristen: genau 360 s alt und exp 59 s vorbei gehen noch.
@@ -76,7 +76,7 @@ func TestOWUIJWT_Pruefung(t *testing.T) {
 		"typ-falsch":         owuiTestJWT(t, owuiTestGeheimnis, map[string]any{"alg": "HS256", "typ": "JWE"}, inhalt(nil)),
 		"crit":               owuiTestJWT(t, owuiTestGeheimnis, map[string]any{"alg": "HS256", "crit": []string{"x"}}, inhalt(nil)),
 		"falsches-geheimnis": owuiTestJWT(t, []byte("ein-anderes-geheimnis-mit-mindestens-32-z"), kopf, inhalt(nil)),
-		"inhalt-getauscht":   teile[0] + "." + strings.Split(owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "admin@firma.de"})), ".")[1] + "." + teile[2],
+		"inhalt-getauscht":   teile[0] + "." + strings.Split(owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "admin@firma.example.org"})), ".")[1] + "." + teile[2],
 		"abgelaufen":         owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"iat": jetzt.Unix() - 100, "exp": jetzt.Unix() - 61})),
 		"zu-alt":             owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"iat": jetzt.Unix() - 361, "exp": jetzt.Unix() + 3600})),
 		"iat-zukunft":        owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"iat": jetzt.Unix() + 61, "exp": jetzt.Unix() + 361})),
@@ -86,9 +86,9 @@ func TestOWUIJWT_Pruefung(t *testing.T) {
 		"iss-falsch":         owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"iss": "jemand"})),
 		"iss-fehlt":          owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"iss": nil})),
 		"email-fehlt":        owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": nil})),
-		"email-domain":       owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "@firma.de"})),
+		"email-domain":       owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "@firma.example.org"})),
 		"email-ohne-at":      owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "anna"})),
-		"email-leerzeichen":  owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "anna @firma.de"})),
+		"email-leerzeichen":  owuiTestJWT(t, owuiTestGeheimnis, kopf, inhalt(map[string]any{"email": "anna @firma.example.org"})),
 		"zwei-teile":         teile[0] + "." + teile[1],
 		"vier-teile":         gut + ".x",
 		"sig-kein-base64":    teile[0] + "." + teile[1] + ".!!!",
@@ -134,11 +134,11 @@ func TestOWUIGeheimnisDatei(t *testing.T) {
 func TestOWUIHeaderEntfernen(t *testing.T) {
 	r, _ := http.NewRequest("GET", "/boards/b1", nil)
 	r.Header.Set("X-OpenWebUI-User-Jwt", "a.b.c")
-	r.Header.Set("X-OpenWebUI-User-Email", "admin@firma.de")
+	r.Header.Set("X-OpenWebUI-User-Email", "admin@firma.example.org")
 	r.Header.Set("X-OpenWebUI-User-Name", "Admin")
 	r.Header.Set("X-OpenWebUI-User-Id", "1")
 	r.Header.Set("X-OpenWebUI-User-Role", "admin")
-	r.Header["x-openwebui-user-email"] = []string{"klein@firma.de"} // nicht kanonisch eingeschleust
+	r.Header["x-openwebui-user-email"] = []string{"klein@firma.example.org"} // nicht kanonisch eingeschleust
 	jwt, n := owuiHeaderEntfernen(r)
 	if jwt != "a.b.c" || n != 1 {
 		t.Fatalf("jwt=%q n=%d", jwt, n)
